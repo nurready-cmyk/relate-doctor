@@ -210,3 +210,21 @@ def test_report_carries_official_sections(tmp_path):
     d = rep["items"][0]["diagnosis"]
     assert d["evidence_level"].startswith("official_section_names_error")
     assert d["official_sections"] and d["explains_cause"] == "NOT_ESTABLISHED"
+
+
+def test_check_never_modifies_tracked_store(tmp_path, monkeypatch):
+    import hashlib
+    from relate_doctor import batch
+    tracked = batch.ROOT / "store" / "relate_doctor.rl"
+    before = hashlib.sha256(tracked.read_bytes()).hexdigest()
+    f = tmp_path / "x.cypher"; f.write_text("MATCH (n) RETURN n;")
+    run_batch([str(f)])                      # default store location
+    assert hashlib.sha256(tracked.read_bytes()).hexdigest() == before
+    assert (batch.ROOT / ".cache" / "relate_doctor.rl").exists()
+
+
+def test_build_store_command(tmp_path, capsys):
+    target = tmp_path / "s.rl"
+    assert main(["build-store", "--store", str(target)]) == 0
+    db = relate.connect(str(target))
+    assert next(iter(db.execute("MATCH (a:Adr) RETURN count(a) AS n")))["n"] == 674

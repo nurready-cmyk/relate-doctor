@@ -40,8 +40,18 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="assess Cypher queries against Relate")
     c.add_argument("paths", nargs="+"); c.add_argument("--json", action="store_true"); c.add_argument("--out"); c.add_argument("--timeout", type=int, default=120)
-    c.add_argument("--store", help="путь к файлу графа Relate (по умолчанию store/relate_doctor.rl)")
+    c.add_argument("--store", help="путь к файлу графа Relate (по умолчанию .cache/relate_doctor.rl, не отслеживается git)")
+    bs = sub.add_parser("build-store", help="пересобрать файл графа знаний (по умолчанию store/relate_doctor.rl)")
+    bs.add_argument("--store", default=None)
     a = ap.parse_args(argv)
+    if a.cmd == "build-store":
+        from pathlib import Path
+        from .batch import ADR_DIR, ROOT
+        from .graph import build
+        target = a.store or str(ROOT / "store" / "relate_doctor.rl")
+        build(ADR_DIR, target, docs_dir=ADR_DIR.parent)
+        print(f"graph store written to {target}")
+        return 0
     try:
         rep = run_batch(a.paths, timeout=a.timeout, store=a.store)
     except Exception as e:  # tool failure is distinct from findings

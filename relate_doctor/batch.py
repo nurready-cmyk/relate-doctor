@@ -75,7 +75,8 @@ def _doc_view(rows: list[dict]) -> list[dict]:
 
 
 def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) -> dict:
-    """store: path of the persistent Relate graph file (rebuilt on every run, so it is always consistent)."""
+    """store: path of the Relate graph file used for evidence (rebuilt on every run; default is the
+    git-ignored .cache/ so a check never modifies tracked files)."""
     ex = extract(paths)
     static = [f for f in ex["found"] if f.text is not None]
     dynamic = [f for f in ex["found"] if f.text is None]
@@ -85,7 +86,7 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) ->
     keys = list(uniq)
     results = gate_many(keys, timeout)
 
-    graph = build(ADR_DIR, store or str(ROOT / "store" / "relate_doctor.rl"), docs_dir=ADR_DIR.parent)
+    graph = build(ADR_DIR, store or str(ROOT / ".cache" / "relate_doctor.rl"), docs_dir=ADR_DIR.parent)
     items, fixes_proposed, fixes_verified = [], 0, 0
     for i, (text, res) in enumerate(zip(keys, results)):
         item = {"id": i + 1, "query": text, "locations": uniq[text], "status": res["status"], "warnings": res["warnings"],
