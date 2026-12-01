@@ -9,7 +9,7 @@ RULES = [
     ("ParseError", r"=\s*\{(\w+)\}", r"= $\1", "old {param} syntax; use $param"),
     ("ParseError", r"CREATE CONSTRAINT ON \((\w+):(\w+)\) ASSERT (\w+\.\w+) IS UNIQUE",
      r"CREATE CONSTRAINT FOR (\1:\2) REQUIRE \3 IS UNIQUE", "Neo4j 4 constraint syntax; use FOR ... REQUIRE"),
-    ("UnexpectedSyntax", r"size\((\(\w*\)-\[[^\]]*\]->\(\w*\))\)", r"COUNT { \1 }", "size(pattern) is invalid; use COUNT { pattern }"),
+    ("UnexpectedSyntax", r"size\((\(\w*\)<?-\[[^\]]*\]->?\(\w*\))\)", r"COUNT { \1 }", "size(pattern) is invalid; use COUNT { pattern }"),
     ("UnsupportedCypherVersion", r"^\s*CYPHER\s+\d+\s+", "", "only Cypher 25 exists; drop the CYPHER directive"),
 ]
 

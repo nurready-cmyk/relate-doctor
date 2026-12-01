@@ -124,6 +124,7 @@ def extract(paths: list[str]) -> dict:
                 found += from_json(f); files += 1
             elif suf == ".py":
                 r, s = from_python(f); found += r; skipped += s; files += 1
+    found.sort(key=lambda x: (x.file.split("#")[0], x.line or 0, x.file))
     for x in found:
         x.file = _rel(Path(x.file.split("#")[0])) + ("#" + x.file.split("#")[1] if "#" in x.file else "")
     return {"files": files, "found": found, "skipped_non_cypher": skipped}

@@ -228,3 +228,59 @@ def test_build_store_command(tmp_path, capsys):
     assert main(["build-store", "--store", str(target)]) == 0
     db = relate.connect(str(target))
     assert next(iter(db.execute("MATCH (a:Adr) RETURN count(a) AS n")))["n"] == 674
+
+
+# ---------- demo project: pinned results (Relate 1.4.0) ----------
+def test_size_pattern_fix_handles_both_arrow_directions():
+    from relate_doctor.fixes import suggest
+    for q in ("MATCH (p) WHERE size((p)-[:R]->()) > 1 RETURN p", "MATCH (p) WHERE size((p)<-[:R]-()) > 1 RETURN p"):
+        fx = suggest(q, "UnexpectedSyntax", lambda t: check(t)["status"])
+        assert fx and fx["verification"] == PLAN_BUILT and "COUNT {" in fx["fixed_query"]
+
+
+def test_items_are_ordered_by_file_and_line(tmp_path):
+    (tmp_path / "a.py").write_text('def f(db):\n    db.run("MATCH (a) RETURN a")\n    db.run("MATCH (b) RETURN b")\n')
+    rep = run_batch([str(tmp_path)], store=str(tmp_path / "g.rl"))
+    lines = [i["locations"][0]["line"] for i in rep["items"]]
+    assert lines == sorted(lines)
+
+
+@pytest.fixture(scope="module")
+def shop_report(tmp_path_factory):
+    return run_batch(["examples/shop_app"], store=str(tmp_path_factory.mktemp("s") / "g.rl"))
+
+
+def test_shop_app_extraction_counts(shop_report):
+    e = shop_report["extraction"]
+    assert (e["files_scanned"], e["static_found"], e["unique_static"], e["dynamic_unresolved"], e["non_cypher_skipped"]) == (7, 58, 56, 3, 1)
+
+
+def test_shop_app_planning_counts(shop_report):
+    assert shop_report["planning"] == {"PLAN_BUILT": 46, "REJECTED": 10, "REVIEW_REQUIRED": 3}
+
+
+def test_shop_app_rejected_kinds(shop_report):
+    kinds = sorted(i["diagnosis"]["error_kind"] for i in shop_report["items"] if i["status"] == REJECTED)
+    assert kinds == sorted(["UnsupportedAdministrationCommand", "DatabaseNotFound", "ProcedureNotFound", "InvalidPropertyExistence",
+                            "UnexpectedSyntax", "UnknownFunction", "ProcedureNotFound", "ParseError", "TraversalDepthExceeded", "ProcedureNotFound"])
+
+
+def test_shop_app_dedupes_repeated_query_across_files(shop_report):
+    rep = [i for i in shop_report["items"] if i["query"] == "MATCH (p:Product {sku: $sku}) RETURN p"]
+    assert len(rep) == 1 and len(rep[0]["locations"]) == 3
+
+
+def test_shop_app_apoc_addlabels_is_not_flagged(shop_report):
+    q = [i for i in shop_report["items"] if i["query"] and "apoc.create.addLabels" in i["query"]]
+    assert q and q[0]["status"] == PLAN_BUILT      # a static 'apoc = error' rule would be wrong here
+
+
+def test_shop_app_dynamic_queries_not_invented(shop_report):
+    dyn = [i for i in shop_report["items"] if "DYNAMIC_QUERY" in i["warnings"]]
+    assert len(dyn) == 3 and all(i["query"] is None for i in dyn)
+
+
+def test_shop_app_fixes_are_planner_verified(shop_report):
+    fx = [i["remediation"] for i in shop_report["items"] if i["remediation"]]
+    assert len(fx) == 3 and all(f["verification"] == PLAN_BUILT for f in fx)
+    assert shop_report["fixes"] == {"proposed": 3, "verified_plan_built": 3}
