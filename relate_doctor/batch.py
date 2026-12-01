@@ -1,0 +1,125 @@
+"""Batch pipeline: extract -> dedupe -> EXPLAIN (subprocess) -> graph evidence -> verified fixes -> report."""
+from __future__ import annotations
+import json, subprocess, sys, collections
+from importlib import metadata
+from pathlib import Path
+from .extract import extract
+from .explain_gate import PLAN_BUILT, REJECTED, REVIEW_REQUIRED
+from .fixes import suggest
+from .graph import build
+from .diagnose import evidence, doc_evidence, doc_evidence_by_code
+
+ROOT = Path(__file__).resolve().parent.parent
+ADR_DIR = ROOT / "vendor" / "relate-docs" / "adr"
+LIMITATIONS = [
+    "PLAN_BUILT means Relate's planner accepted the statement; it does not prove the query returns the same results as on Neo4j.",
+    "Only static query strings are extracted; dynamic queries are reported as DYNAMIC_QUERY and not analysed.",
+    "Schema-dependent warnings (unknown labels, missing indexes) are reported separately; they are not errors.",
+    "A fix marked PLAN_BUILT only passed the planner; behaviour preservation is not checked.",
+    "EXPLAIN is not an absolute sandbox: checks run in a subprocess with timeouts and an in-memory database.",
+]
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.split())
+
+
+def gate_many(texts: list[str], timeout: int) -> list[dict]:
+    if not texts:
+        return []
+    try:
+        p = subprocess.run([sys.executable, "-m", "relate_doctor.worker"], input=json.dumps(texts), text=True,
+                           capture_output=True, timeout=timeout, cwd=ROOT)
+        if p.returncode != 0:
+            raise RuntimeError(p.stderr[-300:])
+        return json.loads(p.stdout)
+    except (subprocess.TimeoutExpired, RuntimeError, json.JSONDecodeError):
+        return [{"status": REVIEW_REQUIRED, "error": None, "notifications": [], "warnings": ["GATE_UNAVAILABLE"], "plan_operators": []} for _ in texts]
+
+
+USER_DOCS = ("limitations.md", "reference/")
+
+
+def _tier(file: str) -> int:
+    return 0 if file.startswith(USER_DOCS) else 1   # 0 = user-facing docs, 1 = API spec (broad, noisy)
+
+
+def _level(ev: list[dict], docs: list[dict]) -> str:
+    """How the evidence relates to the ERROR. It never claims to explain the cause."""
+    best = [d for d in docs if _tier(d["file"]) == 0]
+    if best:
+        by = {d["matched_by"] for d in best}
+        return "official_section_names_" + ("error" if "kind" in by else "code") + ("+multiple_files" if len({d["file"] for d in best}) > 1 else "")
+    if docs:
+        return "api_spec_mentions_error"
+    if not ev:
+        return "none"
+    return "adr_title_names_error" if ev[0]["overlap"] >= 2 else "adr_text_mentions_error"
+
+
+def _doc_view(rows: list[dict]) -> list[dict]:
+    seen, out = {}, []
+    for r in rows:
+        key = (r["file"], r["line"])
+        if key not in seen:
+            seen[key] = {"file": r["file"], "heading": r["heading"], "line": r["line"], "excerpt": r["excerpt"],
+                         "matched_by": r["matched_by"], "cited_adrs": []}
+            out.append(seen[key])
+        # only user-facing sections carry their cited ADRs; the broad API spec cites unrelated decisions
+        if r["adr"] and _tier(r["file"]) == 0:
+            later = [c for c in (r["chain"] or []) if c != r["adr"]]
+            seen[key]["cited_adrs"].append({"adr": r["adr"], "status": r["adr_status"], "later_decisions": later,
+                                            "note": "SUPERSEDES edges may be partial; verify before treating as current"})
+    out.sort(key=lambda s: (_tier(s["file"]), 0 if s["file"] == "limitations.md" else 1, s["line"]))
+    return out[:5]
+
+
+def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) -> dict:
+    """store: path of the persistent Relate graph file (rebuilt on every run, so it is always consistent)."""
+    ex = extract(paths)
+    static = [f for f in ex["found"] if f.text is not None]
+    dynamic = [f for f in ex["found"] if f.text is None]
+    uniq: dict[str, list[dict]] = collections.OrderedDict()
+    for f in static:
+        uniq.setdefault(_norm(f.text), []).append({"file": f.file, "line": f.line})
+    keys = list(uniq)
+    results = gate_many(keys, timeout)
+
+    graph = build(ADR_DIR, store or str(ROOT / "store" / "relate_doctor.rl"), docs_dir=ADR_DIR.parent)
+    items, fixes_proposed, fixes_verified = [], 0, 0
+    for i, (text, res) in enumerate(zip(keys, results)):
+        item = {"id": i + 1, "query": text, "locations": uniq[text], "status": res["status"], "warnings": res["warnings"],
+                "error": res["error"], "notifications": res["notifications"], "diagnosis": None, "remediation": None}
+        if res["status"] == REJECTED:
+            kind = res["error"]["kind"]
+            ev = evidence(graph, kind)
+            docs = [{**r, "matched_by": "kind"} for r in doc_evidence(graph, kind)] + \
+                   [{**r, "matched_by": "code"} for r in doc_evidence_by_code(graph, res["error"]["gql_status"])]
+            item["diagnosis"] = {
+                "error_kind": kind, "gql_status": res["error"]["gql_status"], "message": res["error"]["message"],
+                "evidence_level": _level(ev, docs), "explains_cause": "NOT_ESTABLISHED",
+                "official_sections": _doc_view(docs),
+                "evidence": [{"adr": e["mentioned_in"], "title_overlap": e["overlap"], "later_decisions": [c for c in e["chain"] if c != e["mentioned_in"]],
+                              "note": "SUPERSEDES edges may be partial; verify before treating as current"} for e in ev[:3]],
+            }
+            fx = suggest(text, kind, lambda t: gate_many([t], 30)[0]["status"])
+            if fx:
+                fixes_proposed += 1
+                fixes_verified += fx["verification"] == PLAN_BUILT
+                item["remediation"] = fx
+        items.append(item)
+    for f in dynamic:
+        items.append({"id": len(items) + 1, "query": None, "locations": [{"file": f.file, "line": f.line}], "status": REVIEW_REQUIRED,
+                      "warnings": ["DYNAMIC_QUERY"], "error": None, "notifications": [], "diagnosis": {"reason": f.reason}, "remediation": None})
+    counts = collections.Counter(i["status"] for i in items)
+    warn = collections.Counter(w for i in items for w in i["warnings"])
+    return {
+        "tool": {"name": "relate-doctor", "relate_version": metadata.version("relate-db")},
+        "extraction": {"files_scanned": ex["files"], "static_found": len(static), "unique_static": len(keys),
+                       "dynamic_unresolved": len(dynamic), "non_cypher_skipped": ex["skipped_non_cypher"]},
+        "planning": {k: counts.get(k, 0) for k in (PLAN_BUILT, REJECTED, REVIEW_REQUIRED)},
+        "unresolved_dependencies": dict(sorted(warn.items())),
+        "fixes": {"proposed": fixes_proposed, "verified_plan_built": fixes_verified},
+        "items": items,
+        "limitations": LIMITATIONS,
+    }

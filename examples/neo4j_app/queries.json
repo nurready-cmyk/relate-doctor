@@ -1,0 +1,7 @@
+{
+  "queries": [
+    "MATCH (p:Person) RETURN count(p) AS people",
+    {"query": "MATCH (a:Person)-[:KNOWS]->(b:Person) RETURN a.name, b.name LIMIT 25"},
+    "MATCH p = (a:Person)-[:KNOWS*1..5000]->(b:Person) RETURN p LIMIT 1"
+  ]
+}

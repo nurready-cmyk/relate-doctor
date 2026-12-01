@@ -1,0 +1,5 @@
+Source: https://github.com/relatedb/relate
+Commit: fd6cdee5bafc3320254fbbc19a23d562491bf05c
+License: Apache-2.0 (see LICENSE)
+Copied: docs/adr, docs/limitations.md
+Copied: docs/adr, docs/limitations.md, docs/reference/{cypher-syntax,functions,python-library}.md, docs/api/rust/spec.md (as rust-api-spec.md)

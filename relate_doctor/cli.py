@@ -1,0 +1,57 @@
+"""relate-doctor CLI. Exit codes: 0 all plans built, 10 some REJECTED, 11 some REVIEW_REQUIRED (none rejected), 1 tool error."""
+from __future__ import annotations
+import argparse, json, sys
+from .batch import run_batch
+
+
+def exit_code(rep: dict) -> int:
+    p = rep["planning"]
+    return 10 if p["REJECTED"] else 11 if p["REVIEW_REQUIRED"] else 0
+
+
+def render(rep: dict) -> str:
+    e, p, f = rep["extraction"], rep["planning"], rep["fixes"]
+    out = [f"relate-doctor  (Relate {rep['tool']['relate_version']})",
+           f"Extraction : {e['files_scanned']} files, {e['static_found']} static queries ({e['unique_static']} unique), "
+           f"{e['dynamic_unresolved']} dynamic unresolved, {e['non_cypher_skipped']} non-Cypher skipped",
+           f"Planning   : PLAN_BUILT {p['PLAN_BUILT']} | REJECTED {p['REJECTED']} | REVIEW_REQUIRED {p['REVIEW_REQUIRED']}",
+           f"Unresolved : {rep['unresolved_dependencies'] or 'none'}",
+           f"Fixes      : {f['proposed']} proposed, {f['verified_plan_built']} accepted by planner (behaviour not checked)", ""]
+    for it in rep["items"]:
+        if it["status"] == "PLAN_BUILT" and not it["warnings"]:
+            continue
+        loc = ", ".join(f"{l['file']}:{l['line']}" if l["line"] else l["file"] for l in it["locations"][:2])
+        out.append(f"[{it['status']}] {loc}")
+        if it["query"]: out.append(f"   {it['query'][:100]}")
+        if it["warnings"]: out.append(f"   warnings: {', '.join(it['warnings'])}")
+        d = it["diagnosis"]
+        if d and d.get("error_kind"):
+            out.append(f"   {d['error_kind']} ({d['gql_status']}): {d['message'][:110]}")
+            out.append(f"   related ADR ({d['evidence_level']}, cause not established)" + (f": {d['evidence'][0]['adr']}" if d["evidence"] else ": none found"))
+        r = it["remediation"]
+        if r: out.append(f"   fix [{r['verification']}]: {r['fixed_query'][:100]}")
+    out.append("")
+    out += ["Note: " + l for l in rep["limitations"][:2]]
+    return "\n".join(out)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="relate-doctor")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("check", help="assess Cypher queries against Relate")
+    c.add_argument("paths", nargs="+"); c.add_argument("--json", action="store_true"); c.add_argument("--out"); c.add_argument("--timeout", type=int, default=120)
+    c.add_argument("--store", help="путь к файлу графа Relate (по умолчанию store/relate_doctor.rl)")
+    a = ap.parse_args(argv)
+    try:
+        rep = run_batch(a.paths, timeout=a.timeout, store=a.store)
+    except Exception as e:  # tool failure is distinct from findings
+        print(f"relate-doctor error: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    if a.out:
+        with open(a.out, "w") as fh: json.dump(rep, fh, indent=2, ensure_ascii=False)
+    print(json.dumps(rep, indent=2, ensure_ascii=False) if a.json else render(rep))
+    return exit_code(rep)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

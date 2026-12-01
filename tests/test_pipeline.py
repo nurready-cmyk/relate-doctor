@@ -1,0 +1,212 @@
+import json, textwrap
+from pathlib import Path
+import pytest
+from relate_doctor.explain_gate import check, PLAN_BUILT, REJECTED, REVIEW_REQUIRED
+from relate_doctor.extract import extract, looks_like_cypher
+from relate_doctor.batch import run_batch, gate_many
+from relate_doctor.cli import main, exit_code
+import relate
+
+
+# ---------- EXPLAIN gate ----------
+def test_plan_built_has_structured_data():
+    r = check("MATCH (n:Person) RETURN n")
+    assert r["status"] == PLAN_BUILT and "ProduceResults" in r["plan_operators"]
+
+
+def test_rejected_has_engine_fields():
+    r = check("MATCH (n) WHERE exists(n.x) RETURN n")
+    assert r["status"] == REJECTED and r["error"]["kind"] == "InvalidPropertyExistence" and r["error"]["gql_status"] == "42N06"
+
+
+def test_missing_parameter_is_warning_not_error():
+    r = check("MATCH (u:User) WHERE u.s = $s RETURN u")
+    assert r["status"] == PLAN_BUILT and "MISSING_PARAMETERS" in r["warnings"]
+
+
+def test_warnings_are_separate_from_status():
+    assert check("MATCH (a),(b) RETURN a,b")["warnings"] == ["CARTESIAN_PRODUCT"]
+    assert "DEPRECATED_FEATURE" in check("MATCH (n) RETURN id(n)")["warnings"]
+
+
+def test_profile_is_never_run():
+    assert check("PROFILE MATCH (n) RETURN n")["status"] == REVIEW_REQUIRED
+
+
+def test_explain_does_not_execute_writes():
+    db = relate.Database(":memory:")
+    db.execute("CREATE (:Keep {v:1})")
+    before = db.node_count()
+    for q in ["CREATE (:X)", "MATCH (n) DETACH DELETE n", "MATCH (n) SET n.v = 2"]:
+        db.execute("EXPLAIN " + q)
+    assert db.node_count() == before
+
+
+def test_explain_does_not_read_files_or_network():
+    # a real run of these fails with "file unavailable"; EXPLAIN builds a plan without touching them
+    for q in ["LOAD CSV FROM 'file:///no/such/file.csv' AS r RETURN r", "LOAD CSV FROM 'http://127.0.0.1:9/x.csv' AS r RETURN r"]:
+        assert check(q)["status"] == PLAN_BUILT
+
+
+def test_gate_deterministic():
+    q = "MATCH (u:User) WHERE u.s = $s RETURN u"
+    assert check(q) == check(q)
+
+
+# ---------- extraction ----------
+def test_cypher_split_respects_strings_and_lines(tmp_path):
+    f = tmp_path / "a.cypher"
+    f.write_text("// header\nMATCH (n) RETURN n;\nCREATE (:A {t:'x;y'});\n")
+    found = extract([str(f)])["found"]
+    assert [x.line for x in found] == [2, 3] and "x;y" in found[1].text
+
+
+def test_python_static_dynamic_and_sql(tmp_path):
+    f = tmp_path / "b.py"
+    f.write_text(textwrap.dedent('''
+        def f(db, lbl, q):
+            db.execute("MATCH (p:Person) RETURN p")
+            db.execute(f"MATCH (p:{lbl}) RETURN p")
+            db.run(q)
+            cur.execute("SELECT 1")
+    '''))
+    r = extract([str(f)])
+    static = [x for x in r["found"] if x.text]
+    dyn = [x for x in r["found"] if not x.text]
+    assert len(static) == 1 and static[0].line == 3
+    assert len(dyn) == 2 and all(d.reason.startswith("DYNAMIC_QUERY") for d in dyn)
+    assert r["skipped_non_cypher"] == 1
+
+
+def test_json_inputs(tmp_path):
+    f = tmp_path / "c.json"
+    f.write_text(json.dumps({"queries": ["RETURN 1", {"query": "MATCH (n) RETURN n"}]}))
+    assert [x.text for x in extract([str(f)])["found"]] == ["RETURN 1", "MATCH (n) RETURN n"]
+
+
+def test_looks_like_cypher():
+    assert looks_like_cypher("MATCH (n) RETURN n") and not looks_like_cypher("SELECT * FROM t")
+
+
+# ---------- batch / report ----------
+@pytest.fixture()
+def project(tmp_path):
+    (tmp_path / "q.cypher").write_text("MATCH (n) RETURN n;\nMATCH (n) RETURN n;\nMATCH (n) WHERE exists(n.p) RETURN n;\nCREATE CONSTRAINT ON (p:P) ASSERT p.id IS UNIQUE;\n")
+    (tmp_path / "a.py").write_text('def f(db, l):\n    db.execute("CALL gds.pageRank.stream(\'g\') YIELD nodeId RETURN nodeId")\n    db.execute(f"MATCH (n:{l}) RETURN n")\n')
+    return tmp_path
+
+
+def test_dedupe_keeps_all_locations(project):
+    rep = run_batch([str(project)], store=str(project / "g.rl"))
+    dup = [i for i in rep["items"] if i["query"] == "MATCH (n) RETURN n"][0]
+    assert len(dup["locations"]) == 2
+    assert rep["extraction"]["unique_static"] == 4 and rep["extraction"]["dynamic_unresolved"] == 1
+
+
+def test_report_has_separate_metrics_and_no_percentage(project):
+    rep = run_batch([str(project)], store=str(project / "g.rl"))
+    assert set(rep) >= {"extraction", "planning", "unresolved_dependencies", "fixes", "limitations"}
+    assert "percent" not in json.dumps(rep).lower() and "%" not in json.dumps(rep["planning"])
+    assert rep["planning"] == {"PLAN_BUILT": 1, "REJECTED": 3, "REVIEW_REQUIRED": 1}
+
+
+def test_diagnosis_never_claims_cause(project):
+    rep = run_batch([str(project)], store=str(project / "g.rl"))
+    rej = [i for i in rep["items"] if i["status"] == REJECTED]
+    assert rej and all(i["diagnosis"]["explains_cause"] == "NOT_ESTABLISHED" for i in rej)
+
+
+def test_verified_fix_has_separate_status_and_semantics_flag(project):
+    rep = run_batch([str(project)], store=str(project / "g.rl"))
+    fx = [i["remediation"] for i in rep["items"] if i["remediation"]]
+    assert fx and all(f["verification"] == "PLAN_BUILT" and f["semantic_equivalence"] == "NOT_CHECKED" for f in fx)
+    assert rep["fixes"]["proposed"] == len(fx)
+
+
+def test_dynamic_query_content_is_never_invented(project):
+    rep = run_batch([str(project)], store=str(project / "g.rl"))
+    dyn = [i for i in rep["items"] if "DYNAMIC_QUERY" in i["warnings"]]
+    assert dyn and all(i["query"] is None and i["status"] == REVIEW_REQUIRED for i in dyn)
+
+
+def test_report_reproducible(project):
+    a = run_batch([str(project)], store=str(project / "g1.rl"))
+    b = run_batch([str(project)], store=str(project / "g2.rl"))
+    assert a == b
+
+
+# ---------- CLI ----------
+def test_cli_exit_codes(tmp_path, capsys):
+    ok = tmp_path / "ok.cypher"; ok.write_text("MATCH (n) RETURN n;")
+    assert main(["check", str(ok), "--json"]) == 0
+    bad = tmp_path / "bad.cypher"; bad.write_text("MATCH (n) WHERE exists(n.x) RETURN n;")
+    assert main(["check", str(bad), "--json"]) == 10
+    dyn = tmp_path / "d.py"; dyn.write_text("def f(db,q):\n    db.run(q)\n")
+    assert main(["check", str(dyn), "--json"]) == 11
+    capsys.readouterr()
+
+
+def test_cli_json_is_valid(tmp_path, capsys):
+    f = tmp_path / "x.cypher"; f.write_text("MATCH (n) RETURN n;")
+    main(["check", str(f), "--json"])
+    assert json.loads(capsys.readouterr().out)["planning"]["PLAN_BUILT"] == 1
+
+
+def test_worker_timeout_fallback_marks_review():
+    out = gate_many(["MATCH (n) RETURN n"], timeout=0)  # impossible deadline
+    assert out[0]["status"] == REVIEW_REQUIRED
+
+
+# ---------- DocSection evidence chain (Error -> DocSection -> ADR -> later ADR) ----------
+ROOT_DOCS = Path("vendor/relate-docs")
+
+
+@pytest.fixture(scope="module")
+def graph(tmp_path_factory):
+    from relate_doctor.graph import build
+    return build(ROOT_DOCS / "adr", str(tmp_path_factory.mktemp("g") / "g.rl"), docs_dir=ROOT_DOCS)
+
+
+def test_doc_sections_in_graph(graph):
+    n = next(iter(graph.execute("MATCH (d:DocSection) RETURN count(d) AS n")))["n"]
+    assert n > 100
+
+
+def test_traversal_depth_chain_has_source_and_adr(graph):
+    from relate_doctor.diagnose import doc_evidence
+    rows = doc_evidence(graph, "TraversalDepthExceeded")
+    assert any(r["file"] == "limitations.md" and r["heading"] == "Traversal depth" and r["adr"].startswith("0466") for r in rows)
+    assert all(r["excerpt"] and r["line"] for r in rows)
+
+
+def test_excerpt_literally_contains_error_kind(graph):
+    from relate_doctor.diagnose import doc_evidence
+    for kind in ("TraversalDepthExceeded", "DatabaseNotFound", "UnsupportedCypherVersion"):
+        rows = doc_evidence(graph, kind)
+        assert rows and all(kind in r["excerpt"] for r in rows)
+
+
+def test_no_doc_evidence_for_unnamed_kind(graph):
+    from relate_doctor.diagnose import doc_evidence
+    assert doc_evidence(graph, "NoSuchKindAnywhere") == []
+    assert doc_evidence(graph, "ParseError") == []
+
+
+def test_generic_syntax_code_never_used_as_evidence(graph):
+    from relate_doctor.diagnose import doc_evidence_by_code
+    assert doc_evidence_by_code(graph, "42N06") == []      # umbrella code shared by many kinds
+    assert doc_evidence_by_code(graph, None) == []
+
+
+def test_specific_code_finds_official_section(graph):
+    from relate_doctor.diagnose import doc_evidence_by_code
+    rows = doc_evidence_by_code(graph, "51N27")
+    assert any(r["file"] == "limitations.md" for r in rows)
+
+
+def test_report_carries_official_sections(tmp_path):
+    f = tmp_path / "d.cypher"; f.write_text("MATCH p=(a)-[*1..5000]->(b) RETURN p;")
+    rep = run_batch([str(f)], store=str(tmp_path / "g.rl"))
+    d = rep["items"][0]["diagnosis"]
+    assert d["evidence_level"].startswith("official_section_names_error")
+    assert d["official_sections"] and d["explains_cause"] == "NOT_ESTABLISHED"

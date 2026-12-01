@@ -1,0 +1,19 @@
+[project]
+name = "relate-doctor"
+version = "0.1.0"
+description = "Neo4j to Relate Cypher migration readiness analyzer (EXPLAIN-based)"
+requires-python = ">=3.11"
+dependencies = ["relate-db==1.4.0"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+relate-doctor = "relate_doctor.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["relate_doctor"]
