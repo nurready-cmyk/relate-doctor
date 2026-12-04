@@ -81,22 +81,123 @@ def from_json(path: Path) -> list[Found]:
     return out
 
 
+# `x.run(...)` on these modules starts a process or server, not a query
+_NOT_A_DATABASE = {"uvicorn", "subprocess", "asyncio", "unittest", "runpy"}
+_PASS_NAMES = {"dedent", "Query", "LiteralString"}   # take one string and keep its Cypher text
+
+
+def _call_name(func) -> str | None:
+    return func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
+
+
+def _strip_wrappers(expr, passthrough: set[str]):
+    """Peel transforms that cannot change the Cypher text: dedent(x), cast(T, x), x.strip(), pass-through helpers."""
+    while isinstance(expr, ast.Call):
+        name = _call_name(expr.func)
+        if name == "strip" and isinstance(expr.func, ast.Attribute) and not expr.args:
+            expr = expr.func.value
+        elif name == "cast" and len(expr.args) == 2:
+            expr = expr.args[1]
+        elif (name in _PASS_NAMES or name in passthrough) and len(expr.args) >= 1 and not (name in passthrough and len(expr.args) != 1):
+            expr = expr.args[0]
+        else:
+            break
+    return expr
+
+
+def _passthrough_functions(tree) -> set[str]:
+    """Local helpers such as `def query(q): return cast(str, dedent(q).strip())`."""
+    found = set()
+    for fn in ast.walk(tree):
+        if isinstance(fn, ast.FunctionDef) and len(fn.args.args) == 1:
+            body = [b for b in fn.body if not (isinstance(b, ast.Expr) and isinstance(b.value, ast.Constant))]
+            if len(body) == 1 and isinstance(body[0], ast.Return) and body[0].value is not None:
+                core = _strip_wrappers(body[0].value, set())
+                if isinstance(core, ast.Name) and core.id == fn.args.args[0].arg:
+                    found.add(fn.name)
+    return found
+
+
+class _Scope:
+    """Names bound in one function/module. A name resolves only if bound exactly once, by `name = <expr>`."""
+
+    def __init__(self, node, parent):
+        self.parent, self.count, self.value = parent, {}, {}
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            a = node.args
+            for arg in a.posonlyargs + a.args + a.kwonlyargs + [x for x in (a.vararg, a.kwarg) if x]:
+                self.count[arg.arg] = self.count.get(arg.arg, 0) + 1
+
+    def bind(self, name, value=None):
+        self.count[name] = self.count.get(name, 0) + 1
+        if value is not None:
+            self.value[name] = value
+
+    def lookup(self, name):
+        if name in self.count:
+            if self.count[name] == 1 and name in self.value:
+                return self.value[name], self
+            return None, None          # rebound, a parameter, a loop variable...: do not guess
+        return self.parent.lookup(name) if self.parent else (None, None)
+
+
+def _resolve(expr, scope, passthrough, depth=0):
+    """Return (text, line) when expr is provably a constant string, else None."""
+    if depth > 8:
+        return None
+    expr = _strip_wrappers(expr, passthrough)
+    if isinstance(expr, ast.Constant) and isinstance(expr.value, str):
+        return expr.value, expr.lineno
+    if isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Add):
+        left, right = _resolve(expr.left, scope, passthrough, depth + 1), _resolve(expr.right, scope, passthrough, depth + 1)
+        return (left[0] + right[0], left[1]) if left and right else None
+    if isinstance(expr, ast.Name):
+        value, owner = scope.lookup(expr.id)
+        return _resolve(value, owner, passthrough, depth + 1) if value is not None else None
+    return None
+
+
 def from_python(path: Path) -> tuple[list[Found], int]:
     """Return (found, skipped_non_cypher_count)."""
     try:
         tree = ast.parse(path.read_text(errors="replace"))
     except SyntaxError as e:
         return [Found(None, str(path), e.lineno, "python", "PYTHON_SYNTAX_ERROR")], 0
+    passthrough = _passthrough_functions(tree)
+    calls: list[tuple[ast.Call, _Scope]] = []
+
+    def visit(node, scope):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+                if not isinstance(child, ast.Lambda):
+                    scope.bind(child.name)
+                visit(child, _Scope(child, scope))
+                continue
+            if isinstance(child, ast.Assign) and len(child.targets) == 1 and isinstance(child.targets[0], ast.Name):
+                scope.bind(child.targets[0].id, child.value)
+                visit(child.value, scope) if not isinstance(child.value, ast.Call) else visit(ast.Expr(value=child.value), scope)
+                continue
+            if isinstance(child, ast.Name) and isinstance(child.ctx, (ast.Store, ast.Del)):
+                scope.bind(child.id)
+            if isinstance(child, ast.Call):
+                calls.append((child, scope))
+            visit(child, scope)
+
+    module = _Scope(tree, None)
+    visit(tree, module)
     out, skipped = [], 0
-    for node in ast.walk(tree):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _EXEC_ATTRS):
+    for node, scope in calls:       # resolved after the walk, so every binding is known
+        if not (isinstance(node.func, ast.Attribute) and node.func.attr in _EXEC_ATTRS):
             continue
-        arg = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg in ("query", "cypher", "statement")), None)
+        if isinstance(node.func.value, ast.Name) and node.func.value.id in _NOT_A_DATABASE:
+            continue
+        arg = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg in ("query", "cypher", "statement", "query_")), None)
         if arg is None:
             continue
-        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-            if looks_like_cypher(arg.value):
-                out.append(Found(arg.value, str(path), arg.lineno, "python"))
+        resolved = _resolve(arg, scope, passthrough)
+        if resolved:
+            if looks_like_cypher(resolved[0]):
+                out.append(Found(resolved[0], str(path), resolved[1], "python"))
             else:
                 skipped += 1  # e.g. SQL passed to a DB-API cursor
         elif isinstance(arg, (ast.JoinedStr, ast.BinOp, ast.Name, ast.Call, ast.Attribute, ast.Subscript)):

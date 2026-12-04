@@ -338,3 +338,60 @@ def test_cli_writes_html(tmp_path, capsys):
     assert main(["check", str(f), "--html", str(out)]) == 0
     assert out.read_text().startswith("<!doctype html>")
     capsys.readouterr()
+
+
+# ---------- patterns found in real driver code (neo4j-examples/movies-python-bolt) ----------
+def _py(tmp_path, code):
+    f = tmp_path / "a.py"; f.write_text(textwrap.dedent(code))
+    r = extract([str(f)])["found"]
+    return [x.text.strip() for x in r if x.text], [x for x in r if not x.text]
+
+
+def test_resolves_dedent_helper_wrapper(tmp_path):
+    static, dyn = _py(tmp_path, '''
+        from textwrap import dedent
+        from typing import cast
+        def query(q):
+            return cast(str, dedent(q).strip())
+        def f(driver):
+            driver.execute_query(query("""
+                MATCH (m:Movie) RETURN m
+            """))
+    ''')
+    assert static == ["MATCH (m:Movie) RETURN m"] and not dyn
+
+
+def test_resolves_single_assignment_variable_and_lambda(tmp_path):
+    static, dyn = _py(tmp_path, """
+        cypher_query = '''MATCH (n) RETURN n'''
+        def f(session):
+            return session.read_transaction(lambda tx: tx.run(cypher_query, a=1))
+        def g(tx):
+            q = "MATCH (a) " + "RETURN a"
+            tx.run(q)
+    """)
+    assert sorted(static) == ["MATCH (a) RETURN a", "MATCH (n) RETURN n"] and not dyn
+
+
+@pytest.mark.parametrize("code", [
+    'def f(tx, l):\n    q = f"MATCH (n:{l}) RETURN n"\n    tx.run(q)\n',                    # f-string
+    'def f(tx, q):\n    tx.run(q)\n',                                                         # parameter
+    'def f(tx, x):\n    q = "MATCH (n) RETURN n"\n    if x:\n        q = "MATCH (m) RETURN m"\n    tx.run(q)\n',  # rebound
+    'def f(tx, x):\n    q = "MATCH (n) "\n    q += x\n    tx.run(q)\n',                       # augmented
+    'def build(a):\n    return "MATCH " + a\ndef f(tx):\n    tx.run(build("(n)"))\n',        # not a pass-through
+    'q = "MATCH (n) RETURN n"\ndef f(tx, q):\n    tx.run(q)\n',                               # parameter shadows module name
+])
+def test_never_guesses_dynamic_queries(tmp_path, code):
+    static, dyn = _py(tmp_path, code)
+    assert static == [] and len(dyn) == 1
+
+
+def test_server_and_process_run_calls_are_not_queries(tmp_path):
+    static, dyn = _py(tmp_path, """
+        import uvicorn, asyncio, subprocess
+        def main(app, coro, cmd):
+            uvicorn.run(app, port=1)
+            asyncio.run(coro)
+            subprocess.run(cmd)
+    """)
+    assert static == [] and dyn == []

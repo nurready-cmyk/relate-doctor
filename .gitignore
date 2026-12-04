@@ -9,3 +9,6 @@ data/
 .cache/
 report.json
 report.html
+external/
+*.html
+!relate_doctor/report_template.html
