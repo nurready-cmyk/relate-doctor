@@ -284,3 +284,57 @@ def test_shop_app_fixes_are_planner_verified(shop_report):
     fx = [i["remediation"] for i in shop_report["items"] if i["remediation"]]
     assert len(fx) == 3 and all(f["verification"] == PLAN_BUILT for f in fx)
     assert shop_report["fixes"] == {"proposed": 3, "verified_plan_built": 3}
+
+
+# ---------- migration map: the user's project inside the graph ----------
+def test_migration_map_top_blockers(shop_report):
+    top = {r["blocker"]: (r["queries"], r["files"], r["with_verified_fix"]) for r in shop_report["migration_map"]["top_blockers"]}
+    assert top["Some apoc.* procedures/functions not provided"] == (2, 2, 0)
+    assert top["Neo4j 4.x constraint syntax"] == (1, 1, 1)
+    assert sum(q for q, _, _ in top.values()) == shop_report["planning"]["REJECTED"]
+
+
+def test_migration_map_files_unblocked(shop_report):
+    u = {r["blocker"]: r["files_without_other_rejections"] for r in shop_report["migration_map"]["files_unblocked_if_resolved"]}
+    assert u["Neo4j 4.x constraint syntax"] == 1 and u["USE of another database"] == 0
+
+
+def test_corroborated_decisions_need_two_paths(shop_report):
+    adrs = {r["adr"] for r in shop_report["migration_map"]["corroborated_decisions"]}
+    assert "0116-fixed-namespaces-community-edition-semantics" in adrs
+    assert "0466-traversal-depth-admission-limit" in adrs
+    # cited by a documentation section but never naming the error: must not be presented
+    assert not any(a.startswith(("0058", "0482", "0520")) for a in adrs)
+
+
+def test_files_ready(shop_report):
+    assert [r["file"] for r in shop_report["migration_map"]["files_ready"]] == ["examples/shop_app/cypher/reports.cypher"]
+
+
+def test_store_contains_project_graph(tmp_path):
+    store = tmp_path / "p.rl"
+    run_batch(["examples/shop_app"], store=str(store))
+    db = relate.connect(str(store))
+    counts = {r["label"]: r["n"] for r in db.execute("MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n")}
+    assert counts["File"] == 7 and counts["Query"] == 59 and counts["Blocker"] == 8
+    path = list(db.execute("MATCH (f:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(a:Adr) RETURN a.name AS a LIMIT 1"))
+    assert path
+
+
+# ---------- HTML report ----------
+def test_html_is_self_contained_and_escapes_user_text(tmp_path):
+    from relate_doctor.report_html import render_html
+    f = tmp_path / "x.cypher"
+    f.write_text("MATCH (n) WHERE n.t = '</script><img src=x onerror=alert(1)>' RETURN n;")
+    html = render_html(run_batch([str(f)], store=str(tmp_path / "g.rl")))
+    assert "</script><img" not in html and "\\u003c/script>" in html
+    assert "http://" not in html.replace("http://www.w3.org/2000/svg", "") and "https://" not in html
+    assert "default-src 'none'" in html and "/*__DATA__*/" not in html
+
+
+def test_cli_writes_html(tmp_path, capsys):
+    out = tmp_path / "r.html"
+    f = tmp_path / "x.cypher"; f.write_text("MATCH (n) RETURN n;")
+    assert main(["check", str(f), "--html", str(out)]) == 0
+    assert out.read_text().startswith("<!doctype html>")
+    capsys.readouterr()

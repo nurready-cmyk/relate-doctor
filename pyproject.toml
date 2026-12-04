@@ -17,3 +17,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["relate_doctor"]
+
+[tool.setuptools.package-data]
+relate_doctor = ["report_template.html"]

@@ -7,6 +7,7 @@ from .extract import extract
 from .explain_gate import PLAN_BUILT, REJECTED, REVIEW_REQUIRED
 from .fixes import suggest
 from .graph import build
+from .migration_graph import add_project, ask, blocker_name, edges
 from .diagnose import evidence, doc_evidence, doc_evidence_by_code
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -112,6 +113,11 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) ->
     for f in dynamic:
         items.append({"id": len(items) + 1, "query": None, "locations": [{"file": f.file, "line": f.line}], "status": REVIEW_REQUIRED,
                       "warnings": ["DYNAMIC_QUERY"], "error": None, "notifications": [], "diagnosis": {"reason": f.reason}, "remediation": None})
+    for item in items:
+        item["blocker"] = blocker_name(item) if item["status"] == REJECTED else None
+    add_project(graph, items)
+    migration_map = ask(graph)
+    migration_map["graph_edges"] = edges(graph)
     counts = collections.Counter(i["status"] for i in items)
     warn = collections.Counter(w for i in items for w in i["warnings"])
     return {
@@ -121,6 +127,7 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) ->
         "planning": {k: counts.get(k, 0) for k in (PLAN_BUILT, REJECTED, REVIEW_REQUIRED)},
         "unresolved_dependencies": dict(sorted(warn.items())),
         "fixes": {"proposed": fixes_proposed, "verified_plan_built": fixes_verified},
+        "migration_map": migration_map,
         "items": items,
         "limitations": LIMITATIONS,
     }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse, json, sys
 from .batch import run_batch
+from .report_html import render_html
 
 
 def exit_code(rep: dict) -> int:
@@ -17,6 +18,17 @@ def render(rep: dict) -> str:
            f"Planning   : PLAN_BUILT {p['PLAN_BUILT']} | REJECTED {p['REJECTED']} | REVIEW_REQUIRED {p['REVIEW_REQUIRED']}",
            f"Unresolved : {rep['unresolved_dependencies'] or 'none'}",
            f"Fixes      : {f['proposed']} proposed, {f['verified_plan_built']} accepted by planner (behaviour not checked)", ""]
+    m = rep["migration_map"]
+    if m["top_blockers"]:
+        out.append("Migration map (answered by Cypher over the project graph):")
+        unblock = {r["blocker"]: r for r in m["files_unblocked_if_resolved"]}
+        for r in m["top_blockers"]:
+            u = unblock[r["blocker"]]
+            out.append(f"   {r['queries']} queries / {r['files']} files  {r['blocker']}  "
+                       f"(verified fixes: {r['with_verified_fix']}; files with no other rejection: {u['files_without_other_rejections']})")
+        for r in m["corroborated_decisions"][:3]:
+            out.append(f"   {r['adr']}: cited by the documenting section AND names the error ({r['queries']} queries: {', '.join(r['blockers'])})")
+        out.append("")
     for it in rep["items"]:
         if it["status"] == "PLAN_BUILT" and not it["warnings"]:
             continue
@@ -39,7 +51,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="relate-doctor")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="assess Cypher queries against Relate")
-    c.add_argument("paths", nargs="+"); c.add_argument("--json", action="store_true"); c.add_argument("--out"); c.add_argument("--timeout", type=int, default=120)
+    c.add_argument("paths", nargs="+"); c.add_argument("--json", action="store_true"); c.add_argument("--out"); c.add_argument("--html", help="записать самодостаточный HTML-отчёт в этот файл"); c.add_argument("--timeout", type=int, default=120)
     c.add_argument("--store", help="путь к файлу графа Relate (по умолчанию .cache/relate_doctor.rl, не отслеживается git)")
     bs = sub.add_parser("build-store", help="пересобрать файл графа знаний (по умолчанию store/relate_doctor.rl)")
     bs.add_argument("--store", default=None)
@@ -49,8 +61,11 @@ def main(argv=None) -> int:
         from .batch import ADR_DIR, ROOT
         from .graph import build
         target = a.store or str(ROOT / "store" / "relate_doctor.rl")
-        build(ADR_DIR, target, docs_dir=ADR_DIR.parent)
-        print(f"graph store written to {target}")
+        import os
+        from .batch import run_batch as _run
+        os.chdir(ROOT)                      # keep stored file paths relative
+        _run(["examples/shop_app"], store=target)   # knowledge graph + demo project's migration map
+        print(f"graph store written to {target} (knowledge graph + migration map of examples/shop_app)")
         return 0
     try:
         rep = run_batch(a.paths, timeout=a.timeout, store=a.store)
@@ -59,6 +74,8 @@ def main(argv=None) -> int:
         return 1
     if a.out:
         with open(a.out, "w") as fh: json.dump(rep, fh, indent=2, ensure_ascii=False)
+    if a.html:
+        with open(a.html, "w", encoding="utf-8") as fh: fh.write(render_html(rep))
     print(json.dumps(rep, indent=2, ensure_ascii=False) if a.json else render(rep))
     return exit_code(rep)
 

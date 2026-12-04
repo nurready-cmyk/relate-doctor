@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Relate Doctor — migration readiness report</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--text:#1b2430;--muted:#667085;--line:#e4e7ec;--ok:#067647;--bad:#b42318;--warn:#b54708;--accent:#175cd3}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#171e27;--text:#e6e9ef;--muted:#98a2b3;--line:#2a3441;--ok:#47cd89;--bad:#f97066;--warn:#fdb022;--accent:#84adff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+h1{margin:0 0 4px;font-size:24px}h2{margin:32px 0 8px;font-size:17px}
+p.sub{margin:0;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card b{display:block;font-size:24px}.card span{color:var(--muted);font-size:12px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}
+svg text{fill:var(--text);font-size:11px}
+svg .node rect{fill:var(--card);stroke:var(--line);cursor:pointer}
+svg .node.blocker rect{stroke:var(--bad)}svg .node.adr rect{stroke:var(--accent)}
+svg .edge{fill:none;stroke:var(--muted);opacity:.35}
+svg .dim{opacity:.1}svg .edge.hi{stroke:var(--accent);opacity:1}svg .node.hi rect{stroke-width:2.5}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+select,input{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+input{flex:1;min-width:180px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0}
+summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}
+.status{font-weight:700;font-size:12px}
+.loc{color:var(--muted);font-size:12px}
+ul{margin:4px 0 4px 18px;padding:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Relate Doctor</h1>
+<p class="sub" id="meta"></p>
+<div class="cards" id="cards"></div>
+<h2>Migration map</h2>
+<p class="sub">Files → blockers → official documentation → architecture decisions. Read from the Relate graph. Click a node to trace its path. An ADR appears only if the documenting section cites it <em>and</em> the ADR names the same error.</p>
+<div class="panel"><svg id="graph" role="img" aria-label="Migration map"></svg></div>
+<h2>What to fix first</h2>
+<div class="panel"><table id="blockers"></table></div>
+<h2>Queries</h2>
+<div class="controls">
+ <select id="fStatus" aria-label="Status"><option value="">All statuses</option><option>REJECTED</option><option>REVIEW_REQUIRED</option><option>PLAN_BUILT</option></select>
+ <select id="fWarn" aria-label="Warning"><option value="">All warnings</option></select>
+ <input id="fText" placeholder="Search query or file" aria-label="Search">
+</div>
+<div id="list"></div>
+<h2>Limits of this report</h2>
+<ul id="limits"></ul>
+</main>
+<script type="application/json" id="data">/*__DATA__*/null</script>
+<script>
+"use strict";
+const R = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = text; if (cls) e.className = cls; return e; };
+const NS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+$("meta").textContent = `Neo4j → Relate migration readiness · Relate ${R.tool.relate_version} · queries were planned with EXPLAIN, never executed`;
+
+const x = R.extraction, p = R.planning, f = R.fixes;
+[[x.static_found, "static queries found", ""], [p.PLAN_BUILT, "plan built", "ok"], [p.REJECTED, "rejected", "bad"],
+ [p.REVIEW_REQUIRED, "need review", "warn"], [`${f.verified_plan_built}/${f.proposed}`, "fixes accepted by planner", ""],
+ [x.dynamic_unresolved, "dynamic, not analysed", "warn"]].forEach(([v, label, cls]) => {
+  const c = el("div", null, "card"); c.append(el("b", String(v), cls), el("span", label)); $("cards").append(c);
+});
+
+/* ---------- migration map ---------- */
+(function drawGraph() {
+  const E = R.migration_map.graph_edges, all = [...E.file_blocker, ...E.blocker_doc, ...E.doc_adr];
+  const svg = $("graph");
+  if (!E.file_blocker.length) { svg.replaceWith(el("p", "No rejected queries: nothing blocks the migration at planning level.")); return; }
+  const uniq = a => [...new Set(a)];
+  const cols = [
+    {kind: "file", ids: uniq(E.file_blocker.map(e => e.source))},
+    {kind: "blocker", ids: R.migration_map.top_blockers.map(b => b.blocker)},
+    {kind: "doc", ids: uniq(E.blocker_doc.map(e => e.target))},
+    {kind: "adr", ids: uniq(E.doc_adr.map(e => e.target))}];
+  const W = 270, GAP = 40, ROW = 34, H = 26;
+  const height = Math.max(...cols.map(c => c.ids.length)) * ROW + 20, width = cols.length * W + (cols.length - 1) * GAP;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`); svg.style.width = "100%"; svg.style.minWidth = "860px"; svg.style.display = "block";
+  const pos = new Map();
+  cols.forEach((c, i) => { const off = (height - c.ids.length * ROW) / 2;
+    c.ids.forEach((id, j) => pos.set(c.kind + "|" + id, {x: i * (W + GAP), y: off + j * ROW, id, kind: c.kind})); });
+  const links = [];
+  const add = (list, a, b) => list.forEach(e => links.push({a: a + "|" + e.source, b: b + "|" + e.target, w: e.weight}));
+  add(E.file_blocker, "file", "blocker"); add(E.blocker_doc, "blocker", "doc"); add(E.doc_adr, "doc", "adr");
+  const edgeEls = links.map(l => { const s = pos.get(l.a), t = pos.get(l.b), x1 = s.x + W, y1 = s.y + H / 2, x2 = t.x, y2 = t.y + H / 2;
+    const path = svgEl("path", {class: "edge", d: `M${x1},${y1} C${x1 + GAP / 2},${y1} ${x2 - GAP / 2},${y2} ${x2},${y2}`, "stroke-width": 1 + l.w});
+    svg.append(path); return {l, path}; });
+  const nodeEls = new Map();
+  pos.forEach((n, key) => { const g = svgEl("g", {class: "node " + n.kind, transform: `translate(${n.x},${n.y})`, tabindex: 0});
+    g.append(svgEl("rect", {width: W, height: H, rx: 6}));
+    const t = svgEl("text", {x: 8, y: 17});
+    let label = n.kind === "file" ? n.id.split("/").slice(-2).join("/") : n.id;
+    t.textContent = label.length > 42 ? label.slice(0, 40) + "…" : label;
+    const tip = svgEl("title", {}); tip.textContent = n.id; g.append(t, tip); svg.append(g); nodeEls.set(key, g);
+    const pick = () => highlight(key); g.addEventListener("click", pick); g.addEventListener("keydown", ev => { if (ev.key === "Enter") pick(); }); });
+  let current = null;
+  function highlight(key) {
+    current = current === key ? null : key;
+    const nodes = new Set(), edges = new Set();
+    if (current) {
+      nodes.add(current);
+      for (const dir of [["a", "b"], ["b", "a"]]) { const q = [current];
+        while (q.length) { const n = q.shift(); links.forEach((l, i) => { if (l[dir[0]] === n) { edges.add(i); if (!nodes.has(l[dir[1]])) { nodes.add(l[dir[1]]); q.push(l[dir[1]]); } } }); } }
+    }
+    edgeEls.forEach((e, i) => { e.path.classList.toggle("hi", edges.has(i)); e.path.classList.toggle("dim", !!current && !edges.has(i)); });
+    nodeEls.forEach((g, k) => { g.classList.toggle("hi", nodes.has(k)); g.classList.toggle("dim", !!current && !nodes.has(k)); });
+  }
+})();
+
+/* ---------- blockers table ---------- */
+(function table() {
+  const t = $("blockers"), m = R.migration_map, unblock = new Map(m.files_unblocked_if_resolved.map(r => [r.blocker, r]));
+  const head = el("tr"); ["Blocker", "Queries", "Files", "Verified fixes", "Files left with no other rejection"].forEach(h => head.append(el("th", h))); t.append(head);
+  m.top_blockers.forEach(b => { const tr = el("tr");
+    [b.blocker, b.queries, b.files, b.with_verified_fix, unblock.get(b.blocker).files_without_other_rejections].forEach(v => tr.append(el("td", String(v)))); t.append(tr); });
+})();
+
+/* ---------- queries ---------- */
+const warns = [...new Set(R.items.flatMap(i => i.warnings))].sort();
+warns.forEach(w => $("fWarn").append(el("option", w)));
+const rank = {REJECTED: 0, REVIEW_REQUIRED: 1, PLAN_BUILT: 2}, cls = {REJECTED: "bad", REVIEW_REQUIRED: "warn", PLAN_BUILT: "ok"};
+const where = i => i.locations.map(l => l.line ? `${l.file}:${l.line}` : l.file).join(", ");
+
+function card(i) {
+  const d = el("details"), s = el("summary");
+  s.append(el("span", i.status, "status " + cls[i.status]), el("code", (i.query || "dynamic query").slice(0, 90)), el("span", where(i), "loc"));
+  i.warnings.forEach(w => s.append(el("span", w, "tag")));
+  d.append(s);
+  if (i.query) d.append(el("pre", i.query));
+  const g = i.diagnosis;
+  if (g && g.error_kind) {
+    d.append(el("p", `${g.error_kind} (${g.gql_status}) — blocker: ${i.blocker}`), el("pre", g.message));
+    d.append(el("p", `Evidence level: ${g.evidence_level} · cause: ${g.explains_cause}`, "loc"));
+    if (g.official_sections.length) { const u = el("ul");
+      g.official_sections.forEach(o => { const li = el("li", `${o.file}:${o.line} § ${o.heading}`);
+        li.append(el("div", o.excerpt, "loc"));
+        const adrs = [...new Set(o.cited_adrs.map(a => a.adr))]; if (adrs.length) li.append(el("div", "cites: " + adrs.slice(0, 6).join(", "), "loc"));
+        u.append(li); }); d.append(u); }
+    else d.append(el("p", "No official documentation section names this error.", "loc"));
+  } else if (g && g.reason) d.append(el("p", `Not analysed: ${g.reason}`, "loc"));
+  if (i.remediation) { d.append(el("p", `Suggested rewrite — planner: ${i.remediation.verification}; behaviour: ${i.remediation.semantic_equivalence} (${i.remediation.note})`), el("pre", i.remediation.fixed_query)); }
+  if (i.notifications.length) { const u = el("ul"); i.notifications.forEach(n => u.append(el("li", `${n.gql_status} ${n.name}: ${n.description || ""}`, "loc"))); d.append(u); }
+  return d;
+}
+function draw() {
+  const st = $("fStatus").value, w = $("fWarn").value, q = $("fText").value.toLowerCase();
+  const items = R.items.filter(i => (!st || i.status === st) && (!w || i.warnings.includes(w)) && (!q || ((i.query || "") + " " + where(i)).toLowerCase().includes(q)))
+    .sort((a, b) => rank[a.status] - rank[b.status] || a.id - b.id);
+  $("list").replaceChildren(el("p", `${items.length} of ${R.items.length} items`, "loc"), ...items.map(card));
+}
+["fStatus", "fWarn", "fText"].forEach(id => $(id).addEventListener("input", draw));
+draw();
+R.limitations.forEach(l => $("limits").append(el("li", l)));
+</script>
+</body>
+</html>
