@@ -1,98 +1,67 @@
+**🇬🇧 [English](README.md) · 🇪🇸 [Español](README.es.md) · 🇷🇺 [Русский](README.ru.md)**
+
 # Relate Doctor
 
-**Оценка готовности Cypher-кода к переходу с Neo4j на Relate: реальный планировщик Relate проверяет запросы, а граф официальных документов и решений (ADR) показывает, на что опираться.**
+**Neo4j → Relate migration readiness, checked by the real Relate planner — plus the hidden risk that per-query checks cannot see: passed queries that rely on a uniqueness guarantee whose declaration was rejected.**
 
-Проект для хакатона [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (тема «Context, Connected»).
+Project created by **Nurlan Dyussembayev** for the [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (theme: “Context, Connected”).
 
-**Автор: Nurlan Dyussembayev**
+> Verified on Python 3.11+ and `relate-db` 1.4.0.
 
-> Версия документа: русская. Проверено на Python 3.13.11 и `relate-db` 1.4.0.
+![How Relate Doctor works](docs/infographic.en.svg)
 
 ---
 
-## 1. В чём заключалась задача
+## 1. The problem
 
-Хакатон предлагал показать, как связанные данные помогают агентам, приложениям и людям находить и использовать важные взаимосвязи, и сделать это на новой встроенной базе данных **Relate** (Cypher, работает внутри процесса, без сервера).
+You have an application written against Neo4j — dozens of Cypher queries scattered across Python code, JSON files and `.cypher` scripts. You want to move it to Relate, the embedded graph database. Which queries will work, which will not, and why?
 
-Мы выбрали практическую задачу, которая лежит прямо на пути внедрения Relate: у разработчика уже есть приложение на Neo4j с десятками или сотнями Cypher-запросов в коде. Нужно быстро понять, что из этого заработает на Relate, что нет и почему.
+Relate speaks Cypher 25 but does not replicate Neo4j one-to-one: no Graph Data Science library, a single database, removed constructs such as `exists(n.p)` and `size(pattern)`, a different constraint syntax. The engine's error tells you *what* failed, but not *which official decision* defines that behaviour or what to do next.
 
-## 2. Какая боль есть
+## 2. The consequences
 
-- Запросы разбросаны по Python-коду, JSON-файлам и `.cypher`-скриптам. Проверять их по одному вручную долго.
-- Relate поддерживает Cypher 25, но не повторяет Neo4j целиком: нет библиотеки Graph Data Science, нельзя создавать несколько баз, отличается часть синтаксиса (например, удалены `exists(n.p)` и `size(pattern)`, другой синтаксис ограничений).
-- Ошибка сообщает, **что** не так, но не всегда объясняет, **на каком официальном решении** основано поведение и что делать.
-- Запускать чужие или сгенерированные ИИ запросы на реальной базе рискованно.
-- Часть проблем нельзя найти простым поиском запрещённых слов. Например, `id(n)` помечен движком как устаревший, но работает, а `apoc.create.addLabels` работает, хотя другие процедуры APOC нет. Нужна проверка настоящим движком.
+- Queries are checked one by one, by hand, or discovered at runtime after the migration.
+- The dangerous case is not the query that fails loudly. It is the query that **passes** while the schema guarantee it relies on silently disappeared. In our demo project, the uniqueness declaration for `Order.id` is written in the old Neo4j 4.x syntax and is rejected — while four queries that use `Order.id` as a key pass planning. Migrated as-is, nothing enforces the expected uniqueness, and duplicate values become possible.
+- Without links to the official documentation and architecture decisions (ADR), every rejection becomes a research task.
 
-> Это наше понимание задачи, выведенное из публичных материалов Relate. Мы не утверждаем, что знаем внутренние приоритеты команды Relate.
+## 3. How the solution addresses it
 
-## 3. Как наше решение эту боль решает
+Relate Doctor checks a whole project against the **real Relate planner** (`EXPLAIN` only — queries are never executed), classifies each query, links every rejection to the official sources it can prove, and then goes one step further: it puts the project into a Relate graph and asks questions that per-query checks cannot answer — including the hidden-risk question.
 
-Relate Doctor принимает файлы проекта (`.cypher`, `.json`, `.py`) и выдаёт отчёт:
+What the graph makes possible (each answer is a Cypher query the judge can re-run):
 
-1. **Извлекает** статические Cypher-запросы с именем файла и номером строки. Запросы, собранные динамически, помечает и не угадывает.
-2. **Проверяет** каждый запрос командой `EXPLAIN` в Relate. Запрос не выполняется и не обращается к файлам или сети.
-3. **Классифицирует:** `PLAN_BUILT` (план построен), `REJECTED` (отклонён), `REVIEW_REQUIRED` (нельзя сделать надёжный вывод). Предупреждения (`MISSING_PARAMETERS`, `MISSING_INDEX`, `SCHEMA_DEPENDENCY`, `CARTESIAN_PRODUCT`, `DEPRECATED_FEATURE`, `DYNAMIC_QUERY`) идут отдельными полями и не смешиваются со статусом.
-4. **Показывает связанные источники** через граф Relate: ошибка, раздел официальной документации (файл, заголовок, строка, цитата), ADR, более поздние решения.
-5. **Предлагает исправление** и проверяет его повторным `EXPLAIN`. Статус проверки исправления хранится отдельно.
-6. **Выдаёт** понятный текстовый отчёт и JSON, а также код возврата для CI.
+- which single root cause blocks the most queries and how many files it touches;
+- which files become fully ready once that cause is fixed;
+- which architecture decisions are corroborated by **two** independent paths (the documenting section cites the ADR *and* the ADR names the same error);
+- **hidden migration risk:** queries with `PLAN_BUILT` that use a key whose uniqueness declaration was `REJECTED` and has no accepted twin.
 
-Чего инструмент **не обещает**: `PLAN_BUILT` означает, что планировщик Relate принял запрос, а не что результат совпадёт с Neo4j. Семантическая эквивалентность не проверяется, и в отчёте есть отдельная пометка об этом.
+What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted the statement — not that results match Neo4j. Documentation links name the error or document the construct; we never claim they explain the cause (`explains_cause: NOT_ESTABLISHED`). Where no official section exists, the report says so (this is the case for `apoc.*`/`gds.*`).
 
-### Где это помогает
+## 4. What we built
 
-- **Переход с Neo4j на Relate.** Разработчик получает карту совместимости своего кода за секунды, а не вручную. Это снижает барьер попробовать Relate на существующем проекте.
-- **Разработка с ИИ-агентами.** Агент или CI-проверка могут прогнать сгенерированный Cypher до записи в проект и получить машиночитаемый ответ (`--json`, коды возврата 0/10/11).
-- **Команда продукта Relate (гипотеза).** Отчёт по набору запросов показывает, какие конструкции Neo4j чаще всего не переносятся. Мы не собираем телеметрию, это только локальный отчёт.
-- **Документация и обучение.** Ошибка связывается с конкретными разделами документации и решениями (ADR), что помогает понять причину поведения.
+- `python -m relate_doctor check <paths>` — extraction (`.cypher`, `.json`, `.py` via `ast`), dedupe, EXPLAIN gate in a subprocess with timeouts, statuses `PLAN_BUILT` / `REJECTED` / `REVIEW_REQUIRED`, warnings kept separate from status, planner-verified fixes, exit codes 0/10/11 for CI.
+- **Hidden migration risk** — the feature described above, with a planner-verified constraint fix and an engine-level proof (in an empty in-memory database: two `CREATE`s with the same value succeed without the constraint; the second one is rejected with it).
+- **A persistent Relate knowledge graph** (`store/relate_doctor.rl`, one file): 674 ADR nodes, 172 documentation sections, 44 error kinds, plus the analysed project itself (files, queries, blockers, constraints, key usages).
+- **A self-contained HTML report** (`docs/demo-report.html`, no network, no libraries): headline, the hidden-risk path (clickable), top-3 actions, migration map, all queries.
+- **An MCP server for AI agents** (`python -m relate_doctor serve-mcp`): `check_cypher` and `check_project_risks` over stdio. Hand-rolled JSON-RPC 2.0 with zero dependencies — the same engineering choice Relate itself made for its own MCP surface (“the tool surface is small enough that an external MCP SDK would only add dependency weight”, `docs/api/mcp/description.md`, ADR-0232 §4). Unlike the official `relate serve --mcp` (which *runs* Cypher against a store via `get_schema` / `read_cypher` / `write_cypher`), our server never executes queries — it plans them and reports risks. The two are complementary.
 
-## 4. Как мы это сделали
+## 5. Did we meet the organisers' requirements?
 
-### Конвейер
+| Requirement | Status | Where to verify |
+|---|---|---|
+| Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
+| Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
+| Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 111 tests pass |
+| README with setup | ✅ done | this file, §6 |
+| Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
+| AI usage disclosure | ✅ done | §10 |
 
-```
-.cypher / .json / .py
-        │  извлечение (ast для Python), файл + строка
-        ▼
-   дедупликация  ──►  EXPLAIN в отдельном процессе (таймаут, база в памяти)
-                              │  план + уведомления + поля ошибки
-                              ▼
-            граф Relate: Error → DocSection → ADR → более поздние ADR
-                              │
-                              ▼
-        проверка исправлений повторным EXPLAIN  ──►  отчёт (текст / JSON)
-```
+Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 111 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
-### Как используется Relate (How it uses Relate)
+## 6. Setup and run
 
-- **Режим:** `in memory` для проверок запросов (`relate.Database(":memory:")`) и **single file** для графа знаний (`store/relate_doctor.rl`; при проверках граф временно собирается в `.cache/`, чтобы не менять файлы репозитория).
-- **Почему так:** проверка не должна изменять ничего постоянного, поэтому каждый запрос планируется в чистой базе в памяти. Граф знаний хранится одним файлом, который можно открыть и изучить. Он собирается из официальных документов в `vendor/` командой `python -m relate_doctor build-store`; при каждой проверке строится заново, чтобы быть согласованным с документами.
-- **Что моделирует граф:**
-  - проект пользователя: `File`, `Query`, `Blocker` (см. «Граф миграции»);
-  - `Adr` (674): архитектурные решения Relate;
-  - `DocSection` (172): разделы официальной документации (файл, заголовок, строка, цитата);
-  - `ErrorKind` (41): виды ошибок движка;
-  - связи `REFERENCES`, `SUPERSEDES` (какое решение заменяет какое), `CITES` (раздел ссылается на ADR), `NAMES` (раздел называет ошибку), `MENTIONS` (ADR упоминает ошибку).
-- **Что используется из Relate:** `EXPLAIN` со структурированным планом и уведомлениями из Python API (`Database.execute`), поля ошибок движка (`gql_status`, `kind`, `stage`), постоянное хранилище в одном файле, Cypher с обходом переменной глубины (`SUPERSEDES*0..`), параметризованные запросы.
-
-Пример запроса к хранилищу (какие разделы документации называют ошибку и на какие ADR ссылаются):
-
-```cypher
-MATCH (e:ErrorKind {name: 'TraversalDepthExceeded'})<-[:NAMES]-(d:DocSection)-[:CITES]->(a:Adr)
-RETURN d.file, d.heading, a.name
-```
-
-### Что и как мы доказываем
-
-- Каждая связь в отчёте имеет источник: файл, раздел, строка, цитата.
-- Если надёжной связи нет, отчёт так и пишет (`none`), ничего не придумывая.
-- Поле `explains_cause` всегда `NOT_ESTABLISHED`: раздел документации называет ошибку, но мы не утверждаем, что он объясняет причину.
-- Общий код `42N06` (общий синтаксис) не используется как доказательство, потому что его делят много разных ошибок.
-- `SUPERSEDES` может быть частичной заменой: отчёт указывает «более поздние решения» и советует проверить.
-
-## 5. Установка и запуск (Setup and run)
-
-Нужны Python 3.11+ (проверено на 3.13.11). Ключи API не требуются: инструмент не использует большие языковые модели.
+Requires Python 3.11+ (verified on 3.13.11). No API keys: the tool uses no LLMs.
 
 ```bash
 python3 -m venv .venv
@@ -100,140 +69,133 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt     # relate-db==1.4.0
 ```
 
-Проверка примера приложения:
-
-```bash
-python -m relate_doctor check examples/neo4j_app
-```
-
-JSON-отчёт:
-
-```bash
-python -m relate_doctor check examples/neo4j_app --json --out report.json
-```
-
-Коды возврата: `0` все планы построены; `10` есть отклонённые запросы; `11` есть запросы, требующие проверки (и нет отклонённых); `1` ошибка самого инструмента.
-
-Реальный результат на примере (13 статических запросов в 3 файлах):
-
-```
-Planning   : PLAN_BUILT 7 | REJECTED 6 | REVIEW_REQUIRED 1
-Fixes      : 3 proposed, 3 accepted by planner (behaviour not checked)
-```
-
-Отклонены: `exists(p.email)`, `size((p)-[:KNOWS]->())`, `CALL gds.pageRank…`, путь `*1..5000`, `CREATE CONSTRAINT ON … ASSERT`, `CREATE DATABASE`. Один динамический запрос отправлен на ручную проверку.
-
-### Демонстрационный проект `examples/shop_app`
-
-Учебное приложение интернет-магазина, написанное нами для демонстрации (не реальный проект): 7 файлов (Python, `.cypher`, JSON), 58 статических запросов (56 уникальных после удаления повторов), 3 динамических и 1 строка SQL.
+Check the demo project (an online-shop app we wrote for demonstration — not a real project):
 
 ```bash
 python -m relate_doctor check examples/shop_app
 ```
 
-Результат на Relate 1.4.0 (закреплён тестами):
+Real output on Relate 1.4.0 (pinned by tests): 7 files, 58 static queries (56 unique), 3 dynamic unresolved, 1 non-Cypher skipped → **PLAN_BUILT 46 | REJECTED 10 | REVIEW_REQUIRED 3**, 3 fixes proposed and accepted by the planner, and:
 
-| Показатель | Значение |
-|---|---|
-| Извлечено статических запросов / уникальных | 58 / 56 |
-| Динамических (не анализируются) | 3 |
-| `PLAN_BUILT` / `REJECTED` / `REVIEW_REQUIRED` | 46 / 10 / 3 |
-| Предложено исправлений (проверены планировщиком) | 3 |
+```
+[AT_RISK] hidden migration risk: uniqueness of Order.id is not established
+   rejected declaration: examples/shop_app/cypher/schema.cypher:4
+   depends on it (CREATE): examples/shop_app/app/orders.py:6
+   depends on it (MATCH): examples/shop_app/app/orders.py:17
+   depends on it (MATCH): examples/shop_app/app/orders.py:30
+   depends on it (MERGE): examples/shop_app/app/orders.py:51
+   fix [PLAN_BUILT]: CREATE CONSTRAINT order_id IF NOT EXISTS FOR (n:Order) REQUIRE n.id IS UNIQUE
+   engine proof: without constraint 2 nodes with the same Order.id value after two CREATE statements; with constraint second CREATE rejected: ConstraintVerificationFailed
+```
 
-Отклонены, например: `CREATE DATABASE`, `USE analytics` (одна база), `gds.pageRank` и `gds.nodeSimilarity`, `apoc.periodic.iterate`, `exists(p.discount)`, `size((p)<-[:BOUGHT]-())`, `CREATE CONSTRAINT ON … ASSERT`, путь `*1..1000`.
+HTML report and JSON:
 
-Два наблюдения, которые видны только при проверке настоящим движком: `apoc.create.addLabels` Relate принимает (статическое правило «APOC = ошибка» ошиблось бы), а запрос `shortestPath` в одном `MATCH` через запятую планировщик принимает, хотя при реальном выполнении он может завершиться ошибкой (см. ограничения).
+```bash
+python -m relate_doctor check examples/shop_app --html report.html --json --out report.json
+```
 
-Доли отклонённых запросов в таком наборе ничего не говорят о частоте проблем в реальных приложениях: состав запросов подбирали мы.
+Exit codes: `0` all plans built · `10` rejections present · `11` reviews needed (no rejections) · `1` tool error.
 
-Тесты:
+MCP server (configuration block for an MCP client):
+
+```json
+{
+  "mcpServers": {
+    "relate-doctor": {
+      "command": "/path/to/.venv/bin/python",
+      "args": ["-m", "relate_doctor", "serve-mcp"],
+      "cwd": "/path/to/relate-doctor"
+    }
+  }
+}
+```
+
+Rebuild the graph store (also refreshes the demo project's migration map inside it):
+
+```bash
+python -m relate_doctor build-store
+```
+
+Tests (111 pass):
 
 ```bash
 pip install -r requirements-dev.txt
 pytest
 ```
 
-На момент написания: 69 тестов проходят.
+## 7. How it uses Relate
 
-### Граф миграции и HTML-отчёт
+- **Mode:** `in memory` for query checks (`relate.Database(":memory:")` — a check must not change anything persistent) and **single file** for the knowledge graph (`store/relate_doctor.rl`; checks build a temporary copy in the git-ignored `.cache/`, so `check` never modifies tracked files).
+- **Why this mode:** the embedded model means zero infrastructure for the judge — the store is one file in the repository, opened directly with `relate.connect`.
+- **What the graph models:** the user's project — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`; the official knowledge — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
+- **What of Relate is used:** `EXPLAIN` with structured plans and notifications via the Python API, engine error fields (`gql_status`, `kind`, `stage`), uniqueness constraints (`FOR … REQUIRE … IS UNIQUE`, verified against the engine), a persistent single-file store, parameterized Cypher with variable-length traversals (`SUPERSEDES*0..`).
 
-Проект пользователя записывается в тот же граф Relate, что и официальные документы:
+## 8. Cypher a judge can run
 
-```
-(File)-[:CONTAINS]->(Query)-[:BLOCKED_BY]->(Blocker)-[:RAISES]->(ErrorKind)
-(Blocker)-[:DOCUMENTED_IN]->(DocSection)-[:CITES]->(Adr)
-```
+Open the store: `relate.connect("store/relate_doctor.rl")` (or the CLI).
 
-Запросы Cypher к этому графу отвечают на вопросы, с которых начинается миграция:
+The hidden-risk query — the heart of the project:
 
-- какая одна причина блокирует больше всего запросов и сколько файлов она затрагивает;
-- в каких файлах после устранения причины не останется других отклонённых запросов;
-- какие решения (ADR) подтверждены **двумя путями**: на них ссылается раздел документации, объясняющий блокер, **и** сами они называют ту же ошибку;
-- какие файлы уже готовы.
-
-Самодостаточный HTML-отчёт (без сети и библиотек, с интерактивной картой):
-
-```bash
-python -m relate_doctor check examples/shop_app --html report.html
+```cypher
+MATCH (f:File)-[:CONTAINS]->(s:Query {status:'REJECTED'})-[:DECLARES]->(:Constraint)-[:ON]->(p:Property)
+MATCH (q:Query {status:'PLAN_BUILT'})-[u:USES_KEY]->(p)
+WHERE NOT EXISTS { (p)<-[:ON]-(:Constraint)<-[:DECLARES]-(:Query {status:'PLAN_BUILT'}) }
+RETURN f.path, s.text, p.label, p.name, q.text, u.how
 ```
 
-На демо-проекте: 8 блокеров; ADR-0116 (фиксированные базы) подтверждён двумя путями и связан с двумя из них; готов 1 файл из 7.
+Which root cause blocks the most queries:
 
-### Проверка на открытом коде примеров Neo4j
-
-Мы прогнали инструмент на трёх публичных репозиториях Neo4j (код не выполнялся, запросы только планировались через `EXPLAIN`; их код в наш репозиторий не включён):
-
-| Репозиторий (коммит) | Статических запросов / уникальных | Динамических | `PLAN_BUILT` | `REJECTED` |
-|---|---|---|---|---|
-| [neo4j-examples/movies-python-bolt](https://github.com/neo4j-examples/movies-python-bolt) (`9683469`) | 8 / 4 | 0 | 4 | 0 |
-| [neo4j-graph-examples/movies](https://github.com/neo4j-graph-examples/movies) (`51cf90d`) | 42 / 42 | 0 | 42 | 0 |
-| [neo4j-graph-examples/northwind](https://github.com/neo4j-graph-examples/northwind) (`56ee050`) | 15 / 15 | 0 | 15 | 0 |
-
-**Итог: все 61 уникальный статический запрос прошли планирование Relate.** Это хорошая новость для перехода, но с оговорками:
-
-- это небольшие учебные примеры без GDS, APOC и администрирования, на крупные приложения результат переносить нельзя;
-- проверены файлы `.cypher` и `.py`; запросы из документации (`.adoc`) и кода на других языках не извлекались;
-- `PLAN_BUILT` не означает одинаковое поведение; в отчётах есть предупреждения (декартовы произведения, отсутствующие индексы, непереданные параметры).
-
-Этот прогон нашёл два недочёта в самом инструменте, они исправлены и закрыты тестами: запросы в переменных и через обёртку `query("""…""")` считались динамическими, а `uvicorn.run(app)` принимался за запрос.
-
-Воспроизвести (пример для одного репозитория):
-
-```bash
-git clone https://github.com/neo4j-graph-examples/northwind external/northwind
-python -m relate_doctor check external/northwind --html northwind.html
+```cypher
+MATCH (b:Blocker)<-[:BLOCKED_BY]-(q:Query)<-[:CONTAINS]-(f:File)
+RETURN b.name AS blocker, count(DISTINCT q) AS queries, count(DISTINCT f) AS files
+ORDER BY queries DESC, blocker
 ```
 
-## 6. Где лежат данные (Where the data lives)
+Decisions corroborated by two independent paths:
 
-| Путь | Что это |
+```cypher
+MATCH (a:Adr)<-[:CITES]-(:DocSection)<-[:DOCUMENTED_IN]-(b:Blocker)-[:RAISES]->(e:ErrorKind)<-[:MENTIONS]-(a)
+RETURN a.name AS adr, collect(DISTINCT b.name) AS blockers
+```
+
+Which doc sections name an error and which ADRs they cite:
+
+```cypher
+MATCH (e:ErrorKind {name: 'TraversalDepthExceeded'})<-[:NAMES]-(d:DocSection)-[:CITES]->(a:Adr)
+RETURN d.file, d.heading, a.name
+```
+
+## 9. Where the data lives
+
+| Path | What it is |
 |---|---|
-| `store/relate_doctor.rl` | постоянное хранилище графа Relate (один файл); откройте через `relate.connect("store/relate_doctor.rl")`; пересборка: `python -m relate_doctor build-store`; содержит граф знаний и граф миграции демо-проекта `examples/shop_app` |
-| `vendor/relate-docs/` | копия публичных документов Relate (ADR, `limitations.md`, справочники) с лицензией Apache-2.0 и указанием коммита, откуда взяты |
-| `examples/neo4j_app/` | пример входных данных |
-| `relate_doctor/` | исходный код |
-| `tests/` | автотесты |
+| `store/relate_doctor.rl` | persistent Relate graph (one file): knowledge graph + the demo project's migration map; rebuild with `python -m relate_doctor build-store` |
+| `vendor/relate-docs/` | unchanged copies of public Relate docs (Apache-2.0); source and commit in `vendor/relate-docs/SOURCE.txt` |
+| `examples/shop_app/` | demo project (7 files: Python, `.cypher`, JSON) |
+| `examples/neo4j_app/` | a second sample input (3 files, 13 static queries → PLAN_BUILT 7 / REJECTED 6 / REVIEW_REQUIRED 1) |
+| `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
+| `relate_doctor/` | source code |
+| `tests/` | 111 tests |
 
-## 7. Известные ограничения
+We also ran the tool over three public Neo4j example repositories (queries planned only, never executed; their code is not included here): movies-python-bolt, movies and northwind — all 61 unique static queries built a plan. Those are small tutorials without GDS/APOC/admin commands, so the result says nothing about large applications; the run did catch and fix two extraction bugs in our own tool.
 
-- `EXPLAIN` не видит ошибки, которые проявляются только при выполнении (например, форма `shortestPath` в одном `MATCH` через запятую). Опционального режима выполнения пока нет.
-- На пустой базе предупреждения о неизвестных метках и индексах шумят: это зависимость от схемы, а не ошибка.
-- Из Python извлекаются строковые константы, в том числе из переменной, присвоенной один раз, и через простые обёртки (`dedent`, `Query`). f-строки, параметры функций и переприсвоенные переменные не анализируются. JavaScript и Node.js не поддерживаются.
-- Исправления проверены только планировщиком; поведение запроса не сравнивается.
-- Связь с ADR по названию (когда официального раздела нет) указана как возможная и не доказывает причину.
-- `EXPLAIN` не является абсолютной «песочницей»: проверки идут в отдельном процессе с таймаутом, но без запрета файловой системы и сети на уровне ОС.
-- Результаты на небольших наборах запросов (десятки) нельзя переносить на реальные проекты как статистику.
+## 10. Known limitations
 
-## 8. Использование ИИ при разработке
+- `EXPLAIN` does not see errors that only appear at execution time; `PLAN_BUILT` never claims result equivalence with Neo4j.
+- Hidden-risk extraction is deliberately narrow: single-property uniqueness declarations (old and new syntax), `(v:Label {prop: …})` in MATCH/MERGE/CREATE, `v.prop` in WHERE/SET with an unambiguous binding. Composite keys, node keys, dynamic queries → `REVIEW_REQUIRED`. A label alone is never a risk — only an exact `(label, property)` pair.
+- Only static query strings are analysed; dynamic queries are reported, never guessed.
+- Fixes are verified by the planner only; behaviour preservation is not checked.
+- On an empty database, schema-dependent warnings (unknown labels, missing indexes) are noisy by nature.
+- Results on small query sets (tens of queries) are not statistics about real-world projects.
 
-В соответствии с правилами хакатона (разделы «AI-assisted development» и «How to Enter»):
+## 11. AI usage disclosure
 
-- **Что использовалось:** ИИ-ассистент для программирования (Claude Code, Anthropic) помогал писать код, тесты и черновик документации; ИИ-чат (ChatGPT, OpenAI) использовался для критического рецензирования плана и идей.
-- **Что делал автор:** выбрал концепцию, принимал архитектурные решения, определил требования к честности результатов (статусы, формулировки ограничений), проверял результаты на реальной базе и отвечает за итоговый проект.
-- **В самом продукте** большие языковые модели не используются, ключи API не нужны.
+Per the hackathon rules (AI-assisted development):
 
-## 9. Лицензия и сторонние материалы
+- **Tools used:** AI coding assistants — Claude Code (Anthropic): code, tests, documentation drafts; Kiro: further development (hidden-risk feature, MCP server, HTML report, this README); ChatGPT (OpenAI): critical review of ideas and plans.
+- **What the author did:** chose the concept, made the architecture decisions, defined the honesty requirements (statuses, limitation wording), verified results against the real engine, and is responsible for the final project.
+- **The product itself uses no LLMs** and needs no API keys.
 
-Код проекта распространяется по лицензии **MIT** (см. файл `LICENSE`).
+## 12. License and third-party materials
 
-Папка `vendor/relate-docs/` содержит материалы проекта Relate (Apache-2.0), скопированные без изменений для воспроизводимости; источник и коммит указаны в `vendor/relate-docs/SOURCE.txt`. Название и марка Relate используются только для обозначения продукта, с которым работает инструмент; наш проект не является продуктом Neo4j и не одобрен ею.
+Project code is under the **MIT** license (see `LICENSE`). `vendor/relate-docs/` contains materials from the Relate project (Apache-2.0), copied unchanged for reproducibility. The Relate name and marks are used only to identify the product this tool works with; this project is not a Neo4j product and is not endorsed by Neo4j.
