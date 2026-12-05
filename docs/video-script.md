@@ -1,62 +1,51 @@
-# Demo video script — Relate Doctor (1 minute 50 seconds)
+# Demo video script — Relate Doctor web app (1 minute 50 seconds)
 
-Language: English. Format: screen recording of a terminal + the HTML report in a browser.
-Record at 1920×1080, terminal font large enough to read on a phone. No music with rights issues; voice-over or subtitles as below.
+Language: English. Format: screen recording of the browser at 1920×1080 (or 1440×900), font large enough to read on a phone. Voice-over or the subtitles below. No third-party music.
+
+Prepare before recording:
+
+```bash
+python -m relate_doctor ui
+```
+
+Open `http://127.0.0.1:8620`. Nothing else runs — no accounts, no API keys.
 
 ---
 
 ## 0:00–0:20 — The problem
 
-**On screen:** terminal showing the demo project tree.
-
-```bash
-find examples/shop_app -type f | sort
-```
+**On screen:** the start screen of the app.
 
 **Voice-over / subtitles:**
-> "This application was written for Neo4j — 58 Cypher queries across Python, JSON and .cypher files. We want to move it to Relate. Which queries will work? And here's the trickier question: which queries pass every check and are still dangerous?"
+> "This shop application was written for Neo4j — 58 Cypher queries across Python, JSON and .cypher files. We're moving it to Relate. Which queries will work? And here's the part everyone misses: which queries pass every check and are still dangerous?"
 
-## 0:20–0:50 — Project check + first screen
+## 0:20–0:50 — One click to the result
 
-**On screen:** run the check, then open the HTML report.
-
-```bash
-python -m relate_doctor check examples/shop_app --html report.html
-```
+**On screen:** click **Try the demo shop**. Real progress stages tick by. The result screen appears.
 
 **Voice-over / subtitles:**
-> "Relate Doctor plans every query with the real Relate planner — EXPLAIN only, nothing is ever executed. 46 queries build a plan, 10 are rejected, 3 need review. Every rejection is linked to the official documentation and architecture decisions — where a link really exists, and honestly marked where it does not."
+> "One click. The real Relate planner checks every query — EXPLAIN only, nothing is ever executed, the code stays on this machine. 46 build a plan, 10 are rejected, 3 need review. Looks almost done — but watch the red card."
 
-**On screen:** scroll the report: headline, cards, one rejected query with its documentation section (file, line, excerpt).
+## 0:50–1:10 — The hidden risk and its graph
 
-## 0:50–1:25 — The hidden risk
-
-**On screen:** the AT RISK panel at the top of the report; click through the path: rejected declaration → property → the four dependent queries.
+**On screen:** the hidden-risk card; click **See the graph**. The column graph appears: file → rejected declaration → `Order.id` ← 4 queries ← file. Click a node to open its panel. Click **Show the Cypher**.
 
 **Voice-over / subtitles:**
-> "Here's what per-query checks can't see. The uniqueness declaration for Order.id uses the old Neo4j syntax — Relate rejects it. Yet four queries that use Order.id as a key pass planning. The graph connects the two facts. The fix is verified by the planner, and proven on the engine: without the constraint, two identical values coexist; with it, the second write is rejected."
+> "The uniqueness declaration for Order.id was rejected by Relate — but four queries that use Order.id as a key pass planning. Per-query checks can't see this; the graph connects the two facts. And this is not a drawing: every node and edge comes from the store, and this Cypher is the exact query behind the picture."
 
-**On screen (terminal):**
+## 1:10–1:35 — Prove it, then re-check
 
-```cypher
-MATCH (f:File)-[:CONTAINS]->(s:Query {status:'REJECTED'})-[:DECLARES]->(:Constraint)-[:ON]->(p:Property)
-MATCH (q:Query {status:'PLAN_BUILT'})-[u:USES_KEY]->(p)
-WHERE NOT EXISTS { (p)<-[:ON]-(:Constraint)<-[:DECLARES]-(:Query {status:'PLAN_BUILT'}) }
-RETURN f.path, s.text, p.label, p.name, q.text, u.how
-```
-
-> "The judge can re-run this exact query against the store file in the repository."
-
-## 1:25–1:50 — MCP for AI agents + honest limits
-
-**On screen:** MCP config block from the README, then one live call.
-
-```bash
-echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_cypher","arguments":{"query":"MATCH (n) WHERE exists(n.x) RETURN n"}}}' | python -m relate_doctor serve-mcp
-```
+**On screen:** *Before / after* tab. Old and new constraint side by side. Click **Prove it**, then **Re-check with fix**. Show the outcome numbers.
 
 **Voice-over / subtitles:**
-> "For AI agents, the same checks are MCP tools — so an agent can verify its Cypher before writing it into a project. One honest limit to end with: a built plan proves the planner accepted the query, not that it returns the right results. Relate Doctor is about knowing that before you migrate. 116 tests, three languages, one file store — link in the description."
+> "The fix is written in modern syntax and verified by the planner. Prove it runs live in an empty database: without the constraint, two identical order ids coexist; with it, the second write is rejected. Re-check applies the fix to a temporary copy — the original files are never touched — and the risk is gone: one to zero, rejections ten to nine."
+
+## 1:35–1:50 — Honest limits
+
+**On screen:** scroll to "Limits of this report" / the known limitations section of the README or report.
+
+**Voice-over / subtitles:**
+> "One honest limit to end with: a built plan proves the planner accepted the query — not that it returns the same results as Neo4j. 146 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — know before you migrate."
 
 ---
 
@@ -65,17 +54,21 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_cyph
 ```
 1
 00:00:00,000 --> 00:00:20,000
-This application was written for Neo4j — 58 Cypher queries across Python, JSON and .cypher files. We want to move it to Relate. Which queries will work? And which pass every check and are still dangerous?
+This shop application was written for Neo4j — 58 Cypher queries across Python, JSON and .cypher files. We're moving it to Relate. Which queries will work? And which pass every check and are still dangerous?
 
 2
 00:00:20,000 --> 00:00:50,000
-Relate Doctor plans every query with the real Relate planner — EXPLAIN only, nothing is ever executed. 46 build a plan, 10 are rejected, 3 need review. Every rejection is linked to official documentation and architecture decisions — honestly marked where no link exists.
+One click. The real Relate planner checks every query — EXPLAIN only, nothing is ever executed, the code stays on this machine. 46 build a plan, 10 are rejected, 3 need review. Looks almost done — but watch the red card.
 
 3
-00:00:50,000 --> 00:01:25,000
-Here's what per-query checks can't see. The uniqueness declaration for Order.id is rejected — yet four queries using that key pass. The graph connects both facts. The fix is planner-verified and engine-proven. And the judge can re-run this exact query against the store file in the repository.
+00:00:50,000 --> 00:01:10,000
+The uniqueness declaration for Order.id was rejected — but four queries using that key pass. Per-query checks can't see this; the graph connects the two facts. Every node and edge comes from the store — and this Cypher is the exact query behind the picture.
 
 4
-00:01:25,000 --> 00:01:50,000
-For AI agents, the same checks are MCP tools. One honest limit: a built plan proves the planner accepted the query, not that results are correct. 116 tests, three languages, one file store.
+00:01:10,000 --> 00:01:35,000
+The fix is planner-verified. Prove it runs live: without the constraint, two identical order ids coexist; with it, the second write is rejected. Re-check applies the fix to a temporary copy — the risk is gone: one to zero, rejections ten to nine.
+
+5
+00:01:35,000 --> 00:01:50,000
+One honest limit: a built plan proves the planner accepted the query — not that results match Neo4j. 146 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — know before you migrate.
 ```

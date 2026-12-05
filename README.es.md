@@ -12,6 +12,16 @@ Proyecto creado por **Nurlan Dyussembayev** para el [Relate by Neo4j Hackathon 2
 
 ---
 
+## Para el jurado — 60 segundos
+
+1. **Sin instalación:** abra `docs/demo/index.html` (una grabación de una ejecución real) — o ejecute `python -m relate_doctor ui` y pulse **Try the demo shop**.
+2. **Lea el resultado:** 46 planes construidos / 10 rechazadas / 3 requieren revisión — y la tarjeta roja: la unicidad de `Order.id` no está establecida, mientras 4 consultas que usan esa clave pasan la planificación.
+3. **Vea la prueba:** grafo de riesgo → *Before / after* → **Prove it** (motor en vivo) → **Re-check with fix** (copia temporal; riesgos ocultos 1 → 0, rechazos 10 → 9).
+
+Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe completo es `docs/demo-report.html` y la tabla de afirmaciones sigue a §5.
+
+---
+
 ## 1. El problema
 
 Tienes una aplicación escrita para Neo4j: decenas de consultas Cypher repartidas entre código Python, archivos JSON y scripts `.cypher`. Quieres migrarla a Relate, la base de datos de grafos embebida. ¿Qué consultas funcionarán, cuáles no, y por qué?
@@ -44,6 +54,8 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 - **Un grafo de conocimiento persistente en Relate** (`store/relate_doctor.rl`, un solo archivo): 674 nodos ADR, 172 secciones de documentación, 44 tipos de error, más el propio proyecto analizado (archivos, consultas, bloqueadores, restricciones, usos de claves).
 - **Un informe HTML autocontenido** (`docs/demo-report.html`, sin red ni bibliotecas): titular, la ruta del riesgo oculto (clicable), las 3 acciones prioritarias, el mapa de migración y todas las consultas.
 - **Un servidor MCP para agentes de IA** (`python -m relate_doctor serve-mcp`): herramientas `check_cypher` y `check_project_risks` por stdio. JSON-RPC 2.0 hecho a mano, sin dependencias — la misma decisión de ingeniería que tomó Relate para su propia superficie MCP («the tool surface is small enough that an external MCP SDK would only add dependency weight», `docs/api/mcp/description.md`, ADR-0232 §4). A diferencia del `relate serve --mcp` oficial (que **ejecuta** Cypher contra un almacén mediante `get_schema` / `read_cypher` / `write_cypher`), nuestro servidor nunca ejecuta consultas: las planifica e informa de riesgos. Son complementarios.
+- **Una aplicación web local** (`python -m relate_doctor ui`, solo biblioteca estándar, solo 127.0.0.1): demo en un clic, progreso por etapas reales, el resultado principal, un grafo de riesgo interactivo dibujado solo desde el almacén, antes/después con prueba en el motor en vivo y una nueva comprobación sobre una copia temporal, todas las consultas con filtros y descarga de informes.
+- **Una demo estática sin instalación** (`docs/demo/index.html`): las mismas pantallas reproduciendo datos grabados de una ejecución real, marcados claramente como grabación. `tests/test_static_demo.py` vuelve a verificar la grabación contra el motor en vivo.
 
 ## 5. ¿Cumplimos los requisitos de los organizadores?
 
@@ -52,12 +64,30 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 116 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 146 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §10 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 116 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 146 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+
+## Afirmaciones que el juez puede verificar
+
+| Afirmación | Verificar con |
+|---|---|
+| Las consultas las planifica el motor real de Relate; nunca se ejecutan | `python -m relate_doctor check examples/shop_app --json --out report.json`; los hechos del motor están fijados en `tests/test_hidden_risk.py` |
+| Riesgo oculto: declaración de `Order.id` rechazada + 4 consultas dependientes | el Cypher de §8 contra `store/relate_doctor.rl` (devuelve 4 filas) |
+| La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
+| La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
+| La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
+| 146 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+
+## Preguntas que el juez podría hacer
+
+- **¿Por qué un grafo y no una tabla?** Sinceramente: algunas respuestas (recuentos por bloqueador) se pueden calcular sin grafo. El grafo se justifica donde importan los caminos: la consulta de riesgo oculto une una declaración rechazada a través de una propiedad con consultas aceptadas, con un `NOT EXISTS` que comprueba que no hay un equivalente aceptado, y la consulta de decisiones corroboradas cierra un bucle de dos caminos entre secciones de documentación y ADR. Ambas están en §8, listas para ejecutar.
+- **¿Qué NO comprueba la herramienta?** La equivalencia de resultados con Neo4j (EXPLAIN planifica, nunca ejecuta), las consultas dinámicas, las claves compuestas y node key, y — para el riesgo oculto — todo lo que vaya más allá de la unicidad de una sola propiedad.
+- **¿En qué se diferencia de ejecutar EXPLAIN uno mismo?** Por consulta, en nada: el motor juzga. El valor está en el análisis entre artefactos (declaraciones de esquema frente a consultas), los enlaces a la documentación oficial, las correcciones verificadas por el planificador y el empaquetado (informe HTML, servidor MCP, aplicación web).
+- **¿Necesita un LLM o claves de API?** No. El producto no usa modelos de lenguaje.
 
 ## 6. Instalación y ejecución
 
@@ -94,6 +124,12 @@ Informe HTML y JSON:
 python -m relate_doctor check examples/shop_app --html report.html --json --out report.json
 ```
 
+La aplicación web local (demo en un clic, sin cuentas, sin CDN, solo 127.0.0.1):
+
+```bash
+python -m relate_doctor ui
+```
+
 Códigos de salida: `0` todos los planes construidos · `10` hay rechazadas · `11` hay revisiones pendientes (sin rechazadas) · `1` error de la herramienta.
 
 Servidor MCP (bloque de configuración para un cliente MCP):
@@ -116,7 +152,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (116 pasan):
+Pruebas (146 pasan):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -174,10 +210,11 @@ RETURN d.file, d.heading, a.name
 | `examples/shop_app/` | proyecto de demostración (7 archivos: Python, `.cypher`, JSON) |
 | `examples/neo4j_app/` | segunda entrada de ejemplo (3 archivos, 13 consultas estáticas → PLAN_BUILT 7 / REJECTED 6 / REVIEW_REQUIRED 1) |
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
+| `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 116 pruebas |
+| `tests/` | 146 pruebas |
 
-También ejecutamos la herramienta sobre tres repositorios públicos de ejemplos de Neo4j (consultas solo planificadas, nunca ejecutadas; su código no se incluye aquí): movies-python-bolt, movies y northwind — las 61 consultas estáticas únicas construyeron un plan. Son tutoriales pequeños sin GDS/APOC/administración, así que el resultado no dice nada sobre aplicaciones grandes; la ejecución sí detectó y corrigió dos errores de extracción en nuestra propia herramienta.
+También ejecutamos la herramienta sobre tres repositorios públicos de ejemplos de Neo4j (consultas solo planificadas, nunca ejecutadas; su código no se incluye aquí): movies-python-bolt, movies y northwind — las 61 consultas estáticas únicas construyeron un plan, y ninguno de los tres repositorios contiene un riesgo oculto (verificado de nuevo para esta entrega). Son tutoriales pequeños sin GDS/APOC/administración, así que el resultado no dice nada sobre aplicaciones grandes; la ejecución sí detectó y corrigió dos errores de extracción en nuestra propia herramienta.
 
 ## 10. Limitaciones conocidas
 

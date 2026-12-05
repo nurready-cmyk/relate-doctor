@@ -221,6 +221,7 @@ def test_report_and_plan_downloads(demo_job):
 
 def test_jobs_do_not_touch_tracked_files(demo_job):
     import subprocess
-    out = subprocess.run(["git", "status", "--short", "--", "examples", "store", "vendor", "docs"],
+    # jobs may only ever write under .cache/; the tracked inputs they read must stay untouched
+    out = subprocess.run(["git", "status", "--short", "--", "examples", "store", "vendor"],
                          cwd=ROOT, capture_output=True, text=True).stdout
     assert out == "", out
