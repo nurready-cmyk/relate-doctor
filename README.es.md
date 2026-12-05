@@ -52,12 +52,12 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 111 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 116 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §10 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 111 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 116 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
 
 ## 6. Instalación y ejecución
 
@@ -116,7 +116,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (111 pasan):
+Pruebas (116 pasan):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -175,7 +175,7 @@ RETURN d.file, d.heading, a.name
 | `examples/neo4j_app/` | segunda entrada de ejemplo (3 archivos, 13 consultas estáticas → PLAN_BUILT 7 / REJECTED 6 / REVIEW_REQUIRED 1) |
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `relate_doctor/` | código fuente |
-| `tests/` | 111 pruebas |
+| `tests/` | 116 pruebas |
 
 También ejecutamos la herramienta sobre tres repositorios públicos de ejemplos de Neo4j (consultas solo planificadas, nunca ejecutadas; su código no se incluye aquí): movies-python-bolt, movies y northwind — las 61 consultas estáticas únicas construyeron un plan. Son tutoriales pequeños sin GDS/APOC/administración, así que el resultado no dice nada sobre aplicaciones grandes; la ejecución sí detectó y corrigió dos errores de extracción en nuestra propia herramienta.
 

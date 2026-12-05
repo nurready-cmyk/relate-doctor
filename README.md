@@ -52,12 +52,12 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 111 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 116 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §10 |
 
-Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 111 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
+Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 116 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
 ## 6. Setup and run
 
@@ -116,7 +116,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (111 pass):
+Tests (116 pass):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -175,7 +175,7 @@ RETURN d.file, d.heading, a.name
 | `examples/neo4j_app/` | a second sample input (3 files, 13 static queries → PLAN_BUILT 7 / REJECTED 6 / REVIEW_REQUIRED 1) |
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `relate_doctor/` | source code |
-| `tests/` | 111 tests |
+| `tests/` | 116 tests |
 
 We also ran the tool over three public Neo4j example repositories (queries planned only, never executed; their code is not included here): movies-python-bolt, movies and northwind — all 61 unique static queries built a plan. Those are small tutorials without GDS/APOC/admin commands, so the result says nothing about large applications; the run did catch and fix two extraction bugs in our own tool.
 

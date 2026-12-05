@@ -56,7 +56,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_cyph
 ```
 
 **Voice-over / subtitles:**
-> "For AI agents, the same checks are MCP tools — so an agent can verify its Cypher before writing it into a project. One honest limit to end with: a built plan proves the planner accepted the query, not that it returns the right results. Relate Doctor is about knowing that before you migrate. 111 tests, three languages, one file store — link in the description."
+> "For AI agents, the same checks are MCP tools — so an agent can verify its Cypher before writing it into a project. One honest limit to end with: a built plan proves the planner accepted the query, not that it returns the right results. Relate Doctor is about knowing that before you migrate. 116 tests, three languages, one file store — link in the description."
 
 ---
 
@@ -77,5 +77,5 @@ Here's what per-query checks can't see. The uniqueness declaration for Order.id 
 
 4
 00:01:25,000 --> 00:01:50,000
-For AI agents, the same checks are MCP tools. One honest limit: a built plan proves the planner accepted the query, not that results are correct. 111 tests, three languages, one file store.
+For AI agents, the same checks are MCP tools. One honest limit: a built plan proves the planner accepted the query, not that results are correct. 116 tests, three languages, one file store.
 ```
