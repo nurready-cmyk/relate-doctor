@@ -212,10 +212,15 @@ def make_handler(token: str):
         # ---------- POST ----------
         def do_POST(self):
             if not self._guarded():
+                try:
+                    self._body(MAX_ZIP_BYTES + 1)  # drain the body so keep-alive stays aligned
+                except ValueError:
+                    pass
                 return self._json(HTTPStatus.FORBIDDEN, {"error": "forbidden"})
             path = self.path.split("?")[0]
             try:
                 if path == "/api/check/demo":
+                    self._body(4096)
                     job = STATE.start("demo shop_app", [DEMO])
                     return self._json(200, {"job": job.id})
                 if path == "/api/check/upload":

@@ -75,6 +75,21 @@ def test_unknown_path_404(server):
     assert status == 404
 
 
+def test_keep_alive_sequential_posts(server):
+    """Unread request bodies must not corrupt the next request on a keep-alive connection."""
+    import http.client
+    host, port = server.split("://")[1].split(":")
+    conn = http.client.HTTPConnection(host, int(port), timeout=30)
+    for _ in range(3):
+        conn.request("POST", "/api/check/demo", body="{}",
+                     headers={"Cookie": f"rd_session={TOKEN}", "X-Session-Token": TOKEN,
+                              "Content-Type": "application/json"})
+        resp = conn.getresponse()
+        body = resp.read()
+        assert resp.status == 200, (resp.status, body)
+    conn.close()
+
+
 # ---------- zip protections ----------
 def _zip(entries):
     buf = io.BytesIO()
