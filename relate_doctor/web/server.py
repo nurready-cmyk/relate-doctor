@@ -1,0 +1,346 @@
+"""Local web server for Relate Doctor: `python -m relate_doctor ui`.
+
+Binds to 127.0.0.1 only. All state-changing endpoints require a double-submit session
+token (cookie + X-Session-Token header). Uploads are zip bytes with strict limits and
+path/symlink protection. Nothing user-supplied is imported or executed; queries are
+planned with EXPLAIN only. Temporary copies live under the git-ignored .cache/jobs/
+and are removed when the server stops.
+"""
+from __future__ import annotations
+import atexit, difflib, io, json, re, secrets, shutil, threading, zipfile
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from ..batch import ROOT, run_batch
+from ..hidden_risk import prove_constraint_effect, suggest_fixed_constraint
+from ..report_html import render_html
+
+STATIC = Path(__file__).with_name("static")
+JOBS_DIR = ROOT / ".cache" / "jobs"
+DEMO = ROOT / "examples" / "shop_app"
+
+MAX_ZIP_BYTES = 10 * 1024 * 1024
+MAX_FILES = 200
+MAX_TOTAL_UNCOMPRESSED = 50 * 1024 * 1024
+MAX_JOBS = 8
+ALLOWED_HOSTS = re.compile(r"^(127\.0\.0\.1|localhost)(:\d+)?$")
+
+PRESET_QUERIES = {
+    "top_blockers": "Which root cause blocks the most queries",
+    "files_unblocked_if_resolved": "Files with no other rejection once a blocker is fixed",
+    "corroborated_decisions": "ADRs confirmed by two independent paths",
+    "files_ready": "Files with no rejected or review-required queries",
+    "hidden_risk_paths": "Hidden risk: passed queries using a key whose uniqueness declaration was rejected",
+}
+
+
+def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> int:
+    """Extract a zip into dest with traversal / symlink / bomb protection. Returns file count."""
+    total, count = 0, 0
+    for info in zf.infolist():
+        name = info.filename
+        mode = (info.external_attr >> 16) & 0o170000
+        if mode == 0o120000:
+            raise ValueError(f"symbolic link not allowed: {name}")
+        if name.endswith("/"):
+            continue
+        target = (dest / name).resolve()
+        if not str(target).startswith(str(dest.resolve()) + "/"):
+            raise ValueError(f"path escapes the target directory: {name}")
+        count += 1
+        if count > MAX_FILES:
+            raise ValueError(f"too many files (limit {MAX_FILES})")
+        total += info.file_size
+        if total > MAX_TOTAL_UNCOMPRESSED:
+            raise ValueError(f"uncompressed size above the {MAX_TOTAL_UNCOMPRESSED // 1024 // 1024} MB limit")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with zf.open(info) as src, open(target, "wb") as out:
+            shutil.copyfileobj(src, out, length=1024 * 256)
+    return count
+
+
+class Job:
+    def __init__(self, jid: str, label: str, paths: list[str]):
+        self.id, self.label, self.paths = jid, label, paths
+        self.stage, self.report, self.error = "queued", None, None
+        self.history: list[str] = ["queued"]
+        self.graph_file = str(JOBS_DIR / jid / "graph.rl")
+        self.lock = threading.Lock()
+
+    def run(self):
+        try:
+            def progress(stage):
+                with self.lock:
+                    self.stage = stage
+                    self.history.append(stage)
+            self.report = run_batch([str(p) for p in self.paths], store=self.graph_file, progress=progress)
+            with self.lock:
+                self.stage = "done"
+                self.history.append("done")
+        except Exception as e:
+            with self.lock:
+                self.stage, self.error = "error", f"{type(e).__name__}: {e}"
+
+
+class State:
+    def __init__(self):
+        self.jobs: dict[str, Job] = {}
+        self.lock = threading.Lock()
+
+    def start(self, label: str, paths: list[str], jid: str | None = None) -> Job:
+        with self.lock:
+            if len(self.jobs) >= MAX_JOBS:  # drop the oldest finished job
+                done = [j for j in self.jobs.values() if j.stage in ("done", "error")]
+                if done:
+                    self._discard(done[0])
+                else:
+                    raise ValueError("too many jobs running; retry shortly")
+            job = Job(jid or secrets.token_hex(6), label, paths)
+            (JOBS_DIR / job.id).mkdir(parents=True, exist_ok=True)
+            self.jobs[job.id] = job
+        threading.Thread(target=job.run, daemon=True).start()
+        return job
+
+    def _discard(self, job: Job):
+        self.jobs.pop(job.id, None)
+        shutil.rmtree(JOBS_DIR / job.id, ignore_errors=True)
+
+    def get(self, jid: str) -> Job | None:
+        return self.jobs.get(jid)
+
+
+STATE = State()
+
+
+def _cleanup():
+    shutil.rmtree(JOBS_DIR, ignore_errors=True)
+
+
+atexit.register(_cleanup)
+
+
+def _public_job(job: Job) -> dict:
+    with job.lock:
+        out = {"id": job.id, "label": job.label, "stage": job.stage, "error": job.error,
+               "history": list(job.history)}
+        if job.stage == "done":
+            out["report"] = job.report
+        return out
+
+
+def make_handler(token: str):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "RelateDoctor/0.1"
+        protocol_version = "HTTP/1.1"
+
+        # ---------- helpers ----------
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code: int, body: bytes, ctype: str, headers: dict | None = None):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Security-Policy",
+                             "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+                             "connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, code: int, payload: dict):
+            self._send(code, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+
+        def _host_ok(self) -> bool:
+            return bool(ALLOWED_HOSTS.match(self.headers.get("Host", "")))
+
+        def _origin_ok(self) -> bool:
+            origin = self.headers.get("Origin")
+            if not origin:
+                return True  # curl / non-browser clients carry no Origin
+            m = re.match(r"^https?://([^/]+)$", origin)
+            return bool(m and ALLOWED_HOSTS.match(m.group(1)))
+
+        def _token_ok(self) -> bool:
+            cookie = self.headers.get("Cookie", "")
+            m = re.search(r"(?:^|;\s*)rd_session=([A-Za-z0-9_-]+)", cookie)
+            return bool(m and secrets.compare_digest(m.group(1), token)
+                        and secrets.compare_digest(self.headers.get("X-Session-Token", ""), token))
+
+        def _guarded(self) -> bool:
+            return self._host_ok() and self._origin_ok() and self._token_ok()
+
+        def _body(self, limit: int) -> bytes:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > limit:
+                raise ValueError("request too large")
+            return self.rfile.read(length)
+
+        # ---------- GET ----------
+        def do_GET(self):
+            if not self._host_ok():
+                return self._json(HTTPStatus.FORBIDDEN, {"error": "bad host"})
+            path = self.path.split("?")[0]
+            if path == "/":
+                html = (STATIC / "index.html").read_bytes()
+                return self._send(200, html, "text/html; charset=utf-8",
+                                  {"Set-Cookie": f"rd_session={token}; Path=/; SameSite=Strict; HttpOnly"})
+            if path in ("/static/app.js", "/static/styles.css"):
+                ctype = "text/javascript" if path.endswith(".js") else "text/css"
+                return self._send(200, (STATIC / path.split("/")[-1]).read_bytes(), f"{ctype}; charset=utf-8")
+            if path == "/api/config":
+                return self._json(200, {"token": token, "demo": "shop_app", "presets": PRESET_QUERIES})
+            m = re.match(r"^/api/jobs/([0-9a-f]{12})$", path)
+            if m:
+                job = STATE.get(m.group(1))
+                return self._json(200, _public_job(job)) if job else self._json(404, {"error": "unknown job"})
+            m = re.match(r"^/api/jobs/([0-9a-f]{12})/(report\.html|plan\.md)$", path)
+            if m:
+                job = STATE.get(m.group(1))
+                if not job or job.stage != "done":
+                    return self._json(404, {"error": "no finished job"})
+                if m.group(2) == "report.html":
+                    return self._send(200, render_html(job.report).encode(), "text/html; charset=utf-8",
+                                      {"Content-Disposition": "attachment; filename=relate-doctor-report.html"})
+                return self._send(200, _plan_md(job.report).encode(), "text/markdown; charset=utf-8",
+                                  {"Content-Disposition": "attachment; filename=relate-doctor-plan.md"})
+            return self._json(404, {"error": "not found"})
+
+        # ---------- POST ----------
+        def do_POST(self):
+            if not self._guarded():
+                return self._json(HTTPStatus.FORBIDDEN, {"error": "forbidden"})
+            path = self.path.split("?")[0]
+            try:
+                if path == "/api/check/demo":
+                    job = STATE.start("demo shop_app", [DEMO])
+                    return self._json(200, {"job": job.id})
+                if path == "/api/check/upload":
+                    data = self._body(MAX_ZIP_BYTES + 1)
+                    jid = secrets.token_hex(6)
+                    src = JOBS_DIR / jid / "src"
+                    src.mkdir(parents=True)
+                    try:
+                        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                            bad = zf.testzip()
+                            if bad:
+                                raise ValueError(f"corrupt zip member: {bad}")
+                            _safe_extract(zf, src)
+                    except zipfile.BadZipFile:
+                        shutil.rmtree(src.parent, ignore_errors=True)
+                        raise ValueError("not a zip file")
+                    except ValueError:
+                        shutil.rmtree(src.parent, ignore_errors=True)
+                        raise
+                    job = STATE.start("uploaded project", [src], jid=jid)
+                    return self._json(200, {"job": job.id})
+                if path == "/api/prove":
+                    payload = json.loads(self._body(4096) or b"{}")
+                    return self._json(200, prove_constraint_effect(str(payload.get("label", "")),
+                                                                   str(payload.get("property", ""))))
+                if path == "/api/recheck":
+                    payload = json.loads(self._body(4096) or b"{}")
+                    job = STATE.get(str(payload.get("job", "")))
+                    if not job or job.stage != "done":
+                        return self._json(404, {"error": "no finished job"})
+                    return self._json(200, _recheck(job))
+                if path == "/api/graph-query":
+                    payload = json.loads(self._body(4096) or b"{}")
+                    job = STATE.get(str(payload.get("job", "")))
+                    preset = str(payload.get("preset", ""))
+                    if preset not in PRESET_QUERIES:
+                        return self._json(400, {"error": "unknown preset"})
+                    if not job or job.stage != "done":
+                        return self._json(404, {"error": "no finished job"})
+                    import relate
+                    from ..migration_graph import QUESTIONS
+                    db = relate.connect(job.graph_file)
+                    rows = [dict(r) for r in db.execute(QUESTIONS[preset])]
+                    return self._json(200, {"preset": preset, "query": QUESTIONS[preset], "rows": rows})
+            except ValueError as e:
+                return self._json(400, {"error": str(e)})
+            except json.JSONDecodeError:
+                return self._json(400, {"error": "invalid json"})
+            return self._json(404, {"error": "not found"})
+
+    return Handler
+
+
+def _plan_md(report: dict) -> str:
+    p, m = report["planning"], report["migration_map"]
+    out = ["# Relate Doctor — action plan", "",
+           f"Plan built: {p['PLAN_BUILT']} · rejected: {p['REJECTED']} · review required: {p['REVIEW_REQUIRED']}", ""]
+    for r in m.get("hidden_risks", []):
+        out += [f"## 1. Establish uniqueness of {r['label']}.{r['property']} (hidden risk)", "",
+                f"Rejected declaration: `{r['rejected_declaration']['locations'][0]['file']}`",
+                f"Dependent queries: {len(r['dependent_queries'])}",
+                f"Suggested fix (planner-verified): `{r['remediation']['fixed_constraint']}`" if r.get("remediation") else "", ""]
+    n = 2
+    for b in m.get("top_blockers", []):
+        out.append(f"## {n}. {b['blocker']} — {b['queries']} queries in {b['files']} files")
+        out.append("")
+        n += 1
+    return "\n".join(out)
+
+
+def _recheck(job: Job) -> dict:
+    """Apply the verified constraint fix to a TEMPORARY COPY, re-run, and diff the outcomes.
+    The user's project files are never modified."""
+    risks = job.report["migration_map"].get("hidden_risks", [])
+    if not risks:
+        return {"applied": False, "reason": "no hidden risk with a fix to apply"}
+    risk = risks[0]
+    rem = risk.get("remediation")
+    if not rem:
+        return {"applied": False, "reason": "no planner-verified fix available"}
+    decl_loc = risk["rejected_declaration"]["locations"][0]
+    target = Path(decl_loc["file"]) if Path(decl_loc["file"]).is_absolute() else ROOT / decl_loc["file"]
+    # find the checked path that contains the declaration file
+    src_project = next((p for p in (Path(x) for x in job.paths) if str(target).startswith(str(p) + "/")), None)
+    if src_project is None:
+        return {"applied": False, "reason": "declaration file is outside the checked paths"}
+    tmp = JOBS_DIR / job.id / "recheck-src"
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.copytree(src_project, tmp)
+    rel = target.relative_to(src_project)
+    old_text = (tmp / rel).read_text(encoding="utf-8")
+    decl_query = next(it["query"] for it in job.report["items"]
+                      if it["id"] == risk["rejected_declaration"]["qid"])
+    if decl_query not in old_text:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return {"applied": False, "reason": "declaration text not found in the copied file"}
+    new_text = old_text.replace(decl_query, rem["fixed_constraint"], 1)
+    (tmp / rel).write_text(new_text, encoding="utf-8")
+    after = run_batch([str(tmp)], store=str(JOBS_DIR / job.id / "recheck.rl"))
+    before_p, after_p = job.report["planning"], after["planning"]
+    patch = "\n".join(difflib.unified_diff(old_text.splitlines(), new_text.splitlines(),
+                                           fromfile=str(rel), tofile=str(rel) + " (fixed)", lineterm=""))
+    shutil.rmtree(tmp, ignore_errors=True)
+    return {
+        "applied": True,
+        "fixed_constraint": rem["fixed_constraint"],
+        "patch": patch,
+        "before": {"planning": before_p, "hidden_risks": len(job.report["migration_map"]["hidden_risks"])},
+        "after": {"planning": after_p, "hidden_risks": len(after["migration_map"]["hidden_risks"])},
+    }
+
+
+def main(port: int = 8620) -> None:
+    token = secrets.token_urlsafe(24)
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(token))
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    print(f"Relate Doctor UI: {url}")
+    print("Your code stays on this computer. Queries are planned, never executed.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

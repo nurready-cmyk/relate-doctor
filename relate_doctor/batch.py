@@ -78,10 +78,14 @@ def _doc_view(rows: list[dict]) -> list[dict]:
     return out[:5]
 
 
-def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) -> dict:
+def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, progress=None) -> dict:
     """store: path of the Relate graph file used for evidence (rebuilt on every run; default is the
-    git-ignored .cache/ so a check never modifies tracked files)."""
+    git-ignored .cache/ so a check never modifies tracked files).
+    progress: optional callable(stage) invoked with real pipeline stages
+    ("extract", "plan", "graph", "risks", "report") as they complete."""
+    note = progress or (lambda stage: None)
     ex = extract(paths)
+    note("extract")
     static = [f for f in ex["found"] if f.text is not None]
     dynamic = [f for f in ex["found"] if f.text is None]
     uniq: dict[str, list[dict]] = collections.OrderedDict()
@@ -89,8 +93,10 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) ->
         uniq.setdefault(_norm(f.text), []).append({"file": f.file, "line": f.line})
     keys = list(uniq)
     results = gate_many(keys, timeout)
+    note("plan")
 
     graph = build(ADR_DIR, store or str(ROOT / ".cache" / "relate_doctor.rl"), docs_dir=ADR_DIR.parent)
+    note("graph")
     items, fixes_proposed, fixes_verified = [], 0, 0
     for i, (text, res) in enumerate(zip(keys, results)):
         item = {"id": i + 1, "query": text, "locations": uniq[text], "status": res["status"], "warnings": res["warnings"],
@@ -134,6 +140,7 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) ->
             "engine_proof": hidden_risk.prove_constraint_effect(r["label"], r["property"]),
         }
     add_risk_graph(graph, risk_analysis, items)
+    note("risks")
     migration_map = ask(graph)
     migration_map["graph_edges"] = edges(graph)
     migration_map["hidden_risks"] = risk_analysis["risks"]
@@ -141,6 +148,7 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) ->
     migration_map["hidden_risk_query"] = RISK_QUERY
     counts = collections.Counter(i["status"] for i in items)
     warn = collections.Counter(w for i in items for w in i["warnings"])
+    note("report")
     return {
         "tool": {"name": "relate-doctor", "relate_version": metadata.version("relate-db")},
         "extraction": {"files_scanned": ex["files"], "static_found": len(static), "unique_static": len(keys),

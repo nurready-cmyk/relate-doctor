@@ -74,7 +74,13 @@ def main(argv=None) -> int:
     bs = sub.add_parser("build-store", help="пересобрать файл графа знаний (по умолчанию store/relate_doctor.rl)")
     bs.add_argument("--store", default=None)
     sub.add_parser("serve-mcp", help="MCP stdio server for AI agents (check_cypher, check_project_risks)")
+    ui = sub.add_parser("ui", help="local web application (127.0.0.1 only)")
+    ui.add_argument("--port", type=int, default=8620)
     a = ap.parse_args(argv)
+    if a.cmd == "ui":
+        from .web.server import main as ui_main
+        ui_main(port=a.port)
+        return 0
     if a.cmd == "serve-mcp":
         from .mcp_server import serve
         serve()
