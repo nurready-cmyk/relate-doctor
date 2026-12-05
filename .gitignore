@@ -2,10 +2,8 @@
 __pycache__/
 *.pyc
 .env
-data/*.rl
-data/relate_doctor/
+/data/
 .pytest_cache/
-data/
 .cache/
 report.json
 report.html

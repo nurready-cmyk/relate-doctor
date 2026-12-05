@@ -211,7 +211,6 @@ python -m relate_doctor check external/northwind --html northwind.html
 | `store/relate_doctor.rl` | постоянное хранилище графа Relate (один файл); откройте через `relate.connect("store/relate_doctor.rl")`; пересборка: `python -m relate_doctor build-store`; содержит граф знаний и граф миграции демо-проекта `examples/shop_app` |
 | `vendor/relate-docs/` | копия публичных документов Relate (ADR, `limitations.md`, справочники) с лицензией Apache-2.0 и указанием коммита, откуда взяты |
 | `examples/neo4j_app/` | пример входных данных |
-| `corpus/` | набор запросов для проверки |
 | `relate_doctor/` | исходный код |
 | `tests/` | автотесты |
 

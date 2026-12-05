@@ -1,0 +1,8 @@
+{
+  "queries": [
+    {"id": "find-product-by-sku", "query": "MATCH (p:Product {sku: $sku}) RETURN p"},
+    {"id": "count-active-users", "query": "MATCH (u:User) WHERE u.active = true RETURN count(u) AS active"},
+    {"id": "top-categories", "query": "MATCH (c:Category)<-[:IN_CATEGORY]-(p:Product) RETURN c.name, count(p) AS n ORDER BY n DESC LIMIT 5"},
+    {"id": "category-tree", "query": "MATCH p = (c:Category)-[:CHILD_OF*1..1000]->(r) RETURN p LIMIT 1"}
+  ]
+}
