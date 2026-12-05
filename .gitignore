@@ -10,3 +10,4 @@ report.html
 external/
 *.html
 !relate_doctor/report_template.html
+!docs/demo-report.html

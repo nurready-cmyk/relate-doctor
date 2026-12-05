@@ -33,6 +33,12 @@ summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap
 code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
 pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}
 .tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--muted)}
+a{color:var(--accent)}
+.risk{border-color:var(--bad)}
+.risk b.title{color:var(--bad)}
+#headline{font-size:16px;font-weight:600}
+#todo ol{margin:8px 0}
+details:target{border-color:var(--accent)}
 .status{font-weight:700;font-size:12px}
 .loc{color:var(--muted);font-size:12px}
 ul{margin:4px 0 4px 18px;padding:0}
@@ -42,6 +48,9 @@ ul{margin:4px 0 4px 18px;padding:0}
 <main>
 <h1>Relate Doctor</h1>
 <p class="sub" id="meta"></p>
+<p id="headline"></p>
+<div id="risk"></div>
+<div id="todo"></div>
 <div class="cards" id="cards"></div>
 <h2>Migration map</h2>
 <p class="sub">Files → blockers → official documentation → architecture decisions. Read from the Relate graph. Click a node to trace its path. An ADR appears only if the documenting section cites it <em>and</em> the ADR names the same error.</p>
@@ -68,6 +77,47 @@ const NS = "http://www.w3.org/2000/svg";
 const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
 $("meta").textContent = `Neo4j → Relate migration readiness · Relate ${R.tool.relate_version} · queries were planned with EXPLAIN, never executed`;
+
+const m = R.migration_map;
+const risks = m.hidden_risks || [], reviews = m.hidden_risk_review_required || [];
+const loc = l => l && l.line ? `${l.file}:${l.line}` : (l ? l.file : "");
+const linkTo = (qid, text) => { const a = el("a", text); a.href = "#q" + qid; a.addEventListener("click", () => { const d = document.getElementById("q" + qid); if (d) d.open = true; }); return a; };
+
+/* ---------- first screen: headline, hidden risk, what to do first ---------- */
+(function firstScreen() {
+  const x = R.extraction, p = R.planning;
+  $("headline").textContent =
+    `${p.PLAN_BUILT} of ${R.items.length} items build a plan (${x.unique_static} unique static queries in ${x.files_scanned} files); ` +
+    `${p.REJECTED} rejected, ${p.REVIEW_REQUIRED} need review` + (risks.length ? ` — ${risks.length} hidden migration risk${risks.length > 1 ? "s" : ""}` : "") + ".";
+
+  risks.forEach(r => {
+    const d = el("div", null, "panel risk");
+    const head = el("p"); head.append(el("b", "AT RISK · ", "title"), document.createTextNode(`uniqueness of ${r.label}.${r.property} is not established`)); d.append(head);
+    const dl = el("div", null, "loc"); dl.append(document.createTextNode("rejected declaration: "), linkTo(r.rejected_declaration.qid, loc(r.rejected_declaration.locations[0]))); d.append(dl);
+    const deps = el("div", null, "loc"); deps.append(document.createTextNode("queries that passed planning and use this key: "));
+    r.dependent_queries.forEach((q, i) => { if (i) deps.append(document.createTextNode(", "));
+      deps.append(linkTo(q.qid, loc(q.locations[0])), document.createTextNode(` (${q.how.toLowerCase()})`)); });
+    d.append(deps);
+    d.append(el("p", r.explanation, "loc"));
+    const rem = r.remediation;
+    if (rem) { d.append(el("p", `fix [${rem.verification}]:`), el("pre", rem.fixed_constraint));
+      if (rem.engine_proof && rem.engine_proof.verified) d.append(el("p", `engine proof: without constraint — ${rem.engine_proof.without_constraint}; with constraint — ${rem.engine_proof.with_constraint}`, "loc")); }
+    $("risk").append(d);
+  });
+  reviews.forEach(r => { const d = el("div", null, "panel");
+    d.append(el("p", `REVIEW REQUIRED · ${loc(r.locations[0])}: ${r.reason}`, "warn")); $("risk").append(d); });
+
+  const todos = [];
+  risks.forEach(r => todos.push(`Establish uniqueness of ${r.label}.${r.property}: apply the planner-verified constraint — ${r.dependent_queries.length} passed quer${r.dependent_queries.length > 1 ? "ies depend" : "y depends"} on it`));
+  const withFix = m.top_blockers.filter(b => b.with_verified_fix).sort((a, b) => b.queries - a.queries || a.blocker.localeCompare(b.blocker));
+  if (withFix[0]) todos.push(`Apply the verified rewrite for "${withFix[0].blocker}" — accepted by the planner`);
+  const noFix = m.top_blockers.filter(b => !b.with_verified_fix).sort((a, b) => b.queries - a.queries || a.blocker.localeCompare(b.blocker));
+  if (noFix[0]) todos.push(`Replace "${noFix[0].blocker}" — ${noFix[0].queries} queries in ${noFix[0].files} files; no automatic rewrite, see the linked documentation`);
+  if (R.extraction.dynamic_unresolved) todos.push(`Review ${R.extraction.dynamic_unresolved} dynamic queries manually — the tool cannot see their text`);
+  if (todos.length) { const panel = el("div", null, "panel"), ol = el("ol");
+    panel.append(el("b", "What to do first"), ol);
+    todos.slice(0, 3).forEach(t => ol.append(el("li", t))); $("todo").append(panel); }
+})();
 
 const x = R.extraction, p = R.planning, f = R.fixes;
 [[x.static_found, "static queries found", ""], [p.PLAN_BUILT, "plan built", "ok"], [p.REJECTED, "rejected", "bad"],
@@ -123,7 +173,7 @@ const x = R.extraction, p = R.planning, f = R.fixes;
 
 /* ---------- blockers table ---------- */
 (function table() {
-  const t = $("blockers"), m = R.migration_map, unblock = new Map(m.files_unblocked_if_resolved.map(r => [r.blocker, r]));
+  const t = $("blockers"), unblock = new Map(m.files_unblocked_if_resolved.map(r => [r.blocker, r]));
   const head = el("tr"); ["Blocker", "Queries", "Files", "Verified fixes", "Files left with no other rejection"].forEach(h => head.append(el("th", h))); t.append(head);
   m.top_blockers.forEach(b => { const tr = el("tr");
     [b.blocker, b.queries, b.files, b.with_verified_fix, unblock.get(b.blocker).files_without_other_rejections].forEach(v => tr.append(el("td", String(v)))); t.append(tr); });
@@ -137,6 +187,7 @@ const where = i => i.locations.map(l => l.line ? `${l.file}:${l.line}` : l.file)
 
 function card(i) {
   const d = el("details"), s = el("summary");
+  d.id = "q" + i.id;
   s.append(el("span", i.status, "status " + cls[i.status]), el("code", (i.query || "dynamic query").slice(0, 90)), el("span", where(i), "loc"));
   i.warnings.forEach(w => s.append(el("span", w, "tag")));
   d.append(s);

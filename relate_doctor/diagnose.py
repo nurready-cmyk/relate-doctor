@@ -33,6 +33,34 @@ def doc_evidence(db, kind: str) -> list[dict]:
     return [dict(r) for r in db.execute(DOC_EVIDENCE_Q, {"kind": kind})]
 
 
+DOC_CONSTRUCT_Q = """
+MATCH (e:ErrorKind {name:$kind})<-[nc:NAMES_CONSTRUCT]-(d:DocSection {file:$file})
+WHERE nc.literal = $literal
+OPTIONAL MATCH (d)-[:CITES]->(a:Adr)
+OPTIONAL MATCH p = (n:Adr)-[:SUPERSEDES*0..]->(a)
+WHERE NOT EXISTS { (:Adr)-[:SUPERSEDES]->(n) }
+RETURN d.file AS file, d.heading AS heading, d.line AS line, nc.excerpt AS excerpt, nc.literal AS literal,
+       a.name AS adr, a.status AS adr_status, n.name AS latest, length(p) AS hops,
+       [x IN nodes(p) | x.name] AS chain
+ORDER BY file, line, hops DESC
+"""
+
+
+def doc_evidence_construct(db, kind: str, query: str) -> list[dict]:
+    """Curated links for kinds the docs never name: the official section documents the rejected
+    construct itself. Honoured only for queries matching the alias gate (see CONSTRUCT_ALIASES)."""
+    import re
+    from .docs_parser import CONSTRUCT_ALIASES
+    rows = []
+    for a in CONSTRUCT_ALIASES:
+        if a["kind"] != kind:
+            continue
+        if a["query"] and not re.search(a["query"], query):
+            continue
+        rows += [dict(r) for r in db.execute(DOC_CONSTRUCT_Q, {"kind": kind, "file": a["file"], "literal": a["literal"]})]
+    return rows
+
+
 DOC_CODE_Q = """
 MATCH (d:DocSection) WHERE $code IN d.codes
 OPTIONAL MATCH (d)-[:CITES]->(a:Adr)

@@ -8,7 +8,7 @@ from .explain_gate import PLAN_BUILT, REJECTED, REVIEW_REQUIRED
 from .fixes import suggest
 from .graph import build
 from .migration_graph import RISK_QUERY, add_project, add_risk_graph, ask, blocker_name, edges
-from .diagnose import evidence, doc_evidence, doc_evidence_by_code
+from .diagnose import evidence, doc_evidence, doc_evidence_by_code, doc_evidence_construct
 from . import hidden_risk
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,7 +51,9 @@ def _level(ev: list[dict], docs: list[dict]) -> str:
     best = [d for d in docs if _tier(d["file"]) == 0]
     if best:
         by = {d["matched_by"] for d in best}
-        return "official_section_names_" + ("error" if "kind" in by else "code") + ("+multiple_files" if len({d["file"] for d in best}) > 1 else "")
+        what = "error" if "kind" in by else "code" if "code" in by else "construct"
+        base = "official_section_names_" + what if what != "construct" else "official_section_documents_construct"
+        return base + ("+multiple_files" if len({d["file"] for d in best}) > 1 else "")
     if docs:
         return "api_spec_mentions_error"
     if not ev:
@@ -97,7 +99,8 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) ->
             kind = res["error"]["kind"]
             ev = evidence(graph, kind)
             docs = [{**r, "matched_by": "kind"} for r in doc_evidence(graph, kind)] + \
-                   [{**r, "matched_by": "code"} for r in doc_evidence_by_code(graph, res["error"]["gql_status"])]
+                   [{**r, "matched_by": "code"} for r in doc_evidence_by_code(graph, res["error"]["gql_status"])] + \
+                   [{**r, "matched_by": "construct"} for r in doc_evidence_construct(graph, kind, text)]
             item["diagnosis"] = {
                 "error_kind": kind, "gql_status": res["error"]["gql_status"], "message": res["error"]["message"],
                 "evidence_level": _level(ev, docs), "explains_cause": "NOT_ESTABLISHED",

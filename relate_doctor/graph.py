@@ -43,4 +43,11 @@ def build(adr_dir: Path, store: str = DEFAULT_STORE, docs_dir: Path | None = Non
         db.execute("UNWIND $n AS x MATCH (d:DocSection {id:x.id}), (e:ErrorKind {name:x.k}) CREATE (d)-[:NAMES {excerpt:x.x}]->(e)", {"n": names})
         cites = [{"id": f'{d["file"]}#{d["line"]}', "a": by_prefix[n]} for d in docs for n in d["adr_numbers"] if n in by_prefix]
         db.execute("UNWIND $c AS x MATCH (d:DocSection {id:x.id}), (a:Adr {name:x.a}) CREATE (d)-[:CITES]->(a)", {"c": cites})
+        # curated construct links: the section documents the rejected construct without naming the error kind
+        nc = [{"id": f'{d["file"]}#{d["line"]}', "k": c["kind"], "lit": c["literal"], "x": c["excerpt"]}
+              for d in docs for c in d["constructs"]]
+        if nc:
+            db.execute("UNWIND $n AS x MERGE (:ErrorKind {name:x.k})", {"n": nc})
+            db.execute("UNWIND $n AS x MATCH (d:DocSection {id:x.id}), (e:ErrorKind {name:x.k}) "
+                       "CREATE (d)-[:NAMES_CONSTRUCT {literal:x.lit, excerpt:x.x}]->(e)", {"n": nc})
     return db
