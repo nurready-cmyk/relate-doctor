@@ -6,11 +6,6 @@
 <title>Relate Doctor — recorded demo</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="styles.css">
-<style>
-.banner { background: #fff8e6; color: #5c4a00; border: 1px solid #ecd98b; border-radius: 10px;
-  padding: 10px 14px; font-size: 14px; margin: 12px 16px 0; }
-@media (prefers-color-scheme: dark) { .banner { background: #2a230e; color: #ecd98b; border-color: #6b5b1e; } }
-</style>
 </head>
 <body>
 <div class="banner"><b>Recorded results of a real run.</b> Buttons that need the engine replay what the engine actually returned. Run locally to check your own project: <code>python -m relate_doctor ui</code>.</div>
@@ -33,8 +28,7 @@
     <p class="lede">The real Relate planner checks every Cypher query in your project — and finds the hidden risks that per-query checks cannot see.</p>
     <div class="cta-row">
       <button id="btn-demo" class="primary big">See the recorded demo</button>
-      <label class="secondary big" for="zip-input">Check my project (.zip)</label>
-      <input id="zip-input" type="file" accept=".zip,application/zip" hidden>
+      <span class="secondary big">Run locally: <code class="local-run">python -m relate_doctor ui</code></span>
     </div>
     <ol class="steps">
       <li><b>Check</b> — every query meets the real Relate planner</li>
@@ -44,20 +38,20 @@
     <figure class="mini-path" aria-label="Example: the hidden risk path in the demo shop">
       <svg viewBox="0 0 560 120" role="img" aria-label="schema.cypher:4 declares Order.id uniqueness, rejected; four queries in orders.py use the key and pass">
         <g class="mn"><rect x="4" y="40" width="120" height="34" rx="8"/><text x="64" y="61">schema.cypher:4</text></g>
-        <path class="me" d="M124,57 h18"/><text class="ml" x="133" y="50">DECLARES</text>
+        <path class="me" d="M124,57 h52"/><text class="ml" x="150" y="50">DECLARES</text>
         <g class="mn risk"><rect x="176" y="40" width="90" height="34" rx="8"/><text x="221" y="61">Order.id</text></g>
-        <path class="me" d="M266,57 h18"/><text class="ml" x="271" y="50">USES_KEY</text>
-        <g class="mn"><rect x="308" y="6" width="150" height="24" rx="8"/><text x="383" y="22">CREATE · orders.py:6</text></g>
-        <g class="mn"><rect x="308" y="36" width="150" height="24" rx="8"/><text x="383" y="52">MATCH · orders.py:17</text></g>
-        <g class="mn"><rect x="308" y="66" width="150" height="24" rx="8"/><text x="383" y="82">MATCH · orders.py:30</text></g>
-        <g class="mn"><rect x="308" y="96" width="150" height="24" rx="8"/><text x="383" y="112">MERGE · orders.py:51</text></g>
-        <path class="me" d="M266,57 C290,57 288,18 308,18"/>
-        <path class="me" d="M266,57 C290,57 288,48 308,48"/>
-        <path class="me" d="M266,57 C290,57 288,78 308,78"/>
-        <path class="me" d="M266,57 C290,57 288,108 308,108"/>
-        <g class="mn ok"><rect x="470" y="40" width="86" height="34" rx="8"/><text x="513" y="61">4 pass</text></g>
-        <path class="me" d="M458,18 C466,18 462,40 470,51"/><path class="me" d="M458,48 h12"/>
-        <path class="me" d="M458,78 C466,78 462,68 470,63"/><path class="me" d="M458,108 C466,108 462,74 470,66"/>
+        <path class="me" d="M266,57 h54"/><text class="ml" x="293" y="50">USES_KEY</text>
+        <g class="mn"><rect x="320" y="6" width="150" height="24" rx="8"/><text x="395" y="22">CREATE · orders.py:6</text></g>
+        <g class="mn"><rect x="320" y="36" width="150" height="24" rx="8"/><text x="395" y="52">MATCH · orders.py:17</text></g>
+        <g class="mn"><rect x="320" y="66" width="150" height="24" rx="8"/><text x="395" y="82">MATCH · orders.py:30</text></g>
+        <g class="mn"><rect x="320" y="96" width="150" height="24" rx="8"/><text x="395" y="112">MERGE · orders.py:51</text></g>
+        <path class="me" d="M266,57 C295,57 295,18 320,18"/>
+        <path class="me" d="M266,57 C295,57 295,48 320,48"/>
+        <path class="me" d="M266,57 C295,57 295,78 320,78"/>
+        <path class="me" d="M266,57 C295,57 295,108 320,108"/>
+        <g class="mn ok"><rect x="482" y="40" width="74" height="34" rx="8"/><text x="519" y="61">4 pass</text></g>
+        <path class="me" d="M470,18 C478,18 474,40 482,51"/><path class="me" d="M470,48 h12"/>
+        <path class="me" d="M470,78 C478,78 474,68 482,63"/><path class="me" d="M470,108 C478,108 474,74 482,66"/>
       </svg>
       <figcaption>The demo's actual finding: the uniqueness declaration is rejected — 4 queries using the key pass anyway.</figcaption>
     </figure>

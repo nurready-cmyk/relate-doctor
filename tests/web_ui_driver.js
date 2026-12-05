@@ -27,6 +27,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   const out = {};
 
   await sleep(300);
+  out.navHiddenAtStart = !visible("main-nav");   // nav must not show before any check
   d.getElementById("btn-demo").click();
   for (let i = 0; i < 300 && !visible("screen-result"); i++) await sleep(200);
   out.resultVisible = visible("screen-result");
@@ -48,6 +49,15 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   out.defaultPanelTitle = d.querySelector("#node-panel h4").textContent;
   out.declNodeLabel = d.querySelectorAll("#graph-svg .node text")[1].textContent;
   out.fontSizes = [...d.querySelectorAll("#graph-svg text")].map(t => t.getAttribute("font-size")).filter(Boolean);
+
+  // pure layout function: mode, budgets and node overlap at desktop and phone widths
+  out.layoutDesktop = dom.window.eval(
+    "JSON.parse(JSON.stringify(RDLAYOUT.computeGraphLayout(RDLAYOUT.riskLayout(RDLAYOUT.report()), 1048, false), (k, v) => k === 'detail' || k === 'n' ? undefined : v))");
+  out.layoutPhone = dom.window.eval(
+    "JSON.parse(JSON.stringify(RDLAYOUT.computeGraphLayout(RDLAYOUT.riskLayout(RDLAYOUT.report()), 375, true), (k, v) => k === 'detail' || k === 'n' ? undefined : v))");
+  out.svgViewBox = d.getElementById("graph-svg").getAttribute("viewBox");
+  out.usesKeyLabels = [...d.querySelectorAll("#graph-svg .edge-label")]
+    .filter(t => t.textContent === "USES_KEY").length;
 
   d.getElementById("btn-show-cypher").click();
   await sleep(100);

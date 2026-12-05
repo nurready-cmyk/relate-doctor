@@ -55,3 +55,17 @@ def test_demo_files_exist_and_banner_present():
     html = (ROOT / "docs" / "demo" / "index.html").read_text(encoding="utf-8")
     assert "Recorded results of a real run" in html
     assert "default-src 'none'" in html
+
+
+def test_demo_page_has_no_inline_styles_or_scripts_beyond_self():
+    """CSP style-src 'self' forbids <style> blocks and style= attributes."""
+    html = (ROOT / "docs" / "demo" / "index.html").read_text(encoding="utf-8")
+    assert "<style" not in html, "inline <style> violates the page CSP"
+    assert 'style="' not in html, "inline style= attributes violate the page CSP"
+
+
+def test_demo_page_has_no_server_dependent_upload():
+    """A static page cannot upload to a server: show the local command instead."""
+    html = (ROOT / "docs" / "demo" / "index.html").read_text(encoding="utf-8")
+    assert "zip-input" not in html and "Check my project" not in html
+    assert "python -m relate_doctor ui" in html

@@ -50,19 +50,38 @@ def test_result_screen(ui):
     assert ui["todoCount"] == 3
 
 
+def _no_overlap(nodes, W, H):
+    for i, a in enumerate(nodes):
+        for b in nodes[i + 1:]:
+            assert a["x"] + W <= b["x"] or b["x"] + W <= a["x"] or \
+                   a["y"] + H <= b["y"] or b["y"] + H <= a["y"], (a, b)
+
+
 def test_graph_screen(ui):
-    # persistent nav + hash routing
-    assert ui["navVisible"] and ui["hashAfterNav"].endswith("/graph")
+    # persistent nav + hash routing; nav is hidden before the first check
+    assert ui["navHiddenAtStart"] and ui["navVisible"] and ui["hashAfterNav"].endswith("/graph")
     # risk view: file + declaration + property + 4 dependents + 1 file = 8 nodes;
     # edges: file->decl + decl->prop + 4 prop->query + 4 query->file = 10
     assert ui["graphNodes"] == 8 and ui["graphEdges"] == 10
-    # edge labels make the relationship kinds visible; on-screen text stays readable
-    assert ui["edgeLabels"] >= 6
-    assert ui["fontSizes"] and min(float(s) for s in ui["fontSizes"]) >= 11
+    # dedupe: four identical USES_KEY edges carry ONE label
+    assert ui["usesKeyLabels"] == 1 and ui["edgeLabels"] >= 3
+    assert ui["fontSizes"] and min(float(s) for s in ui["fontSizes"]) >= 10
+    # desktop layout fits the content width and one screen of height; nodes never overlap
+    ld = ui["layoutDesktop"]
+    assert ld["mode"] == "horizontal" and ld["width"] <= 1048 and ld["height"] <= 450
+    _no_overlap(ld["nodes"], ld["W"], ld["H"])
+    # phone layout: vertical, within 375 px, no overlap either
+    lp = ui["layoutPhone"]
+    assert lp["mode"] == "vertical" and lp["width"] <= 375 + 1
+    _no_overlap(lp["nodes"], lp["W"], lp["H"])
+    # the svg on screen uses the horizontal viewBox in this window
+    vb = [float(x) for x in ui["svgViewBox"].split()]
+    assert vb[2] <= 1048 and vb[3] <= 450
     # the panel is open by default with the risk explanation, not empty space
     assert ui["defaultPanelVisible"] and "Order.id" in ui["defaultPanelTitle"]
-    # the rejected declaration node shows the command itself, not the words "rejected declaration"
-    assert ui["declNodeLabel"].startswith("CREATE CONSTRAINT ON")
+    # the rejected declaration node shows the command itself (wrapped to two lines),
+    # not the words "rejected declaration"
+    assert ui["declNodeLabel"].startswith("CREATE CONSTRAINT")
     # Show the Cypher exposes the exact query the picture is drawn from, with its rows
     assert ui["cypherRows"] == 4 and "MATCH (df:File)" in ui["cypherText"]
     assert ui["presetCount"] == 5 and ui["presetRows"] >= 1

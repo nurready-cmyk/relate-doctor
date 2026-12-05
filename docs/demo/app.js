@@ -92,7 +92,8 @@ function fail(msg) {
 
 /* ---------- start / progress ---------- */
 $("btn-demo").addEventListener("click", () => startJob(() => backend.startDemo(), "the demo shop"));
-$("zip-input").addEventListener("change", ev => {
+const zipInput = $("zip-input");   // absent in the recorded demo (no server there)
+if (zipInput) zipInput.addEventListener("change", ev => {
   const f = ev.target.files[0];
   if (f) startJob(() => f.arrayBuffer().then(buf => backend.upload(buf)), "your project");
   ev.target.value = "";
@@ -325,106 +326,117 @@ function defaultPanel(rep) {
     "Every node and edge is a row returned by the Relate store."] };
 }
 
+function wrapLabel(text, maxChars) {
+  if (text.length <= maxChars) return [text];
+  let cut = text.lastIndexOf(" ", maxChars);
+  if (cut < maxChars * 0.5) cut = maxChars;
+  let rest = text.slice(cut).trim();
+  if (rest.length > maxChars) rest = rest.slice(0, maxChars - 1) + "…";
+  return [text.slice(0, cut), rest];
+}
+
+/* Pure layout: everything on screen is computed here from the layout data and the
+   available width only. Mode is decided by the WINDOW width (matchMedia outside),
+   never by container quirks. Returns positions; the renderer below only draws. */
+function computeGraphLayout(layout, availWidth, narrow) {
+  const FS = 13, H = 40, TITLE_H = 24;
+  const levels = layout.levels, nLevels = levels.length;
+  const nodes = [], titles = [], edges = [];
+  const seenLabels = {};
+  const dedupeLabel = e => {
+    if (!e.label) return "";
+    const k = e.label + "|" + e.a[0] + ">" + e.b[0];   // four USES_KEY become one label
+    if (seenLabels[k]) return "";
+    seenLabels[k] = true;
+    return e.label;
+  };
+  if (!narrow) {
+    const longest = Math.max(4, ...layout.edges.map(e => (e.label || "").length));
+    const GAP = Math.min(80, Math.max(40, Math.ceil(longest * 5.4 + 14)));
+    const W = Math.max(130, Math.min(235, Math.floor((availWidth - 16 - (nLevels - 1) * GAP) / nLevels)));
+    const maxRows = Math.max(...levels.map(l => l.length));
+    const ROW = Math.max(44, Math.min(56, Math.floor((450 - 70) / Math.max(1, maxRows))));
+    const width = nLevels * W + (nLevels - 1) * GAP + 16;
+    const height = maxRows * ROW + 70;
+    levels.forEach((ns, li) => {
+      const off = (height - ns.length * ROW) / 2 + 28;
+      titles.push({ text: layout.titles[li], x: li * (W + GAP) + 8, y: 18 });
+      ns.forEach((n, ri) => nodes.push({ key: li + "|" + ri, x: li * (W + GAP) + 8, y: off + ri * ROW, n,
+        lines: wrapLabel(n.label, Math.max(10, Math.floor((W - 14) / 7))) }));
+    });
+    layout.edges.forEach(e => {
+      const s = nodes.find(n => n.key === e.a[0] + "|" + e.a[1]);
+      const t = nodes.find(n => n.key === e.b[0] + "|" + e.b[1]);
+      if (!s || !t) return;
+      edges.push({ a: e.a, b: e.b, x1: s.x + W, y1: s.y + H / 2, x2: t.x, y2: t.y + H / 2, label: dedupeLabel(e) });
+    });
+    return { mode: "horizontal", width, height, W, H, GAP, FS, nodes, titles, edges };
+  }
+  const W = Math.min(Math.max(availWidth - 20, 260), 560);
+  const ROW = H + 12, LEVEL_GAP = 58;
+  let y = 8;
+  levels.forEach((ns, li) => {
+    titles.push({ text: layout.titles[li], x: 8, y: y + 14 });
+    y += TITLE_H;
+    ns.forEach((n, ri) => { nodes.push({ key: li + "|" + ri, x: 8, y, n,
+      lines: wrapLabel(n.label, Math.max(10, Math.floor((W - 14) / 7))) }); y += ROW; });
+    y += LEVEL_GAP;
+  });
+  layout.edges.forEach(e => {
+    const s = nodes.find(n => n.key === e.a[0] + "|" + e.a[1]);
+    const t = nodes.find(n => n.key === e.b[0] + "|" + e.b[1]);
+    if (!s || !t) return;
+    edges.push({ a: e.a, b: e.b, x1: s.x + W / 2, y1: s.y + H, x2: t.x + W / 2, y2: t.y, label: dedupeLabel(e) });
+  });
+  return { mode: "vertical", width: W + 16, height: y + 10, W, H, GAP: 0, FS, nodes, titles, edges };
+}
+
 function drawLayout(svg, layout, rep) {
   if (!layout.levels.length) {
     const t = svgEl("text", { x: 16, y: 30 }); t.textContent = layout.note || "Nothing to show.";
     svg.append(t); showNodePanel(defaultPanel(rep)); return;
   }
-  const narrow = (svg.parentElement.clientWidth || 1000) < 800;
-  // clientWidth is 0 in headless DOMs: fall back to the horizontal layout there
-  narrow ? drawVertical(svg, layout, rep) : drawHorizontal(svg, layout, rep);
-  showNodePanel(defaultPanel(rep));
-}
-
-function splitLabel(text, max) {
-  if (text.length <= max) return [text];
-  const cut = text.lastIndexOf(" ", max * 2);
-  const a = text.slice(0, cut > 0 ? cut : max * 2);
-  let b = text.slice(a.length).trim();
-  if (b.length > max * 2 - 1) b = b.slice(0, max * 2 - 2) + "…";
-  return [a, b];
-}
-
-function drawHorizontal(svg, layout, rep) {
-  const W = 235, GAP = 44, ROW = 52, H = 40, FS = 13;
-  const counts = layout.levels.map(l => l.length);
-  const height = Math.max(...counts) * ROW + 64, width = layout.levels.length * (W + GAP) + 16;
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  svg.style.minWidth = width + "px";
-  const pos = new Map();
-  layout.levels.forEach((nodes, li) => {
-    const off = (height - nodes.length * ROW) / 2 + 24;
-    const th = svgEl("text", { x: li * (W + GAP) + 8, y: 18, class: "col-title", "font-size": FS });
-    th.textContent = layout.titles[li]; svg.append(th);
-    nodes.forEach((n, ri) => pos.set(li + "|" + ri, { x: li * (W + GAP) + 8, y: off + ri * ROW, n }));
-  });
-  const edgeEls = layout.edges.map(e => {
-    const s = pos.get(e.a[0] + "|" + e.a[1]), t = pos.get(e.b[0] + "|" + e.b[1]);
-    if (!s || !t) return null;
-    const x1 = s.x + W, y1 = s.y + H / 2, x2 = t.x, y2 = t.y + H / 2;
-    const path = svgEl("path", { class: "edge",
-      d: `M${x1},${y1} C${x1 + GAP / 2},${y1} ${x2 - GAP / 2},${y2} ${x2},${y2}` });
-    svg.append(path);
-    if (e.label) {
-      const lt = svgEl("text", { x: (x1 + x2) / 2 - e.label.length * 3, y: (y1 + y2) / 2 - 4, class: "edge-label", "font-size": 11 });
-      lt.textContent = e.label; svg.append(lt);
-    }
-    return { e, path };
-  }).filter(Boolean);
-  buildNodes(svg, pos, W, H, edgeEls);
-}
-
-function drawVertical(svg, layout, rep) {
-  const FS = 13, H = 38, ROW = H + 10, LEVEL_GAP = 56;
-  const W = Math.min(Math.max((svg.parentElement.clientWidth || 380) - 20, 280), 560);
-  let y = 0;
-  const height = layout.levels.reduce((acc, l) => acc + l.length * ROW, 0) + layout.levels.length * LEVEL_GAP + 30;
-  svg.setAttribute("viewBox", `0 0 ${W + 16} ${height}`);
+  const narrow = !!(window.matchMedia && window.matchMedia("(max-width: 799px)").matches);
+  const avail = svg.parentElement.clientWidth || 1040;   // headless DOMs report 0: use desktop budget
+  const L = computeGraphLayout(layout, avail, narrow);
+  svg.setAttribute("viewBox", `0 0 ${L.width} ${L.height}`);
   svg.style.minWidth = "0";
-  const pos = new Map();
-  layout.levels.forEach((nodes, li) => {
-    const th = svgEl("text", { x: 8, y: y + 14, class: "col-title", "font-size": FS });
-    th.textContent = layout.titles[li]; svg.append(th);
-    y += 22;
-    nodes.forEach((n, ri) => { pos.set(li + "|" + ri, { x: 8, y, n }); y += ROW; });
-    y += LEVEL_GAP - 22;
+  L.titles.forEach(t => {
+    const th = svgEl("text", { x: t.x, y: t.y, class: "col-title", "font-size": L.FS });
+    th.textContent = t.text; svg.append(th);
   });
-  const edgeEls = layout.edges.map(e => {
-    const s = pos.get(e.a[0] + "|" + e.a[1]), t = pos.get(e.b[0] + "|" + e.b[1]);
-    if (!s || !t) return null;
-    const x1 = s.x + W / 2, y1 = s.y + H, x2 = t.x + W / 2, y2 = t.y;
+  const edgeEls = L.edges.map(e => {
     const path = svgEl("path", { class: "edge",
-      d: `M${x1},${y1} C${x1},${y1 + 24} ${x2},${y2 - 24} ${x2},${y2}` });
+      d: L.mode === "horizontal"
+        ? `M${e.x1},${e.y1} C${e.x1 + L.GAP / 2},${e.y1} ${e.x2 - L.GAP / 2},${e.y2} ${e.x2},${e.y2}`
+        : `M${e.x1},${e.y1} C${e.x1},${e.y1 + 24} ${e.x2},${e.y2 - 24} ${e.x2},${e.y2}` });
     svg.append(path);
     if (e.label) {
-      const lt = svgEl("text", { x: W / 2 + 10, y: (y1 + y2) / 2 + 4, class: "edge-label", "font-size": 11 });
+      const lt = svgEl("text", { class: "edge-label", "font-size": 10, "text-anchor": "middle",
+        x: L.mode === "horizontal" ? (e.x1 + e.x2) / 2 : (e.x1 + e.x2) / 2 + 16,
+        y: L.mode === "horizontal" ? (e.y1 + e.y2) / 2 - 6 : (e.y1 + e.y2) / 2 });
       lt.textContent = e.label; svg.append(lt);
     }
     return { e, path };
-  }).filter(Boolean);
-  buildNodes(svg, pos, W, H, edgeEls);
-}
-
-function buildNodes(svg, pos, W, H, edgeEls) {
+  });
   const nodeEls = new Map();
-  pos.forEach(({ x, y, n }, key) => {
-    const g = svgEl("g", { class: "node" + (n.risk ? " risk" : ""), transform: `translate(${x},${y})`,
+  L.nodes.forEach(nd => {
+    const g = svgEl("g", { class: "node" + (nd.n.risk ? " risk" : ""), transform: `translate(${nd.x},${nd.y})`,
       tabindex: 0, role: "button" });
-    g.setAttribute("aria-label", n.label);
-    g.append(svgEl("rect", { width: W, height: H, rx: 8 }));
-    const lines = n.wide ? splitLabel(n.label, 15) : [n.label.length > 34 ? n.label.slice(0, 32) + "…" : n.label];
-    lines.forEach((ln, i) => {
-      const t = svgEl("text", { x: 8, y: lines.length > 1 ? 16 + i * 14 : H / 2 + 4, "font-size": 13 });
+    g.setAttribute("aria-label", nd.n.label);
+    g.append(svgEl("rect", { width: L.W, height: L.H, rx: 8 }));
+    nd.lines.forEach((ln, i) => {
+      const t = svgEl("text", { x: 8, y: nd.lines.length > 1 ? 16 + i * 14 : L.H / 2 + 4, "font-size": L.FS });
       t.textContent = ln; g.append(t);
     });
-    const tip = svgEl("title", {}); tip.textContent = n.label; g.append(tip);
+    const tip = svgEl("title", {}); tip.textContent = nd.n.label; g.append(tip);
     const pick = () => {
       nodeEls.forEach(m => m.classList.remove("focus", "dim"));
       edgeEls.forEach(o => o.path.classList.remove("hi", "dim"));
       g.classList.add("focus");
-      const connected = new Set([key]), hiEdges = new Set();
+      const connected = new Set([nd.key]), hiEdges = new Set();
       for (const dir of ["a", "b"]) {
-        const q = [key];
+        const q = [nd.key];
         while (q.length) {
           const cur = q.shift();
           edgeEls.forEach((o, i) => {
@@ -437,13 +449,24 @@ function buildNodes(svg, pos, W, H, edgeEls) {
       }
       nodeEls.forEach((m, k) => { if (!connected.has(k)) m.classList.add("dim"); });
       edgeEls.forEach((o, i) => { if (hiEdges.has(i)) o.path.classList.add("hi"); else o.path.classList.add("dim"); });
-      showNodePanel(n.detail);
+      showNodePanel(nd.n.detail);
     };
     g.addEventListener("click", pick);
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
-    svg.append(g); nodeEls.set(key, g);
+    svg.append(g); nodeEls.set(nd.key, g);
   });
+  showNodePanel(defaultPanel(rep));
 }
+
+// redraw on window resize (mode and widths depend on the window, not only on data)
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (!$("screen-graph").hidden && state.report) renderGraph(); }, 150);
+});
+
+// testing hook: the pure layout function, the layouts it consumes, and the report they use
+window.RDLAYOUT = { riskLayout, blockerLayout, computeGraphLayout, report: () => state.report };
 
 function showNodePanel(detail) {
   const p = $("node-panel"); p.replaceChildren();

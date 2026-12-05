@@ -77,8 +77,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
 .tab.active, .tab[aria-selected="true"] { color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
 .tabbar.small { margin: 0 0 12px; }
 
-.graph-wrap { display: grid; grid-template-columns: 1fr; gap: 12px; }
-@media (min-width: 900px) { .graph-wrap { grid-template-columns: 1fr 300px; } }
+.graph-wrap { display: grid; grid-template-columns: 1fr; gap: 12px; }   /* panel below the graph on every screen */
 #graph-svg { width: 100%; min-width: 320px; display: block; background: var(--card);
   border: 1px solid var(--line); border-radius: 12px; }
 .node-panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
@@ -114,9 +113,10 @@ summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex
 ul.compact { margin: 6px 0; padding-left: 20px; }
 
 /* ---------- persistent nav ---------- */
-#main-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+#main-nav { display: flex; gap: 4px; flex: 1; flex-wrap: nowrap; overflow-x: auto; }
+#main-nav[hidden] { display: none; }   /* the attribute must win over display:flex */
 .nav-tab { border: none; background: none; color: var(--muted); padding: 8px 10px;
-  border-radius: 8px; font-size: 14px; }
+  border-radius: 8px; font-size: 14px; white-space: nowrap; }
 .nav-tab.active { color: var(--accent); font-weight: 700; background: var(--bg); }
 @media (max-width: 720px) {
   .topbar { flex-wrap: wrap; }
@@ -146,7 +146,7 @@ svg .col-title { fill: var(--muted); font-weight: 700; }
 .mini-path .mn.risk rect { stroke: var(--bad); stroke-width: 2; }
 .mini-path .mn.ok rect { stroke: var(--ok); stroke-width: 2; }
 .mini-path text { fill: var(--text); font-size: 12px; text-anchor: middle; font-family: inherit; }
-.mini-path text.ml { fill: var(--muted); font-size: 10px; text-anchor: start; }
+.mini-path text.ml { fill: var(--muted); font-size: 10px; text-anchor: middle; }
 .mini-path .me { fill: none; stroke: var(--muted); opacity: .5; stroke-width: 1.5; }
 .mini-path figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
 

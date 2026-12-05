@@ -50,6 +50,7 @@ BANNER_CSS = """
 .banner { background: #fff8e6; color: #5c4a00; border: 1px solid #ecd98b; border-radius: 10px;
   padding: 10px 14px; font-size: 14px; margin: 12px 16px 0; }
 @media (prefers-color-scheme: dark) { .banner { background: #2a230e; color: #ecd98b; border-color: #6b5b1e; } }
+.local-run { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
 """
 
 CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; '
@@ -62,9 +63,16 @@ def demo_index() -> str:
     html = html.replace("<title>Relate Doctor — Neo4j → Relate migration readiness</title>",
                         "<title>Relate Doctor — recorded demo</title>\n" + CSP)
     html = html.replace('<link rel="stylesheet" href="/static/styles.css">',
-                        '<link rel="stylesheet" href="styles.css">\n<style>' + BANNER_CSS + '</style>')
+                        '<link rel="stylesheet" href="styles.css">')
     html = html.replace("<body>", "<body>\n" + BANNER, 1)
+    html = html.replace("See the recorded demo", "See the recorded demo")
     html = html.replace("Try the demo shop", "See the recorded demo")
+    # no server behind a static page: the upload button is replaced by the local run command
+    html = html.replace(
+        '<label class="secondary big" for="zip-input">Check my project (.zip)</label>\n'
+        '      <input id="zip-input" type="file" accept=".zip,application/zip" hidden>',
+        '<span class="secondary big">Run locally: <code class="local-run">python -m relate_doctor ui</code></span>')
+    assert "zip-input" not in html, "upload control must be removed from the recorded demo"
     html = html.replace('<script src="/static/app.js"></script>',
                         '<script src="data.js"></script>\n<script src="app.js"></script>')
     return html
@@ -80,6 +88,8 @@ def main() -> None:
     (OUT / "index.html").write_text(demo_index(), encoding="utf-8")
     for f in ("app.js", "styles.css"):
         shutil.copy(ROOT / "relate_doctor" / "web" / "static" / f, OUT / f)
+    with open(OUT / "styles.css", "a", encoding="utf-8") as fh:   # banner CSS belongs to a file, not an inline <style>
+        fh.write(BANNER_CSS)
     print(f"static demo written to {OUT} ({(OUT / 'data.js').stat().st_size} bytes of recorded data)")
 
 
