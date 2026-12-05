@@ -29,6 +29,24 @@ def render(rep: dict) -> str:
         for r in m["corroborated_decisions"][:3]:
             out.append(f"   {r['adr']}: cited by the documenting section AND names the error ({r['queries']} queries: {', '.join(r['blockers'])})")
         out.append("")
+    for r in m.get("hidden_risks", []):
+        loc = r["rejected_declaration"]["locations"][0]
+        out.append(f"[AT_RISK] hidden migration risk: uniqueness of {r['label']}.{r['property']} is not established")
+        out.append(f"   rejected declaration: {loc['file']}" + (f":{loc['line']}" if loc["line"] else ""))
+        for d in r["dependent_queries"]:
+            dl = d["locations"][0]
+            out.append(f"   depends on it ({d['how']}): {dl['file']}" + (f":{dl['line']}" if dl["line"] else ""))
+        rem = r.get("remediation")
+        if rem:
+            out.append(f"   fix [{rem['verification']}]: {rem['fixed_constraint']}")
+            proof = rem["engine_proof"]
+            if proof.get("verified"):
+                out.append(f"   engine proof: without constraint {proof['without_constraint']}; with constraint {proof['with_constraint']}")
+        out.append("")
+    for r in m.get("hidden_risk_review_required", []):
+        loc = r["locations"][0]
+        out.append(f"[REVIEW_REQUIRED] {loc['file']}: {r['reason']}")
+        out.append("")
     for it in rep["items"]:
         if it["status"] == "PLAN_BUILT" and not it["warnings"]:
             continue

@@ -54,6 +54,39 @@ def add_project(db, items: list[dict]) -> None:
         db.execute("UNWIND $d AS x MATCH (b:Blocker {name:x.b}), (s:DocSection {id:x.id}) MERGE (b)-[:DOCUMENTED_IN {matched_by:x.by}]->(s)", {"d": docs})
 
 
+# ---------- hidden migration risk: rejected uniqueness declaration vs passed dependent queries ----------
+# (:Query)-[:DECLARES]->(:Constraint {type:'UNIQUENESS'})-[:ON]->(:Property {label, name})
+# (:Query)-[:USES_KEY {how, line}]->(:Property)
+
+RISK_QUERY = """MATCH (f:File)-[:CONTAINS]->(s:Query {status:'REJECTED'})-[:DECLARES]->(:Constraint)-[:ON]->(p:Property)
+MATCH (q:Query {status:'PLAN_BUILT'})-[u:USES_KEY]->(p)
+WHERE NOT EXISTS { (p)<-[:ON]-(:Constraint)<-[:DECLARES]-(:Query {status:'PLAN_BUILT'}) }
+RETURN f.path, s.text, p.label, p.name, q.text, u.how"""
+
+
+def add_risk_graph(db, analysis: dict, items: list[dict]) -> None:
+    decls = analysis["graph"]["declarations"]
+    usages = analysis["graph"]["usages"]
+    if not decls and not usages:
+        return
+    props = sorted({(d["label"], d["property"]) for d in decls} | {(u["label"], u["property"]) for u in usages})
+    db.execute("UNWIND $p AS x MERGE (:Property {label:x[0], name:x[1]})", {"p": [list(p) for p in props]})
+    if decls:
+        db.execute("UNWIND $d AS x MERGE (c:Constraint {type:'UNIQUENESS', label:x.label, name:x.property})",
+                   {"d": decls})
+        db.execute("""UNWIND $d AS x
+MATCH (q:Query {qid:x.qid}), (c:Constraint {type:'UNIQUENESS', label:x.label, name:x.property})
+CREATE (q)-[:DECLARES]->(c)""", {"d": decls})
+        db.execute("""UNWIND $d AS x
+MATCH (c:Constraint {type:'UNIQUENESS', label:x.label, name:x.property}), (p:Property {label:x.label, name:x.property})
+MERGE (c)-[:ON]->(p)""", {"d": decls})
+    if usages:
+        db.execute("""UNWIND $u AS x
+MATCH (q:Query {qid:x.qid}), (p:Property {label:x.label, name:x.property})
+CREATE (q)-[:USES_KEY {how:x.how, line:x.line}]->(p)""",
+                   {"u": [{**u, "line": (u["locations"][0]["line"] or 0)} for u in usages]})
+
+
 QUESTIONS = {
     # Which root cause blocks the most queries, and how far does it spread?
     "top_blockers": """MATCH (b:Blocker)<-[:BLOCKED_BY]-(q:Query)<-[:CONTAINS]-(f:File)
@@ -79,6 +112,9 @@ ORDER BY queries DESC, adr LIMIT 5""",
 WHERE NOT EXISTS { (f)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker) }
   AND NOT EXISTS { (f)-[:CONTAINS]->(:Query {status:'REVIEW_REQUIRED'}) }
 RETURN f.path AS file ORDER BY file""",
+    # Hidden risk, answered by the graph itself: passed queries that use a key whose
+    # uniqueness declaration was rejected and has no accepted twin.
+    "hidden_risk_paths": RISK_QUERY,
 }
 
 

@@ -7,8 +7,9 @@ from .extract import extract
 from .explain_gate import PLAN_BUILT, REJECTED, REVIEW_REQUIRED
 from .fixes import suggest
 from .graph import build
-from .migration_graph import add_project, ask, blocker_name, edges
+from .migration_graph import RISK_QUERY, add_project, add_risk_graph, ask, blocker_name, edges
 from .diagnose import evidence, doc_evidence, doc_evidence_by_code
+from . import hidden_risk
 
 ROOT = Path(__file__).resolve().parent.parent
 ADR_DIR = ROOT / "vendor" / "relate-docs" / "adr"
@@ -116,8 +117,25 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None) ->
     for item in items:
         item["blocker"] = blocker_name(item) if item["status"] == REJECTED else None
     add_project(graph, items)
+    risk_analysis = hidden_risk.analyze(items)
+    for r in risk_analysis["risks"]:
+        try:
+            fixed = hidden_risk.suggest_fixed_constraint(r["label"], r["property"])
+        except ValueError:
+            r["remediation"] = None
+            continue
+        r["remediation"] = {
+            "fixed_constraint": fixed,
+            "verification": gate_many([fixed], 30)[0]["status"],
+            "semantic_equivalence": "NOT_CHECKED",
+            "engine_proof": hidden_risk.prove_constraint_effect(r["label"], r["property"]),
+        }
+    add_risk_graph(graph, risk_analysis, items)
     migration_map = ask(graph)
     migration_map["graph_edges"] = edges(graph)
+    migration_map["hidden_risks"] = risk_analysis["risks"]
+    migration_map["hidden_risk_review_required"] = risk_analysis["review_required"]
+    migration_map["hidden_risk_query"] = RISK_QUERY
     counts = collections.Counter(i["status"] for i in items)
     warn = collections.Counter(w for i in items for w in i["warnings"])
     return {
