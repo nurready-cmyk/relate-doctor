@@ -212,11 +212,18 @@ def _rel(f: Path) -> str:
         return str(f)
 
 
+def _is_junk(f: Path) -> bool:
+    """macOS Finder artifacts and VCS internals are never project queries."""
+    return f.name.startswith("._") or f.name == ".DS_Store" or "__MACOSX" in f.parts
+
+
 def extract(paths: list[str]) -> dict:
     files, found, skipped = 0, [], 0
     for p in paths:
         root = Path(p)
-        cand = [root] if root.is_file() else sorted(x for x in root.rglob("*") if x.is_file() and ".venv" not in x.parts and ".git" not in x.parts)
+        cand = [root] if root.is_file() else sorted(x for x in root.rglob("*")
+                                                    if x.is_file() and ".venv" not in x.parts
+                                                    and ".git" not in x.parts and not _is_junk(x))
         for f in cand:
             suf = f.suffix.lower()
             if suf in (".cypher", ".cql"):

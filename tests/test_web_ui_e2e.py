@@ -51,11 +51,20 @@ def test_result_screen(ui):
 
 
 def test_graph_screen(ui):
+    # persistent nav + hash routing
+    assert ui["navVisible"] and ui["hashAfterNav"].endswith("/graph")
     # risk view: file + declaration + property + 4 dependents + 1 file = 8 nodes;
     # edges: file->decl + decl->prop + 4 prop->query + 4 query->file = 10
     assert ui["graphNodes"] == 8 and ui["graphEdges"] == 10
-    assert ui["nodePanelVisible"] and ui["nodePanelTitle"]
-    assert ui["cypherRows"] == 4 and "MATCH (f:File)" in ui["cypherText"]
+    # edge labels make the relationship kinds visible; on-screen text stays readable
+    assert ui["edgeLabels"] >= 6
+    assert ui["fontSizes"] and min(float(s) for s in ui["fontSizes"]) >= 11
+    # the panel is open by default with the risk explanation, not empty space
+    assert ui["defaultPanelVisible"] and "Order.id" in ui["defaultPanelTitle"]
+    # the rejected declaration node shows the command itself, not the words "rejected declaration"
+    assert ui["declNodeLabel"].startswith("CREATE CONSTRAINT ON")
+    # Show the Cypher exposes the exact query the picture is drawn from, with its rows
+    assert ui["cypherRows"] == 4 and "MATCH (df:File)" in ui["cypherText"]
     assert ui["presetCount"] == 5 and ui["presetRows"] >= 1
 
 

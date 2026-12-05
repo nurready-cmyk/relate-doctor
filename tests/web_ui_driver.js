@@ -6,7 +6,11 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   const base = process.env.RD_UI_URL;
   const errors = [];
   const vc = new VirtualConsole();
-  vc.on("jsdomError", e => errors.push(String(e)));
+  vc.on("jsdomError", e => {
+    const s = String((e && (e.detail && e.detail.stack || e.stack)) || e);
+    errors.push(s);
+    if (!s.includes("scrollTo")) console.error("JSDOMERR", s.slice(0, 500));
+  });
   vc.on("error", (...a) => errors.push(a.join(" ")));
 
   const html = await (await fetch(base + "/")).text();
@@ -32,19 +36,23 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   out.riskSummary = d.getElementById("risk-summary").textContent;
   out.todoCount = d.querySelectorAll("#todo-list li").length;
 
-  d.getElementById("btn-see-graph").click();
+  // persistent nav appears after the check; hash routing works
+  out.navVisible = visible("main-nav");
+  d.querySelector('[data-route="graph"]').click();
   await sleep(300);
+  out.hashAfterNav = dom.window.location.hash;
   out.graphNodes = d.querySelectorAll("#graph-svg .node").length;
   out.graphEdges = d.querySelectorAll("#graph-svg .edge").length;
-  d.querySelectorAll("#graph-svg .node")[2].dispatchEvent(new dom.window.Event("click", { bubbles: true }));
-  await sleep(100);
-  out.nodePanelVisible = visible("node-panel");
-  out.nodePanelTitle = d.querySelector("#node-panel h4").textContent;
+  out.edgeLabels = d.querySelectorAll("#graph-svg .edge-label").length;
+  out.defaultPanelVisible = visible("node-panel");
+  out.defaultPanelTitle = d.querySelector("#node-panel h4").textContent;
+  out.declNodeLabel = d.querySelectorAll("#graph-svg .node text")[1].textContent;
+  out.fontSizes = [...d.querySelectorAll("#graph-svg text")].map(t => t.getAttribute("font-size")).filter(Boolean);
 
   d.getElementById("btn-show-cypher").click();
   await sleep(100);
   out.cypherRows = d.querySelectorAll("#cypher-rows tr").length - 1;
-  out.cypherText = d.getElementById("cypher-text").textContent.slice(0, 30);
+  out.cypherText = d.getElementById("cypher-text").textContent.slice(0, 60);
 
   const presets = d.querySelectorAll("#preset-list button");
   out.presetCount = presets.length;
@@ -52,7 +60,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   await sleep(500);
   out.presetRows = d.querySelectorAll("#preset-rows tr").length - 1;
 
-  d.querySelector('[data-nav="fix"]').click();
+  d.querySelector('[data-route="fix"]').click();
   await sleep(100);
   out.fixOld = d.getElementById("fix-old").textContent;
   d.getElementById("btn-prove").click();
@@ -63,7 +71,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   out.recheckText = (d.querySelector("#recheck-result p") || {}).textContent || "";
   out.patchVisible = !d.getElementById("btn-patch").hidden;
 
-  d.querySelector('[data-nav="queries"]').click();
+  d.querySelector('[data-route="queries"]').click();
   await sleep(100);
   out.queryCards = d.querySelectorAll("#queries-list details").length;
   d.getElementById("f-status").value = "REJECTED";
@@ -71,7 +79,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   await sleep(100);
   out.rejectedCards = d.querySelectorAll("#queries-list details").length;
 
-  d.querySelector('[data-nav="report"]').click();
+  d.querySelector('[data-route="report"]').click();
   await sleep(100);
   out.reportHref = d.getElementById("dl-report").href;
   out.planHref = d.getElementById("dl-plan").href;

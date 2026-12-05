@@ -135,14 +135,20 @@ def test_upload_traversal_zip_rejected(server):
 
 
 def test_upload_too_large_rejected(server):
-    big = b"0" * (10 * 1024 * 1024 + 1)
-    r = urllib.request.Request(server + "/api/check/upload", method="POST", data=big,
-                               headers=auth_headers({"Content-Type": "application/zip"}))
-    try:
-        urllib.request.urlopen(r, timeout=30)
-        assert False, "expected rejection"
-    except urllib.error.HTTPError as e:
-        assert e.code in (400, 403)
+    """An oversized Content-Length is rejected from the header, before the body is read."""
+    import http.client
+    host, port = server.split("://")[1].split(":")
+    conn = http.client.HTTPConnection(host, int(port), timeout=30)
+    conn.putrequest("POST", "/api/check/upload")
+    conn.putheader("Cookie", f"rd_session={TOKEN}")
+    conn.putheader("X-Session-Token", TOKEN)
+    conn.putheader("Content-Type", "application/zip")
+    conn.putheader("Content-Length", str(10 * 1024 * 1024 + 1))
+    conn.endheaders(b"x")            # server answers before reading the declared 10 MB
+    resp = conn.getresponse()
+    body = resp.read()
+    conn.close()
+    assert resp.status == 400 and b"limit" in body, (resp.status, body)
 
 
 # ---------- job flow (real run on the demo) ----------

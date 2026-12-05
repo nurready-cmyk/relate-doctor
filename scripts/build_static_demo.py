@@ -42,6 +42,34 @@ def build() -> dict:
             "recheck": recheck, "presetResults": presets}
 
 
+BANNER = ('<div class="banner"><b>Recorded results of a real run.</b> Buttons that need the engine '
+          'replay what the engine actually returned. Run locally to check your own project: '
+          '<code>python -m relate_doctor ui</code>.</div>')
+
+BANNER_CSS = """
+.banner { background: #fff8e6; color: #5c4a00; border: 1px solid #ecd98b; border-radius: 10px;
+  padding: 10px 14px; font-size: 14px; margin: 12px 16px 0; }
+@media (prefers-color-scheme: dark) { .banner { background: #2a230e; color: #ecd98b; border-color: #6b5b1e; } }
+"""
+
+CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; '
+       'style-src \'self\'; img-src \'self\' data:; base-uri \'none\'; form-action \'none\'">')
+
+
+def demo_index() -> str:
+    """The recorded demo page is the live app's start page, transformed — never a hand-made copy."""
+    html = (ROOT / "relate_doctor" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+    html = html.replace("<title>Relate Doctor — Neo4j → Relate migration readiness</title>",
+                        "<title>Relate Doctor — recorded demo</title>\n" + CSP)
+    html = html.replace('<link rel="stylesheet" href="/static/styles.css">',
+                        '<link rel="stylesheet" href="styles.css">\n<style>' + BANNER_CSS + '</style>')
+    html = html.replace("<body>", "<body>\n" + BANNER, 1)
+    html = html.replace("Try the demo shop", "See the recorded demo")
+    html = html.replace('<script src="/static/app.js"></script>',
+                        '<script src="data.js"></script>\n<script src="app.js"></script>')
+    return html
+
+
 def main() -> None:
     data = build()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -49,6 +77,7 @@ def main() -> None:
                                  encoding="utf-8")
     (OUT / "report.html").write_text(render_html(data["report"]), encoding="utf-8")
     (OUT / "plan.md").write_text(web._plan_md(data["report"]), encoding="utf-8")
+    (OUT / "index.html").write_text(demo_index(), encoding="utf-8")
     for f in ("app.js", "styles.css"):
         shutil.copy(ROOT / "relate_doctor" / "web" / "static" / f, OUT / f)
     print(f"static demo written to {OUT} ({(OUT / 'data.js').stat().st_size} bytes of recorded data)")

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Relate Doctor — recorded demo</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="styles.css">
 <style>
 .banner { background: #fff8e6; color: #5c4a00; border: 1px solid #ecd98b; border-radius: 10px;
@@ -16,11 +16,18 @@
 <div class="banner"><b>Recorded results of a real run.</b> Buttons that need the engine replay what the engine actually returned. Run locally to check your own project: <code>python -m relate_doctor ui</code>.</div>
 <header class="topbar">
   <span class="brand">Relate Doctor</span>
-  <span class="topbar-note">Neo4j → Relate migration readiness</span>
+  <nav id="main-nav" hidden aria-label="Report sections">
+    <button data-route="result" class="nav-tab">Summary</button>
+    <button data-route="graph" class="nav-tab">Risk graph</button>
+    <button data-route="fix" class="nav-tab">Before/after</button>
+    <button data-route="queries" class="nav-tab">All queries</button>
+    <button data-route="report" class="nav-tab">Report</button>
+  </nav>
   <button id="theme-toggle" class="ghost" aria-label="Toggle dark mode">◐</button>
 </header>
 <main id="app">
 
+  <!-- 1. START -->
   <section id="screen-start" class="screen">
     <h1>Move from Neo4j to Relate with your eyes open.</h1>
     <p class="lede">The real Relate planner checks every Cypher query in your project — and finds the hidden risks that per-query checks cannot see.</p>
@@ -29,9 +36,35 @@
       <label class="secondary big" for="zip-input">Check my project (.zip)</label>
       <input id="zip-input" type="file" accept=".zip,application/zip" hidden>
     </div>
+    <ol class="steps">
+      <li><b>Check</b> — every query meets the real Relate planner</li>
+      <li><b>See the risk</b> — passed queries that lost a schema guarantee</li>
+      <li><b>Prove the fix</b> — on the live engine, then re-checked on a copy</li>
+    </ol>
+    <figure class="mini-path" aria-label="Example: the hidden risk path in the demo shop">
+      <svg viewBox="0 0 560 120" role="img" aria-label="schema.cypher:4 declares Order.id uniqueness, rejected; four queries in orders.py use the key and pass">
+        <g class="mn"><rect x="4" y="40" width="120" height="34" rx="8"/><text x="64" y="61">schema.cypher:4</text></g>
+        <path class="me" d="M124,57 h18"/><text class="ml" x="133" y="50">DECLARES</text>
+        <g class="mn risk"><rect x="176" y="40" width="90" height="34" rx="8"/><text x="221" y="61">Order.id</text></g>
+        <path class="me" d="M266,57 h18"/><text class="ml" x="271" y="50">USES_KEY</text>
+        <g class="mn"><rect x="308" y="6" width="150" height="24" rx="8"/><text x="383" y="22">CREATE · orders.py:6</text></g>
+        <g class="mn"><rect x="308" y="36" width="150" height="24" rx="8"/><text x="383" y="52">MATCH · orders.py:17</text></g>
+        <g class="mn"><rect x="308" y="66" width="150" height="24" rx="8"/><text x="383" y="82">MATCH · orders.py:30</text></g>
+        <g class="mn"><rect x="308" y="96" width="150" height="24" rx="8"/><text x="383" y="112">MERGE · orders.py:51</text></g>
+        <path class="me" d="M266,57 C290,57 288,18 308,18"/>
+        <path class="me" d="M266,57 C290,57 288,48 308,48"/>
+        <path class="me" d="M266,57 C290,57 288,78 308,78"/>
+        <path class="me" d="M266,57 C290,57 288,108 308,108"/>
+        <g class="mn ok"><rect x="470" y="40" width="86" height="34" rx="8"/><text x="513" y="61">4 pass</text></g>
+        <path class="me" d="M458,18 C466,18 462,40 470,51"/><path class="me" d="M458,48 h12"/>
+        <path class="me" d="M458,78 C466,78 462,68 470,63"/><path class="me" d="M458,108 C466,108 462,74 470,66"/>
+      </svg>
+      <figcaption>The demo's actual finding: the uniqueness declaration is rejected — 4 queries using the key pass anyway.</figcaption>
+    </figure>
     <p class="privacy">Your code stays on this computer. Queries are planned, never executed.</p>
   </section>
 
+  <!-- 2. PROGRESS -->
   <section id="screen-progress" class="screen" hidden>
     <h2>Checking <span id="progress-label">your project</span>…</h2>
     <ol id="progress-list" class="progress-list">
@@ -44,6 +77,7 @@
     <p id="progress-error" class="error-text" hidden></p>
   </section>
 
+  <!-- 3. RESULT -->
   <section id="screen-result" class="screen" hidden>
     <h2 id="result-headline"></h2>
     <div class="cards" id="result-cards">
@@ -55,6 +89,7 @@
 
     <div id="risk-card" class="risk-card" hidden>
       <h3>⚠ Hidden migration risk</h3>
+      <div id="risk-picker" class="risk-picker" hidden></div>
       <p id="risk-summary" class="risk-summary"></p>
       <p id="risk-impact" class="risk-impact"></p>
       <div class="cta-row">
@@ -68,24 +103,19 @@
       <h3>Fix first</h3>
       <ol id="todo-list"></ol>
     </div>
-
-    <nav class="tabbar" aria-label="Details">
-      <button data-nav="graph" class="tab">Risk graph</button>
-      <button data-nav="queries" class="tab">All queries</button>
-      <button data-nav="fix" class="tab">Before / after</button>
-      <button data-nav="report" class="tab">Report</button>
-    </nav>
   </section>
 
+  <!-- 4. GRAPH -->
   <section id="screen-graph" class="screen" hidden>
     <h2>The risk, as the graph sees it</h2>
-    <p class="fineprint">Nodes and edges come from the Relate store — nothing is hand-drawn.</p>
+    <p class="fineprint">Every node and edge is a row returned by the Relate store — the exact query and its rows are under “Show the Cypher”.</p>
+    <div id="graph-risk-picker" class="risk-picker" hidden></div>
     <nav class="tabbar small" aria-label="Graph views">
       <button id="tab-risk-graph" class="tab active">Hidden risk</button>
       <button id="tab-blocker-graph" class="tab">Rejection causes</button>
     </nav>
     <div class="graph-wrap">
-      <svg id="graph-svg" role="img" aria-label="Risk graph"></svg>
+      <div class="graph-scroll"><svg id="graph-svg" role="img" aria-label="Risk graph"></svg></div>
       <aside id="node-panel" class="node-panel" hidden></aside>
     </div>
     <div class="panel">
@@ -105,8 +135,10 @@
     </div>
   </section>
 
+  <!-- 5. FIX -->
   <section id="screen-fix" class="screen" hidden>
     <h2>Before / after</h2>
+    <div id="fix-risk-picker" class="risk-picker" hidden></div>
     <div id="fix-none" class="empty-card" hidden>No hidden risk with a fix in this project.</div>
     <div id="fix-body" hidden>
       <div class="diff-grid">
@@ -124,6 +156,7 @@
     </div>
   </section>
 
+  <!-- 6. QUERIES -->
   <section id="screen-queries" class="screen" hidden>
     <h2>All queries</h2>
     <div class="controls">
@@ -136,6 +169,7 @@
     <div id="queries-list"></div>
   </section>
 
+  <!-- 7. REPORT -->
   <section id="screen-report" class="screen" hidden>
     <h2>Take it with you</h2>
     <div class="cta-row">

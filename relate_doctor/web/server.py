@@ -36,27 +36,32 @@ PRESET_QUERIES = {
 
 
 def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> int:
-    """Extract a zip into dest with traversal / symlink / bomb protection. Returns file count."""
-    total, count = 0, 0
-    for info in zf.infolist():
+    """Extract a zip into dest. Limits are enforced from headers BEFORE writing, and the
+    actually-written bytes are counted DURING writing with an immediate stop at the limit.
+    Traversal and symlinks are rejected. Returns file count."""
+    infos = [i for i in zf.infolist() if not i.filename.endswith("/")]
+    if len(infos) > MAX_FILES:
+        raise ValueError(f"too many files (limit {MAX_FILES})")
+    declared = sum(max(i.file_size, 0) for i in infos)
+    if declared > MAX_TOTAL_UNCOMPRESSED:
+        raise ValueError(f"declared uncompressed size above the {MAX_TOTAL_UNCOMPRESSED // 1024 // 1024} MB limit")
+    written, count = 0, 0
+    for info in infos:
         name = info.filename
         mode = (info.external_attr >> 16) & 0o170000
         if mode == 0o120000:
             raise ValueError(f"symbolic link not allowed: {name}")
-        if name.endswith("/"):
-            continue
         target = (dest / name).resolve()
         if not str(target).startswith(str(dest.resolve()) + "/"):
             raise ValueError(f"path escapes the target directory: {name}")
-        count += 1
-        if count > MAX_FILES:
-            raise ValueError(f"too many files (limit {MAX_FILES})")
-        total += info.file_size
-        if total > MAX_TOTAL_UNCOMPRESSED:
-            raise ValueError(f"uncompressed size above the {MAX_TOTAL_UNCOMPRESSED // 1024 // 1024} MB limit")
         target.parent.mkdir(parents=True, exist_ok=True)
+        count += 1
         with zf.open(info) as src, open(target, "wb") as out:
-            shutil.copyfileobj(src, out, length=1024 * 256)
+            while chunk := src.read(1024 * 256):
+                written += len(chunk)
+                if written > MAX_TOTAL_UNCOMPRESSED:
+                    raise ValueError(f"uncompressed size above the {MAX_TOTAL_UNCOMPRESSED // 1024 // 1024} MB limit")
+                out.write(chunk)
     return count
 
 
@@ -67,6 +72,26 @@ class Job:
         self.history: list[str] = ["queued"]
         self.graph_file = str(JOBS_DIR / jid / "graph.rl")
         self.lock = threading.Lock()
+        # absolute checked paths are internal (e.g. an uploaded zip's temp dir); they are
+        # stripped from everything the user sees, leaving paths relative to the project root
+        self.hidden_prefixes = []
+        for p in paths:
+            pp = Path(p)
+            if pp.is_absolute():
+                rp = pp.resolve()
+                self.hidden_prefixes.append(str(rp) + "/")
+                try:  # extraction may also report the cwd-relative form of the same prefix
+                    self.hidden_prefixes.append(str(rp.relative_to(ROOT)) + "/")
+                except ValueError:
+                    pass
+
+    def _strip(self, payload):
+        if not self.hidden_prefixes:
+            return payload
+        raw = json.dumps(payload, ensure_ascii=False)
+        for pre in self.hidden_prefixes:
+            raw = raw.replace(pre, "")
+        return json.loads(raw)
 
     def run(self):
         try:
@@ -74,7 +99,7 @@ class Job:
                 with self.lock:
                     self.stage = stage
                     self.history.append(stage)
-            self.report = run_batch([str(p) for p in self.paths], store=self.graph_file, progress=progress)
+            self.report = self._strip(run_batch([str(p) for p in self.paths], store=self.graph_file, progress=progress))
             with self.lock:
                 self.stage = "done"
                 self.history.append("done")
@@ -224,15 +249,17 @@ def make_handler(token: str):
                     job = STATE.start("demo shop_app", [DEMO])
                     return self._json(200, {"job": job.id})
                 if path == "/api/check/upload":
+                    raw_len = self.headers.get("Content-Length")
+                    if raw_len is None or not raw_len.isdigit():
+                        return self._json(400, {"error": "missing or invalid Content-Length"})
+                    if int(raw_len) > MAX_ZIP_BYTES:
+                        return self._json(400, {"error": f"zip above the {MAX_ZIP_BYTES // 1024 // 1024} MB limit"})
                     data = self._body(MAX_ZIP_BYTES + 1)
                     jid = secrets.token_hex(6)
                     src = JOBS_DIR / jid / "src"
                     src.mkdir(parents=True)
                     try:
                         with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                            bad = zf.testzip()
-                            if bad:
-                                raise ValueError(f"corrupt zip member: {bad}")
                             _safe_extract(zf, src)
                     except zipfile.BadZipFile:
                         shutil.rmtree(src.parent, ignore_errors=True)
@@ -251,7 +278,8 @@ def make_handler(token: str):
                     job = STATE.get(str(payload.get("job", "")))
                     if not job or job.stage != "done":
                         return self._json(404, {"error": "no finished job"})
-                    return self._json(200, _recheck(job))
+                    return self._json(200, _recheck(job, label=payload.get("label"),
+                                                   property_=payload.get("property")))
                 if path == "/api/graph-query":
                     payload = json.loads(self._body(4096) or b"{}")
                     job = STATE.get(str(payload.get("job", "")))
@@ -263,7 +291,7 @@ def make_handler(token: str):
                     import relate
                     from ..migration_graph import QUESTIONS
                     db = relate.connect(job.graph_file)
-                    rows = [dict(r) for r in db.execute(QUESTIONS[preset])]
+                    rows = job._strip([dict(r) for r in db.execute(QUESTIONS[preset])])
                     return self._json(200, {"preset": preset, "query": QUESTIONS[preset], "rows": rows})
             except ValueError as e:
                 return self._json(400, {"error": str(e)})
@@ -291,26 +319,31 @@ def _plan_md(report: dict) -> str:
     return "\n".join(out)
 
 
-def _recheck(job: Job) -> dict:
-    """Apply the verified constraint fix to a TEMPORARY COPY, re-run, and diff the outcomes.
-    The user's project files are never modified."""
+def _recheck(job: Job, label: str | None = None, property_: str | None = None) -> dict:
+    """Apply the verified constraint fix of the selected risk to a TEMPORARY COPY, re-run,
+    and diff the outcomes. The user's project files are never modified."""
     risks = job.report["migration_map"].get("hidden_risks", [])
     if not risks:
         return {"applied": False, "reason": "no hidden risk with a fix to apply"}
-    risk = risks[0]
+    risk = next((r for r in risks if (label, property_) in ((r["label"], r["property"]), (None, None))), None)
+    if risk is None:
+        return {"applied": False, "reason": f"no hidden risk for {label}.{property_}"}
     rem = risk.get("remediation")
     if not rem:
         return {"applied": False, "reason": "no planner-verified fix available"}
-    decl_loc = risk["rejected_declaration"]["locations"][0]
-    target = Path(decl_loc["file"]) if Path(decl_loc["file"]).is_absolute() else ROOT / decl_loc["file"]
-    # find the checked path that contains the declaration file
-    src_project = next((p for p in (Path(x) for x in job.paths) if str(target).startswith(str(p) + "/")), None)
+    decl_file = risk["rejected_declaration"]["locations"][0]["file"]
+    target = Path(decl_file)
+    if not target.is_absolute():
+        under_job = next((Path(p) / decl_file for p in job.paths if (Path(p) / decl_file).exists()), None)
+        target = under_job if under_job is not None else ROOT / decl_file
+    src_project = next((Path(p) for p in job.paths
+                        if str(target).startswith(str(Path(p).resolve()) + "/")), None)
     if src_project is None:
         return {"applied": False, "reason": "declaration file is outside the checked paths"}
     tmp = JOBS_DIR / job.id / "recheck-src"
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(src_project, tmp)
-    rel = target.relative_to(src_project)
+    rel = target.relative_to(src_project.resolve())
     old_text = (tmp / rel).read_text(encoding="utf-8")
     decl_query = next(it["query"] for it in job.report["items"]
                       if it["id"] == risk["rejected_declaration"]["qid"])
@@ -326,6 +359,7 @@ def _recheck(job: Job) -> dict:
     shutil.rmtree(tmp, ignore_errors=True)
     return {
         "applied": True,
+        "risk": {"label": risk["label"], "property": risk["property"]},
         "fixed_constraint": rem["fixed_constraint"],
         "patch": patch,
         "before": {"planning": before_p, "hidden_risks": len(job.report["migration_map"]["hidden_risks"])},

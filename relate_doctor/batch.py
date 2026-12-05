@@ -7,7 +7,7 @@ from .extract import extract
 from .explain_gate import PLAN_BUILT, REJECTED, REVIEW_REQUIRED
 from .fixes import suggest
 from .graph import build
-from .migration_graph import RISK_QUERY, add_project, add_risk_graph, ask, blocker_name, edges
+from .migration_graph import RISK_GRAPH_QUERY, RISK_QUERY, add_project, add_risk_graph, ask, blocker_name, edges
 from .diagnose import evidence, doc_evidence, doc_evidence_by_code, doc_evidence_construct
 from . import hidden_risk
 
@@ -146,6 +146,7 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
     migration_map["hidden_risks"] = risk_analysis["risks"]
     migration_map["hidden_risk_review_required"] = risk_analysis["review_required"]
     migration_map["hidden_risk_query"] = RISK_QUERY
+    migration_map["risk_graph_query"] = RISK_GRAPH_QUERY
     counts = collections.Counter(i["status"] for i in items)
     warn = collections.Counter(w for i in items for w in i["warnings"])
     note("report")

@@ -63,6 +63,17 @@ MATCH (q:Query {status:'PLAN_BUILT'})-[u:USES_KEY]->(p)
 WHERE NOT EXISTS { (p)<-[:ON]-(:Constraint)<-[:DECLARES]-(:Query {status:'PLAN_BUILT'}) }
 RETURN f.path, s.text, p.label, p.name, q.text, u.how"""
 
+# The query the risk GRAPH in the UI is drawn from: every node and edge on screen
+# is one of these rows (ids, files, lines, edge kinds included).
+RISK_GRAPH_QUERY = """MATCH (df:File)-[:CONTAINS]->(s:Query {status:'REJECTED'})-[:DECLARES]->(:Constraint)-[:ON]->(p:Property)
+MATCH (q:Query {status:'PLAN_BUILT'})-[u:USES_KEY]->(p)
+MATCH (qf:File)-[c:CONTAINS]->(q)
+WHERE NOT EXISTS { (p)<-[:ON]-(:Constraint)<-[:DECLARES]-(:Query {status:'PLAN_BUILT'}) }
+RETURN df.path AS decl_file, s.qid AS decl_qid, s.text AS decl_text,
+       p.label AS label, p.name AS property,
+       q.qid AS qid, q.text AS text, qf.path AS file, c.line AS line, u.how AS how
+ORDER BY qid, file, how"""
+
 
 def add_risk_graph(db, analysis: dict, items: list[dict]) -> None:
     decls = analysis["graph"]["declarations"]
@@ -115,6 +126,8 @@ RETURN f.path AS file ORDER BY file""",
     # Hidden risk, answered by the graph itself: passed queries that use a key whose
     # uniqueness declaration was rejected and has no accepted twin.
     "hidden_risk_paths": RISK_QUERY,
+    # The rows the UI risk graph is drawn from (nothing on screen is assembled elsewhere).
+    "risk_graph": RISK_GRAPH_QUERY,
 }
 
 
