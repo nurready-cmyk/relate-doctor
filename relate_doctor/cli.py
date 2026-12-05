@@ -73,7 +73,12 @@ def main(argv=None) -> int:
     c.add_argument("--store", help="путь к файлу графа Relate (по умолчанию .cache/relate_doctor.rl, не отслеживается git)")
     bs = sub.add_parser("build-store", help="пересобрать файл графа знаний (по умолчанию store/relate_doctor.rl)")
     bs.add_argument("--store", default=None)
+    sub.add_parser("serve-mcp", help="MCP stdio server for AI agents (check_cypher, check_project_risks)")
     a = ap.parse_args(argv)
+    if a.cmd == "serve-mcp":
+        from .mcp_server import serve
+        serve()
+        return 0
     if a.cmd == "build-store":
         from pathlib import Path
         from .batch import ADR_DIR, ROOT
