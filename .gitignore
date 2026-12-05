@@ -10,5 +10,6 @@ report.html
 external/
 *.html
 !relate_doctor/report_template.html
+!relate_doctor/web/static/index.html
 !docs/demo-report.html
 !docs/demo/*.html

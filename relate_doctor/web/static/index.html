@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relate Doctor — Neo4j → Relate migration readiness</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="brand">Relate Doctor</span>
+  <span class="topbar-note">Neo4j → Relate migration readiness</span>
+  <button id="theme-toggle" class="ghost" aria-label="Toggle dark mode">◐</button>
+</header>
+<main id="app">
+
+  <!-- 1. START -->
+  <section id="screen-start" class="screen">
+    <h1>Move from Neo4j to Relate with your eyes open.</h1>
+    <p class="lede">The real Relate planner checks every Cypher query in your project — and finds the hidden risks that per-query checks cannot see.</p>
+    <div class="cta-row">
+      <button id="btn-demo" class="primary big">Try the demo shop</button>
+      <label class="secondary big" for="zip-input">Check my project (.zip)</label>
+      <input id="zip-input" type="file" accept=".zip,application/zip" hidden>
+    </div>
+    <p class="privacy">Your code stays on this computer. Queries are planned, never executed.</p>
+  </section>
+
+  <!-- 2. PROGRESS -->
+  <section id="screen-progress" class="screen" hidden>
+    <h2>Checking <span id="progress-label">your project</span>…</h2>
+    <ol id="progress-list" class="progress-list">
+      <li data-stage="extract">Extracting queries</li>
+      <li data-stage="plan">Planning with the Relate engine</li>
+      <li data-stage="graph">Building the graph</li>
+      <li data-stage="risks">Looking for hidden risks</li>
+      <li data-stage="report">Writing the report</li>
+    </ol>
+    <p id="progress-error" class="error-text" hidden></p>
+  </section>
+
+  <!-- 3. RESULT -->
+  <section id="screen-result" class="screen" hidden>
+    <h2 id="result-headline"></h2>
+    <div class="cards" id="result-cards">
+      <div class="card"><b id="n-built" class="ok"></b><span>plan built</span></div>
+      <div class="card"><b id="n-rejected" class="bad"></b><span>rejected</span></div>
+      <div class="card"><b id="n-review" class="warn"></b><span>need manual review</span></div>
+    </div>
+    <p class="fineprint">plan built ≠ same results as Neo4j</p>
+
+    <div id="risk-card" class="risk-card" hidden>
+      <h3>⚠ Hidden migration risk</h3>
+      <p id="risk-summary" class="risk-summary"></p>
+      <p id="risk-impact" class="risk-impact"></p>
+      <div class="cta-row">
+        <button id="btn-see-graph" class="primary">See the graph</button>
+        <button id="btn-fix" class="secondary">Fix it →</button>
+      </div>
+    </div>
+    <div id="no-risk-card" class="empty-card" hidden></div>
+
+    <div class="panel">
+      <h3>Fix first</h3>
+      <ol id="todo-list"></ol>
+    </div>
+
+    <nav class="tabbar" aria-label="Details">
+      <button data-nav="graph" class="tab">Risk graph</button>
+      <button data-nav="queries" class="tab">All queries</button>
+      <button data-nav="fix" class="tab">Before / after</button>
+      <button data-nav="report" class="tab">Report</button>
+    </nav>
+  </section>
+
+  <!-- 4. GRAPH -->
+  <section id="screen-graph" class="screen" hidden>
+    <h2>The risk, as the graph sees it</h2>
+    <p class="fineprint">Nodes and edges come from the Relate store — nothing is hand-drawn.</p>
+    <nav class="tabbar small" aria-label="Graph views">
+      <button id="tab-risk-graph" class="tab active">Hidden risk</button>
+      <button id="tab-blocker-graph" class="tab">Rejection causes</button>
+    </nav>
+    <div class="graph-wrap">
+      <svg id="graph-svg" role="img" aria-label="Risk graph"></svg>
+      <aside id="node-panel" class="node-panel" hidden></aside>
+    </div>
+    <div class="panel">
+      <button id="btn-show-cypher" class="ghost">Show the Cypher</button>
+      <div id="cypher-panel" hidden>
+        <pre id="cypher-text"></pre>
+        <table id="cypher-rows"></table>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Ask the graph</h3>
+      <div id="preset-list"></div>
+      <div id="preset-result" hidden>
+        <pre id="preset-query"></pre>
+        <table id="preset-rows"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FIX -->
+  <section id="screen-fix" class="screen" hidden>
+    <h2>Before / after</h2>
+    <div id="fix-none" class="empty-card" hidden>No hidden risk with a fix in this project.</div>
+    <div id="fix-body" hidden>
+      <div class="diff-grid">
+        <div class="panel"><h3>Before — rejected by Relate</h3><pre id="fix-old"></pre></div>
+        <div class="panel"><h3>After — planner-verified</h3><pre id="fix-new"></pre></div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-prove" class="primary">Prove it</button>
+        <button id="btn-recheck" class="secondary">Re-check with fix</button>
+        <button id="btn-patch" class="ghost" hidden>Download patch</button>
+      </div>
+      <div id="prove-result" class="panel" hidden></div>
+      <div id="recheck-result" class="panel" hidden></div>
+      <p class="fineprint">Re-check runs on a temporary copy. Your files are never modified. The proof runs in an empty in-memory database.</p>
+    </div>
+  </section>
+
+  <!-- 6. QUERIES -->
+  <section id="screen-queries" class="screen" hidden>
+    <h2>All queries</h2>
+    <div class="controls">
+      <select id="f-status" aria-label="Filter by status">
+        <option value="">All statuses</option><option>REJECTED</option><option>REVIEW_REQUIRED</option><option>PLAN_BUILT</option>
+      </select>
+      <select id="f-file" aria-label="Filter by file"><option value="">All files</option></select>
+      <input id="f-text" type="search" placeholder="Search query or blocker" aria-label="Search">
+    </div>
+    <div id="queries-list"></div>
+  </section>
+
+  <!-- 7. REPORT -->
+  <section id="screen-report" class="screen" hidden>
+    <h2>Take it with you</h2>
+    <div class="cta-row">
+      <a id="dl-report" class="primary big" href="#">Download HTML report</a>
+      <a id="dl-plan" class="secondary big" href="#">Download action plan (Markdown)</a>
+    </div>
+    <p class="fineprint">The HTML report is self-contained: no network, no libraries — share it with the team as-is.</p>
+  </section>
+
+  <p id="global-error" class="error-text" hidden></p>
+  <nav id="back-nav" hidden><button class="ghost" id="btn-back">← Start over</button></nav>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
