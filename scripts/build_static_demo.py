@@ -44,7 +44,8 @@ def build() -> dict:
 
 BANNER = ('<div class="banner"><b>Recorded results of a real run.</b> Buttons that need the engine '
           'replay what the engine actually returned. Run locally to check your own project: '
-          '<code>python -m relate_doctor ui</code>.</div>')
+          '<code>python -m relate_doctor ui</code>. '
+          '<a href="live.html">Or ask the real Relate planner live, in your browser →</a></div>')
 
 BANNER_CSS = """
 .banner { background: #fff8e6; color: #5c4a00; border: 1px solid #ecd98b; border-radius: 10px;
@@ -90,6 +91,11 @@ def main() -> None:
         shutil.copy(ROOT / "relate_doctor" / "web" / "static" / f, OUT / f)
     with open(OUT / "styles.css", "a", encoding="utf-8") as fh:   # banner CSS belongs to a file, not an inline <style>
         fh.write(BANNER_CSS)
+    # live page: Relate compiled to WebAssembly (vendored, unmodified) plans queries in the visitor's tab
+    for f in ("live.html", "live.css", "live.js", "live-core.js"):
+        shutil.copy(ROOT / "scripts" / "live_demo" / f, OUT / f)
+    shutil.rmtree(OUT / "wasm", ignore_errors=True)
+    shutil.copytree(ROOT / "third_party" / "relate-wasm", OUT / "wasm", ignore=shutil.ignore_patterns("README.md"))
     print(f"static demo written to {OUT} ({(OUT / 'data.js').stat().st_size} bytes of recorded data)")
 
 

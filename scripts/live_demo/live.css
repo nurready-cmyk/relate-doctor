@@ -1,0 +1,22 @@
+.live-title { max-width: 22ch; margin-top: 6vh; }
+.live-card { background: var(--card); border: 2px solid var(--text); box-shadow: 6px 6px 0 var(--shadow); padding: 18px; margin: 22px 0; }
+.live-card h2 { margin-top: 0; font-family: var(--display); text-transform: uppercase; }
+.live-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.live-ex { padding: 6px 12px; font-size: 14px; }
+#q { width: 100%; font: 15px/1.5 var(--mono); background: var(--bg); color: var(--text); border: 2px solid var(--line); padding: 10px; resize: vertical; }
+#q:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.live-warn { border: 2px solid var(--hot); padding: 10px 14px; background: var(--card); }
+.verdict { margin-top: 14px; border-left: 8px solid var(--line); padding: 8px 14px; background: var(--bg); }
+.verdict.v-rejected { border-color: var(--hot); }
+.verdict.v-plan_built { border-color: var(--ok); }
+.verdict.v-review_required { border-color: var(--warn); }
+.verdict-status { font-family: var(--display); font-weight: 800; font-size: 20px; text-transform: uppercase; }
+.status-rejected { color: var(--bad); }
+.status-plan_built { color: var(--ok); }
+.status-review_required { color: var(--warn); }
+.risk-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.risk-line .verdict-status { min-width: 130px; font-size: 16px; }
+.risk-line.decl { border-bottom: 2px solid var(--text); }
+.risk-sum { font-weight: 700; margin-top: 12px; }
+.all-summary { font-family: var(--display); font-size: 22px; font-weight: 800; }
+.diff-row { border-left: 6px solid var(--hot); padding: 4px 12px; margin: 8px 0; }
