@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relate Doctor — live planner check</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="live.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">Relate <b>Doctor</b></a>
+  <span class="topbar-note">Live planner check</span>
+</header>
+<main id="live">
+  <p class="kicker">No server. No install.</p>
+  <h1 class="live-title">Ask the real Relate planner. Right here, in your browser.</h1>
+  <p class="lede">This page runs Relate compiled to WebAssembly inside this tab (<code>@relate/relate-wasm</code> 1.5.0). Nothing you type leaves your computer. Queries are only planned with <code>EXPLAIN</code>, never executed.</p>
+  <p id="engine-status" class="fineprint" role="status">Loading the engine…</p>
+  <p id="file-warning" class="live-warn" hidden>This page needs to be served over http(s) (browsers block WebAssembly from <code>file://</code>). Open the GitHub Pages link, or run <code>python -m http.server -d docs/demo</code> and visit <code>http://localhost:8000/live.html</code>.</p>
+
+  <section class="live-card" aria-labelledby="h-try">
+    <h2 id="h-try">1. Try any Cypher</h2>
+    <div class="live-examples" id="examples" role="group" aria-label="Examples"></div>
+    <label for="q" class="fineprint">One Cypher statement</label>
+    <textarea id="q" rows="4" spellcheck="false" autocomplete="off"></textarea>
+    <div class="cta-row"><button id="btn-plan" class="primary" disabled>Plan it</button></div>
+    <div id="verdict" class="verdict" aria-live="polite" hidden>
+      <span id="verdict-status" class="verdict-status"></span>
+      <p id="verdict-message"></p>
+      <ul id="verdict-warnings" class="fineprint"></ul>
+    </div>
+  </section>
+
+  <section class="live-card" aria-labelledby="h-risk">
+    <h2 id="h-risk">2. The hidden risk, reproduced live</h2>
+    <p class="fineprint">The uniqueness rule for the demo shop is declared in the old Neo4j 4.x syntax. Below, the planner in your browser is asked about that declaration and about the queries that rely on the same key.</p>
+    <div class="cta-row"><button id="btn-risk" class="secondary" disabled>Ask the planner now</button></div>
+    <div id="risk-out"></div>
+  </section>
+
+  <section class="live-card" aria-labelledby="h-all">
+    <h2 id="h-all">3. Re-plan the whole recorded demo</h2>
+    <p class="fineprint">Every static query of the demo shop is planned again, live, and compared with the recorded run (Python, Relate <span id="rec-version">1.4.0</span>). Any difference is shown, not hidden.</p>
+    <div class="cta-row"><button id="btn-all" class="secondary" disabled>Re-plan all queries</button></div>
+    <p id="all-summary" class="all-summary" aria-live="polite"></p>
+    <div id="all-diffs"></div>
+  </section>
+
+  <p class="fineprint">The planner accepting a query (<code>PLAN_BUILT</code>) does not prove it returns the same results as on Neo4j. The hidden-risk analysis and the documentation links are computed by the Python tool; this page re-checks the planner verdicts those results rest on.</p>
+</main>
+<script src="data.js"></script>
+<script type="module" src="live.js"></script>
+</body>
+</html>
