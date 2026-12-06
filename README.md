@@ -22,6 +22,20 @@ Then, if you want depth: judge-runnable Cypher is in §8, the full report is `do
 
 ---
 
+## What it looks like
+
+Real screenshots of the local app (`python -m relate_doctor ui`), demo shop.
+
+![Start screen: two receipts with the same order number](docs/img/start.png)
+
+![Risk graph: rejected uniqueness declaration, Order.id, four passed queries](docs/img/risk-graph.png)
+
+![Before / after: old 4.x syntax rejected, modern syntax accepted, engine proof and re-check](docs/img/before-after.png)
+
+*The two receipts on the start screen are an illustration of what can happen without the constraint, not real data.*
+
+---
+
 ## 1. The problem
 
 You have an application written against Neo4j — dozens of Cypher queries scattered across Python code, JSON files and `.cypher` scripts. You want to move it to Relate, the embedded graph database. Which queries will work, which will not, and why?
@@ -64,12 +78,12 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 146 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 160 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §10 |
 
-Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 146 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
+Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 160 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
 ## Claims a judge can verify
 
@@ -80,7 +94,7 @@ Fit to the judging criteria (self-assessment, no scores): Relate and connected c
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 146 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 160 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -152,7 +166,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (146 pass):
+Tests (160 pass):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -212,7 +226,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 146 tests |
+| `tests/` | 160 tests |
 
 We also ran the tool over three public Neo4j example repositories (queries planned only, never executed; their code is not included here): movies-python-bolt, movies and northwind — all 61 unique static queries built a plan, and none of the three repos contains a hidden risk (re-checked fresh for this submission). Those are small tutorials without GDS/APOC/admin commands, so the result says nothing about large applications; the run did catch and fix two extraction bugs in our own tool.
 

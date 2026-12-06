@@ -331,7 +331,7 @@ function wrapLabel(text, maxChars) {
   const parts = text.split(" · ");   // keep "file.py:line" together
   if (parts.length === 2 && parts[1].length <= maxChars) return parts;
   let cut = text.lastIndexOf(" ", maxChars);
-  if (cut < maxChars * 0.5) cut = maxChars;
+  if (cut <= 0) cut = maxChars;   // never split inside a word if a space exists
   let rest = text.slice(cut).trim();
   if (rest.length > maxChars) rest = rest.slice(0, maxChars - 1) + "…";
   return [text.slice(0, cut), rest];

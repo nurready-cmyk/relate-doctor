@@ -22,6 +22,20 @@ Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe comp
 
 ---
 
+## Cómo se ve
+
+Capturas reales de la app local (`python -m relate_doctor ui`), tienda de demostración.
+
+![Pantalla de inicio: dos recibos con el mismo número de pedido](docs/img/start.png)
+
+![Grafo de riesgo: declaración de unicidad rechazada, Order.id, cuatro consultas aprobadas](docs/img/risk-graph.png)
+
+![Antes / después: sintaxis 4.x rechazada, sintaxis moderna aceptada, prueba del motor y nueva comprobación](docs/img/before-after.png)
+
+*Los dos recibos de la pantalla de inicio son una ilustración de lo que puede pasar sin la restricción, no datos reales.*
+
+---
+
 ## 1. El problema
 
 Tienes una aplicación escrita para Neo4j: decenas de consultas Cypher repartidas entre código Python, archivos JSON y scripts `.cypher`. Quieres migrarla a Relate, la base de datos de grafos embebida. ¿Qué consultas funcionarán, cuáles no, y por qué?
@@ -64,12 +78,12 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 146 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 160 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §10 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 146 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 160 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
 
 ## Afirmaciones que el juez puede verificar
 
@@ -80,7 +94,7 @@ Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Rel
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 146 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 160 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -152,7 +166,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (146 pasan):
+Pruebas (160 pasan):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -212,7 +226,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 146 pruebas |
+| `tests/` | 160 pruebas |
 
 También ejecutamos la herramienta sobre tres repositorios públicos de ejemplos de Neo4j (consultas solo planificadas, nunca ejecutadas; su código no se incluye aquí): movies-python-bolt, movies y northwind — las 61 consultas estáticas únicas construyeron un plan, y ninguno de los tres repositorios contiene un riesgo oculto (verificado de nuevo para esta entrega). Son tutoriales pequeños sin GDS/APOC/administración, así que el resultado no dice nada sobre aplicaciones grandes; la ejecución sí detectó y corrigió dos errores de extracción en nuestra propia herramienta.
 

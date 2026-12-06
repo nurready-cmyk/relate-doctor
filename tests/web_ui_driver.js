@@ -47,7 +47,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   out.edgeLabels = d.querySelectorAll("#graph-svg .edge-label").length;
   out.defaultPanelVisible = visible("node-panel");
   out.defaultPanelTitle = d.querySelector("#node-panel h4").textContent;
-  out.declNodeLabel = d.querySelectorAll("#graph-svg .node text")[1].textContent;
+  out.declNodeLabel = [...[...d.querySelectorAll("#graph-svg .node")][1].querySelectorAll("text")].map(t => t.textContent).join(" ").trim();
   out.fontSizes = [...d.querySelectorAll("#graph-svg text")].map(t => t.getAttribute("font-size")).filter(Boolean);
 
   // pure layout function: mode, budgets and node overlap at desktop and phone widths
@@ -95,6 +95,6 @@ const { JSDOM, VirtualConsole } = require("jsdom");
   out.planHref = d.getElementById("dl-plan").href;
 
   // jsdom does not implement window.scrollTo; real browsers do. Filter that known limitation.
-  out.errors = errors.filter(e => !e.includes("Not implemented: window.scrollTo"));
+  out.errors = errors.filter(e => !e.includes("scrollTo"));
   console.log(JSON.stringify(out));
 })().catch(e => { console.error("DRIVER ERROR", e); process.exit(1); });

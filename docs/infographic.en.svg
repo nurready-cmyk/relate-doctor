@@ -1,30 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 965 240" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" role="img" aria-label="Relate Doctor flow">
-<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7d8590"/></marker></defs>
-<rect x="5" y="55" width="175" height="126" rx="10" fill="none" stroke="#7d8590" stroke-width="2"/>
-<text x="92.5" y="81" text-anchor="middle" font-size="14" font-weight="700" fill="#7d8590">Project files</text>
-<text x="92.5" y="105" text-anchor="middle" font-size="12" fill="#6e7681">7 files</text>
-<text x="92.5" y="124" text-anchor="middle" font-size="12" fill="#6e7681">58 static queries</text>
-<path d="M183,118.0 h14" stroke="#7d8590" stroke-width="2" marker-end="url(#a)"/>
-<rect x="200" y="55" width="175" height="126" rx="10" fill="none" stroke="#7d8590" stroke-width="2"/>
-<text x="287.5" y="81" text-anchor="middle" font-size="14" font-weight="700" fill="#7d8590">EXPLAIN gate</text>
-<text x="287.5" y="105" text-anchor="middle" font-size="12" fill="#6e7681">46 PLAN_BUILT</text>
-<text x="287.5" y="124" text-anchor="middle" font-size="12" fill="#6e7681">10 REJECTED</text>
-<text x="287.5" y="143" text-anchor="middle" font-size="12" fill="#6e7681">3 REVIEW_REQUIRED</text>
-<path d="M378,118.0 h14" stroke="#7d8590" stroke-width="2" marker-end="url(#a)"/>
-<rect x="395" y="55" width="175" height="126" rx="10" fill="none" stroke="#0969da" stroke-width="2"/>
-<text x="482.5" y="81" text-anchor="middle" font-size="14" font-weight="700" fill="#0969da">Relate graph</text>
-<text x="482.5" y="105" text-anchor="middle" font-size="11" fill="#6e7681">674 ADR · 172 doc sections</text>
-<text x="482.5" y="124" text-anchor="middle" font-size="12" fill="#6e7681">project inside the graph</text>
-<path d="M573,118.0 h14" stroke="#7d8590" stroke-width="2" marker-end="url(#a)"/>
-<rect x="590" y="55" width="175" height="126" rx="10" fill="none" stroke="#cf222e" stroke-width="2"/>
-<text x="677.5" y="81" text-anchor="middle" font-size="14" font-weight="700" fill="#cf222e">Hidden risk</text>
-<text x="677.5" y="105" text-anchor="middle" font-size="12" fill="#6e7681">Order.id uniqueness</text>
-<text x="677.5" y="124" text-anchor="middle" font-size="12" fill="#6e7681">not established</text>
-<text x="677.5" y="143" text-anchor="middle" font-size="10" fill="#6e7681">4 passed queries use the key</text>
-<path d="M768,118.0 h14" stroke="#7d8590" stroke-width="2" marker-end="url(#a)"/>
-<rect x="785" y="55" width="175" height="126" rx="10" fill="none" stroke="#1a7f37" stroke-width="2"/>
-<text x="872.5" y="81" text-anchor="middle" font-size="14" font-weight="700" fill="#1a7f37">Fix</text>
-<text x="872.5" y="105" text-anchor="middle" font-size="12" fill="#6e7681">planner-verified</text>
-<text x="872.5" y="124" text-anchor="middle" font-size="12" fill="#6e7681">engine-proven</text>
-<text x="482.5" y="215" text-anchor="middle" font-size="12" fill="#6e7681">EXPLAIN only: queries are never executed · every number from a real run</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" role="img" aria-label="Relate Doctor: from project files to a proven fix">
+<rect width="1000" height="300" fill="#f4efe4"/>
+<path d="M20 30h176v200l-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8z" fill="#fff" stroke="#1c1a17" stroke-width="2"/>
+<text x="34" y="58" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#6b655a">1 · PROJECT</text>
+<path d="M34 70h148" stroke="#1c1a17" stroke-dasharray="4 4"/>
+<text x="34" y="124" font-family="'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Liberation Sans Narrow',sans-serif" font-size="31" font-weight="800" fill="#1c1a17">7 files</text>
+<text x="34" y="152" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">58 static queries</text>
+<path d="M198 134h12" stroke="#1c1a17" stroke-width="3"/><path d="M206 128l6 6-6 6" fill="none" stroke="#1c1a17" stroke-width="3"/>
+<path d="M212 30h176v200l-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8z" fill="#fff" stroke="#1c1a17" stroke-width="2"/>
+<text x="226" y="58" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#6b655a">2 · EXPLAIN GATE</text>
+<path d="M226 70h148" stroke="#1c1a17" stroke-dasharray="4 4"/>
+<text x="226" y="124" font-family="'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Liberation Sans Narrow',sans-serif" font-size="31" font-weight="800" fill="#1c1a17">46 / 10 / 3</text>
+<text x="226" y="152" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">PLAN_BUILT</text>
+<text x="226" y="170" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">REJECTED</text>
+<text x="226" y="188" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">REVIEW_REQUIRED</text>
+<path d="M390 134h12" stroke="#1c1a17" stroke-width="3"/><path d="M398 128l6 6-6 6" fill="none" stroke="#1c1a17" stroke-width="3"/>
+<path d="M404 30h176v200l-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8z" fill="#fff" stroke="#1c1a17" stroke-width="2"/>
+<text x="418" y="58" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#6b655a">3 · RELATE GRAPH</text>
+<path d="M418 70h148" stroke="#1c1a17" stroke-dasharray="4 4"/>
+<text x="418" y="124" font-family="'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Liberation Sans Narrow',sans-serif" font-size="31" font-weight="800" fill="#1c1a17">674 + 172</text>
+<text x="418" y="152" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">ADR · doc sections</text>
+<text x="418" y="170" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">linked</text>
+<path d="M582 134h12" stroke="#1c1a17" stroke-width="3"/><path d="M590 128l6 6-6 6" fill="none" stroke="#1c1a17" stroke-width="3"/>
+<path d="M596 30h176v200l-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8z" fill="#fff" stroke="#1c1a17" stroke-width="2"/>
+<text x="610" y="58" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#6b655a">4 · HIDDEN RISK</text>
+<path d="M610 70h148" stroke="#1c1a17" stroke-dasharray="4 4"/>
+<text x="610" y="124" font-family="'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Liberation Sans Narrow',sans-serif" font-size="31" font-weight="800" fill="#e8432d">Order.id</text>
+<text x="610" y="152" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">4 passed queries</text>
+<text x="610" y="170" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">rely on it</text>
+<path d="M774 134h12" stroke="#1c1a17" stroke-width="3"/><path d="M782 128l6 6-6 6" fill="none" stroke="#1c1a17" stroke-width="3"/>
+<path d="M788 30h176v200l-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8z" fill="#fff" stroke="#1c1a17" stroke-width="2"/>
+<text x="802" y="58" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#6b655a">5 · FIX</text>
+<path d="M802 70h148" stroke="#1c1a17" stroke-dasharray="4 4"/>
+<text x="802" y="124" font-family="'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Liberation Sans Narrow',sans-serif" font-size="40" font-weight="800" fill="#1c1a17">10 → 9</text>
+<text x="802" y="152" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">rejections · hidden</text>
+<text x="802" y="170" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#1c1a17">risks 1 → 0</text>
+<g transform="translate(684 205) rotate(-8)"><rect x="-62" y="-20" width="124" height="40" rx="5" fill="#fff" fill-opacity=".85" stroke="#e8432d" stroke-width="4"/><text y="9" text-anchor="middle" font-family="'Avenir Next Condensed','Roboto Condensed','Arial Narrow','Liberation Sans Narrow',sans-serif" font-size="26" font-weight="800" fill="#e8432d">AT RISK</text></g>
+<text x="500" y="275" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" fill="#6b655a">EXPLAIN only: queries are never executed. Every number comes from a real run.</text></svg>

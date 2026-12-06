@@ -10,7 +10,7 @@ import threading
 from relate_doctor.web.server import make_handler
 
 ROOT = Path(__file__).resolve().parent.parent
-NODE_PATH_CANDIDATES = ["/opt/kiro-agent/node_modules", str(ROOT / "node_modules")]
+NODE_PATH_CANDIDATES = [*[q for q in os.environ.get("NODE_PATH", "").split(os.pathsep) if q], "/opt/kiro-agent/node_modules", str(ROOT / "node_modules")]
 
 
 def _jsdom_path():
@@ -81,7 +81,7 @@ def test_graph_screen(ui):
     assert ui["defaultPanelVisible"] and "Order.id" in ui["defaultPanelTitle"]
     # the rejected declaration node shows the command itself (wrapped to two lines),
     # not the words "rejected declaration"
-    assert ui["declNodeLabel"].startswith("CREATE CONSTRAINT")
+    assert ui["declNodeLabel"].startswith("CREATE CONSTRAINT")  # words never cut in the middle
     # Show the Cypher exposes the exact query the picture is drawn from, with its rows
     assert ui["cypherRows"] == 4 and "MATCH (df:File)" in ui["cypherText"]
     assert ui["presetCount"] == 5 and ui["presetRows"] >= 1
