@@ -1,0 +1,156 @@
+{
+  "hidden_risk_review_required": [],
+  "hidden_risks": [],
+  "items": [
+    {
+      "error": null,
+      "id": 1,
+      "locations": [
+        {
+          "file": "movies_async.py",
+          "line": 95
+        },
+        {
+          "file": "movies_sync.py",
+          "line": 78
+        }
+      ],
+      "query_sha256": "5f40e4888b0ee13f0a5d38863c248b3338ce95d710dbbbf615684acbd61b1646",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 2,
+      "locations": [
+        {
+          "file": "movies_async.py",
+          "line": 128
+        }
+      ],
+      "query_sha256": "5a3f8b0bd62e93bd33e5c768e82085589ca65210a618c72ca24cda82a9edbafb",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 3,
+      "locations": [
+        {
+          "file": "movies_async.py",
+          "line": 143
+        },
+        {
+          "file": "movies_sync.py",
+          "line": 133
+        }
+      ],
+      "query_sha256": "714a0c23459064b587533b281b883e67a81feafbac7b4571c606677872730091",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 4,
+      "locations": [
+        {
+          "file": "movies_async.py",
+          "line": 168
+        },
+        {
+          "file": "movies_sync.py",
+          "line": 160
+        }
+      ],
+      "query_sha256": "6824f30de8fee119d349904e0b19d412f5273659342e21fc96472b28b8ae72e7",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 5,
+      "locations": [
+        {
+          "file": "movies_sync.py",
+          "line": 115
+        }
+      ],
+      "query_sha256": "2bbe2ef3c4380bd42bacb37716342b2ec45689e74f03826d1f3c4da0bc760373",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    }
+  ],
+  "limitations": [
+    "PLAN_BUILT means Relate's planner accepted the statement; it does not prove the query returns the same results as on Neo4j.",
+    "Only static query strings are extracted; dynamic queries are reported as DYNAMIC_QUERY and not analysed.",
+    "Schema-dependent warnings (unknown labels, missing indexes) are reported separately; they are not errors.",
+    "A fix marked PLAN_BUILT only passed the planner; behaviour preservation is not checked.",
+    "EXPLAIN is not an absolute sandbox: checks run in a subprocess with timeouts and an in-memory database."
+  ],
+  "schema_version": 1,
+  "source": {
+    "commit_sha": "96834690e8197f08ecc4e43ab206a8db431216c6",
+    "id": "movies-python-bolt",
+    "scan_paths": [
+      "."
+    ],
+    "url": "https://github.com/neo4j-examples/movies-python-bolt.git"
+  },
+  "summary": {
+    "coverage": "COMPLETE",
+    "extraction": {
+      "dynamic_unresolved": 0,
+      "files_scanned": 2,
+      "non_cypher_skipped": 0,
+      "static_found": 8,
+      "unique_static": 5
+    },
+    "fixes": {
+      "proposed": 0,
+      "verified_plan_built": 0
+    },
+    "hidden_risk_review_required": 0,
+    "hidden_risks": 0,
+    "planning": {
+      "PLAN_BUILT": 5,
+      "REJECTED": 0,
+      "REVIEW_REQUIRED": 0
+    },
+    "unresolved_dependencies": {
+      "MISSING_INDEX": 2,
+      "MISSING_PARAMETERS": 5,
+      "SCHEMA_DEPENDENCY": 5
+    }
+  },
+  "tool": {
+    "name": "relate-doctor",
+    "relate_version": "1.4.0"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "relate_version": "1.4.0",
+  "repositories": [
+    {
+      "id": "movies-python-bolt",
+      "url": "https://github.com/neo4j-examples/movies-python-bolt.git",
+      "commit_sha": "96834690e8197f08ecc4e43ab206a8db431216c6",
+      "scan_paths": [
+        "."
+      ],
+      "saved_report": "docs/real-world/movies-python-bolt.json",
+      "reproduce": "python scripts/real_world_scan.py --check --project movies-python-bolt",
+      "expected": {
+        "extraction": {
+          "files_scanned": 2,
+          "static_found": 8,
+          "unique_static": 5,
+          "dynamic_unresolved": 0,
+          "non_cypher_skipped": 0
+        },
+        "coverage": "COMPLETE",
+        "planning": {
+          "PLAN_BUILT": 5,
+          "REJECTED": 0,
+          "REVIEW_REQUIRED": 0
+        },
+        "fixes": {
+          "proposed": 0,
+          "verified_plan_built": 0
+        },
+        "hidden_risks": 0,
+        "hidden_risk_review_required": 0
+      }
+    },
+    {
+      "id": "health-graph",
+      "url": "https://github.com/neo4j-examples/health-graph.git",
+      "commit_sha": "1d7daf10be0301aa774b4508fb8f89c7cdb01722",
+      "scan_paths": [
+        "."
+      ],
+      "saved_report": "docs/real-world/health-graph.json",
+      "reproduce": "python scripts/real_world_scan.py --check --project health-graph",
+      "expected": {
+        "extraction": {
+          "files_scanned": 16,
+          "static_found": 77,
+          "unique_static": 71,
+          "dynamic_unresolved": 0,
+          "non_cypher_skipped": 4
+        },
+        "coverage": "COMPLETE",
+        "planning": {
+          "PLAN_BUILT": 29,
+          "REJECTED": 42,
+          "REVIEW_REQUIRED": 0
+        },
+        "fixes": {
+          "proposed": 23,
+          "verified_plan_built": 0
+        },
+        "hidden_risks": 0,
+        "hidden_risk_review_required": 0
+      }
+    },
+    {
+      "id": "networkx-neo4j",
+      "url": "https://github.com/neo4j-graph-analytics/networkx-neo4j.git",
+      "commit_sha": "bb8588aacbdaefe37b84a26cc1e917a025bf456d",
+      "scan_paths": [
+        "."
+      ],
+      "saved_report": "docs/real-world/networkx-neo4j.json",
+      "reproduce": "python scripts/real_world_scan.py --check --project networkx-neo4j",
+      "expected": {
+        "extraction": {
+          "files_scanned": 11,
+          "static_found": 12,
+          "unique_static": 12,
+          "dynamic_unresolved": 24,
+          "non_cypher_skipped": 1
+        },
+        "coverage": "COMPLETE",
+        "planning": {
+          "PLAN_BUILT": 5,
+          "REJECTED": 7,
+          "REVIEW_REQUIRED": 24
+        },
+        "fixes": {
+          "proposed": 2,
+          "verified_plan_built": 2
+        },
+        "hidden_risks": 1,
+        "hidden_risk_review_required": 0
+      }
+    }
+  ]
+}

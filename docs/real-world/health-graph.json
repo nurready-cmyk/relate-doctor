@@ -1,0 +1,1333 @@
+{
+  "hidden_risk_review_required": [],
+  "hidden_risks": [],
+  "items": [
+    {
+      "error": null,
+      "id": 1,
+      "locations": [
+        {
+          "file": "Load_legislatorInfo.py",
+          "line": 15
+        }
+      ],
+      "query_sha256": "0339c812ee6902e5e0ecf8f0507093fcb2e77b35d73b889b3982d0e9f829d1af",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 2,
+      "locations": [
+        {
+          "file": "Load_legislatorInfo.py",
+          "line": 18
+        }
+      ],
+      "query_sha256": "40baa1ba91842f2f8f55ec25b5b81ec2f8b60a2755ae0fa036c7f9b86309ab3f",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 3,
+      "locations": [
+        {
+          "file": "Load_legislatorInfo.py",
+          "line": 25
+        }
+      ],
+      "query_sha256": "9a85aa4932b3defb53acb8a39b3db41fc0d16f3774889ac2f21a277ac3004869",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 4,
+      "locations": [
+        {
+          "file": "Load_legislatorInfo.py",
+          "line": 42
+        }
+      ],
+      "query_sha256": "416fb6b623b4ec8c75d32680bf47293e1ec462a838353bd2f97be748fb375bd8",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 5,
+      "locations": [
+        {
+          "file": "Load_legislatorInfo.py",
+          "line": 50
+        }
+      ],
+      "query_sha256": "5fa3b85cafa74c405289e52327845e77617589411d42dda2f6751da5dbe25da1",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 6,
+      "locations": [
+        {
+          "file": "Load_legislatorInfo.py",
+          "line": 62
+        }
+      ],
+      "query_sha256": "e273654ad29dddb219ec2451f78b12b7791bfa0b3c24761870b9fcdb3ee27105",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 7,
+      "locations": [
+        {
+          "file": "Load_legislatorInfo.py",
+          "line": 119
+        }
+      ],
+      "query_sha256": "12a7a684103c0e1c91b492adc990b5a8407eb6d388a26478105dd9da9331d6d4",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 8,
+      "locations": [
+        {
+          "file": "add_rxcui_drug_batch.py",
+          "line": 10
+        }
+      ],
+      "query_sha256": "a725389b7d5533eff91ab082aaa50c2a24422f7c612378c424d51ceb7b5dbab6",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 9,
+      "locations": [
+        {
+          "file": "add_rxcui_drug_batch.py",
+          "line": 19
+        }
+      ],
+      "query_sha256": "dc05e044055bbc5eea73ef2f841591801fd8df0415d65db15b23191eebc5e0ac",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 10,
+      "locations": [
+        {
+          "file": "add_rxcui_drug_batch.py",
+          "line": 78
+        }
+      ],
+      "query_sha256": "af7a2f98aa4a9b5314c0f083eb00a73457bcc655193dc557b09ad264ed559615",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 11,
+      "locations": [
+        {
+          "file": "add_rxcui_drug_batch.py",
+          "line": 122
+        }
+      ],
+      "query_sha256": "953df26476ddc5db68b14fe9fbe03055336bb5da4f6e0020250386d076f4a494",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 12,
+      "locations": [
+        {
+          "file": "client_df_rel.py",
+          "line": 18
+        }
+      ],
+      "query_sha256": "c69b0f3a0ad10bca596466c9808590ce6f04d9cfd10b73a37219c505e9ee9b48",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 13,
+      "locations": [
+        {
+          "file": "client_df_rel.py",
+          "line": 23
+        },
+        {
+          "file": "drug_df_rel.py",
+          "line": 33
+        }
+      ],
+      "query_sha256": "6ccc7e6c3d3d9a36ae50bbaeedca828828199f281de007c2d187eb184ccece3e",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 14,
+      "locations": [
+        {
+          "file": "client_df_rel.py",
+          "line": 87
+        },
+        {
+          "file": "client_df_rel.py",
+          "line": 87
+        }
+      ],
+      "query_sha256": "8ed2e5557b755294d9ab49d973600fdcefaf2b105d0dc4de10bdca6a3a41a32f",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 15,
+      "locations": [
+        {
+          "file": "drug_df_rel.py",
+          "line": 20
+        }
+      ],
+      "query_sha256": "d4a95208424d4c0006b573dc977be73d1aecf64f4e14fc5949ccb8236e74039e",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 16,
+      "locations": [
+        {
+          "file": "drug_df_rel.py",
+          "line": 72
+        },
+        {
+          "file": "drug_df_rel.py",
+          "line": 72
+        }
+      ],
+      "query_sha256": "12794d14aa6e0fcedab19c8f88c027abff9146a099d94be92df4812beda827e9",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 17,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 13
+        }
+      ],
+      "query_sha256": "326257cb767c269664678bb667a45138261440452ddfae66f204966d8cba014c",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 18,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 30
+        }
+      ],
+      "query_sha256": "bbd30b744960fe42a85ec30ec667a1c77a6985d7d4306cc14c4a37f05a0c6158",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 19,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 54
+        }
+      ],
+      "query_sha256": "3af2f3af76ab39749b8790581ac07c97f4c1537cf1ada216df118fb72e928497",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 20,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 72
+        }
+      ],
+      "query_sha256": "81b46e7c66277a3d40d835424b5001c22282f0468b7b56a1e8cd9a2d00f005ee",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 21,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 89
+        }
+      ],
+      "query_sha256": "9aa32a0f7a430b290f891406601d933ccad14afb8b3acc0a3674c6f35a841cbd",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 22,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 107
+        }
+      ],
+      "query_sha256": "fdf2bcd0f30b4d83b6aed515675c132817e28104d7be3ff0b0f2f86d7dc08817",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 23,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 123
+        },
+        {
+          "file": "load_contribution.py",
+          "line": 184
+        },
+        {
+          "file": "load_contribution.py",
+          "line": 242
+        },
+        {
+          "file": "load_contribution.py",
+          "line": 302
+        }
+      ],
+      "query_sha256": "d5ad6b7222a56e72b0eca2792212fb0a71b81ecbc36d374eddabcd2e4c6ea6bb",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 24,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 163
+        }
+      ],
+      "query_sha256": "8fd87e70d3e276e6454d358bc7a9ffa9b067342f871c36140f415146a7d23ab6",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 25,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 217
+        }
+      ],
+      "query_sha256": "e4957f6249b344f5f356f98992cc4861d0ef18fbc599d6d24433c4cbd35a833e",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 26,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 277
+        }
+      ],
+      "query_sha256": "202730cefacccd97437ec6f56d97d0851d2e8187c1d8f984742b78f90b565bae",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 27,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 329
+        }
+      ],
+      "query_sha256": "fceb2310074995e9c14b9df428573012aea39c99dafc2b335dbe7d3ff8324c1e",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 28,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 347
+        }
+      ],
+      "query_sha256": "047d63769566037ed7f2411bc4ae2663a86c655a90d21e752ee1313271975841",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 29,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 350
+        }
+      ],
+      "query_sha256": "091c2efdd711f91f7b529d0a41c5769947095a091d0742615526739bf75638d6",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 30,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 409
+        }
+      ],
+      "query_sha256": "cd2902bc601d396128c6344770a716e6b94cb0906e11ce17b99d8690a47c13ae",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 31,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 415
+        }
+      ],
+      "query_sha256": "c6c9cf0381c5eb31aaca3d58c3e4e177359749cc889850da3810097c1ee8f8f8",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 32,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 422
+        }
+      ],
+      "query_sha256": "9095fe60440f088b815205ed29b82c49c3c4ebfddc2ca7d5a6561570ded0b822",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 33,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 437
+        }
+      ],
+      "query_sha256": "ca8a6dfac9c47310e4c119c6c61f2b65aa40bbef8f99444619e1d39c119da3c7",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 34,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 443
+        }
+      ],
+      "query_sha256": "d39dca9da8456bad2a18543951ce5f7e251a0ae1b113a285ed79eedd32ff204e",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 35,
+      "locations": [
+        {
+          "file": "load_contribution.py",
+          "line": 450
+        }
+      ],
+      "query_sha256": "a777fb69bf24927599760d416c5f9e97cb1207af79846281fa0be74d7eccd51c",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 36,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 11
+        }
+      ],
+      "query_sha256": "06e2a1f832a0c4650998dd205015788f39904eb81e5a529d432454692026fc90",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 37,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 30
+        }
+      ],
+      "query_sha256": "1a5d2516cde58bc0d9aca717ad3ce6269293bd4ee4ccc25e81e7d511bee81eef",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 38,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 47
+        }
+      ],
+      "query_sha256": "4632c741b05f77899d2478ed6c77502a018335e25708c7b3d2858aaa952dda96",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 39,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 106
+        }
+      ],
+      "query_sha256": "c171d2d5bf9969927c526f1d9452b3cf959d9eb9d484cb00f3c338b5d0e35b0f",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 40,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 123
+        }
+      ],
+      "query_sha256": "2aadf50bf5fbad5b795259e4195b7d7b19329f59896db351b4e849da834bc0f5",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 41,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 141
+        }
+      ],
+      "query_sha256": "850faf25497611c3d1eb7afea45ebaf8e11d0d3559ce05c0d415f4d74807a6f9",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 42,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 152
+        }
+      ],
+      "query_sha256": "fe088e5693aabdfe3db46d9d99c3ac9a089ebaa5b5d1e5cd5ad41c1089b862f5",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 43,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 200
+        }
+      ],
+      "query_sha256": "fe5bd59db96b8c07052ce209e4f47923713e815ba3db654af24add9de6f02ba3",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 44,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 214
+        }
+      ],
+      "query_sha256": "8eb1672e5c3d5526d6f7f68bde60192a665852d098791b54d78cafdd1cf6a0e7",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 45,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 260
+        }
+      ],
+      "query_sha256": "ff3845220a345c462bbcb07c4be28da8c11e93a5955ae59ceb08ce46a325a016",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 46,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 294
+        }
+      ],
+      "query_sha256": "a4b1f40569e8fdb86d1cbdd75b471b4a85ef205530d2f3f2c5cc50cebfe4de2c",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 47,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 297
+        }
+      ],
+      "query_sha256": "a842e749a6d4b6ed9bd05760c9abbfaf05287ded5d87d758efa8b8d04694743a",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 48,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 300
+        }
+      ],
+      "query_sha256": "59a3dba210bdb13562faa0e3236bb1b2bc92fb999e30166d2c203304e994b177",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 49,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 303
+        }
+      ],
+      "query_sha256": "9af7e3d6ef28bb976ba547c33c3c5b6f296af13fa9c088ad592edd5768ba6ff3",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 50,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 306
+        }
+      ],
+      "query_sha256": "4900d6d7c951998aa768d144c6011e8f54c702d9af9be23a88c6d3bd7d966581",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 51,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 310
+        }
+      ],
+      "query_sha256": "def37e1fbb0f1260dc6c969f9b4c0cc02ab1e717d56fabd78935a4a296516985",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 52,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 314
+        }
+      ],
+      "query_sha256": "4b6c15a107e5581b62c976a84407076212c6f14d9aacdbfaa7bb841763b6690c",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 53,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 368
+        }
+      ],
+      "query_sha256": "77a522a643d33cd3c310e0971d48efc524e05514b540b307aa4e14883a04b8c3",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 54,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 375
+        }
+      ],
+      "query_sha256": "038e7088f72ed91c1620ff3766a2ff1be96596710280029540ad51502ae3eb57",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 55,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 384
+        }
+      ],
+      "query_sha256": "aeb33f315b5b302e3c9b42a509d43d16b666573ef82d74c33a6cacbf6a0a420c",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 56,
+      "locations": [
+        {
+          "file": "load_disclosure.py",
+          "line": 392
+        }
+      ],
+      "query_sha256": "eadbea93cd6683da90da3a1d81e82692306fb9e57ee3be964262d048b5b4c141",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 57,
+      "locations": [
+        {
+          "file": "load_drug.py",
+          "line": 28
+        }
+      ],
+      "query_sha256": "53bb14cd3c5af6356c64be19e629d407e7a205a4bf925cd76c68951bcda87762",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 58,
+      "locations": [
+        {
+          "file": "load_drug.py",
+          "line": 31
+        }
+      ],
+      "query_sha256": "fc67684e67812992a71c5c9d3f4ee3dc7e42dd0d1faeb3659fd85f1b9fe64d95",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 59,
+      "locations": [
+        {
+          "file": "load_drug.py",
+          "line": 43
+        }
+      ],
+      "query_sha256": "8c9585d9d2afc3e7f0cf6f4abe2bc020abec6c4c7bec69170ac28cb8122fac66",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "InvalidPropertyExistence",
+        "stage": "compile"
+      },
+      "id": 60,
+      "locations": [
+        {
+          "file": "load_drug.py",
+          "line": 46
+        }
+      ],
+      "query_sha256": "211f8f4cee68ef37cd4d65ad15c705f575318ca5bd29ac8bf83bda4cec9092c5",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 61,
+      "locations": [
+        {
+          "file": "load_drug.py",
+          "line": 63
+        }
+      ],
+      "query_sha256": "d9cccdf49fc41d5354581e49afa5086520fe1941bf5596351abdc6400656c22d",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 62,
+      "locations": [
+        {
+          "file": "load_drugfirm.py",
+          "line": 23
+        }
+      ],
+      "query_sha256": "732abda94721ac37e976dcbfd7449ee26de519f7a1d28dc38f1bc478874a6879",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 63,
+      "locations": [
+        {
+          "file": "load_prescription.py",
+          "line": 17
+        }
+      ],
+      "query_sha256": "d19a8d6462faa49b79a87cd601d9d79998cdd1407a343b388e08edd4ab1b0584",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 64,
+      "locations": [
+        {
+          "file": "load_prescription.py",
+          "line": 21
+        }
+      ],
+      "query_sha256": "e2d39a3e57a5eae0df045ae92c2f481352fd6ce414676700c3a7a096bff18af9",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 65,
+      "locations": [
+        {
+          "file": "load_provider.py",
+          "line": 22
+        }
+      ],
+      "query_sha256": "7087e4a943cdb161a5d5123601601a48793d66f3bee05e05d596fd4272cd70d8",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 66,
+      "locations": [
+        {
+          "file": "pc_gd_rel.py",
+          "line": 15
+        }
+      ],
+      "query_sha256": "8c96421ea84727726825c91d0fdbe4d552c7f761ae97987a5101494e23419824",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 67,
+      "locations": [
+        {
+          "file": "pc_gd_rel.py",
+          "line": 28
+        }
+      ],
+      "query_sha256": "73bf791e2547414416c0a277dc1c8c2bc4232fdbe22e4a4198c477a98f3e61d5",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 68,
+      "locations": [
+        {
+          "file": "provider_prescription_rel.py",
+          "line": 10
+        }
+      ],
+      "query_sha256": "9cabae5dea73399be1cc037c8c503322eae3859728236c3f823959a184bb5b8f",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 69,
+      "locations": [
+        {
+          "file": "provider_prescription_rel.py",
+          "line": 23
+        }
+      ],
+      "query_sha256": "ef611519b234a1c8b3cd4ac157e33448338f541be5daea2c5691453f4df7e6c5",
+      "remediation_verification": "REJECTED",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 70,
+      "locations": [
+        {
+          "file": "queries.cql",
+          "line": 5
+        }
+      ],
+      "query_sha256": "f1d7db11f30a354b9c697220d6ce74792b31404261dae64ff43ea62ba88d3d8e",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "InvalidClauseComposition",
+        "stage": "compile"
+      },
+      "id": 71,
+      "locations": [
+        {
+          "file": "queries.cql",
+          "line": 11
+        }
+      ],
+      "query_sha256": "ecc89426df80f440dff3822a78f958ca38f50deb4298a789289b05b6dd7ba124",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    }
+  ],
+  "limitations": [
+    "PLAN_BUILT means Relate's planner accepted the statement; it does not prove the query returns the same results as on Neo4j.",
+    "Only static query strings are extracted; dynamic queries are reported as DYNAMIC_QUERY and not analysed.",
+    "Schema-dependent warnings (unknown labels, missing indexes) are reported separately; they are not errors.",
+    "A fix marked PLAN_BUILT only passed the planner; behaviour preservation is not checked.",
+    "EXPLAIN is not an absolute sandbox: checks run in a subprocess with timeouts and an in-memory database."
+  ],
+  "schema_version": 1,
+  "source": {
+    "commit_sha": "1d7daf10be0301aa774b4508fb8f89c7cdb01722",
+    "id": "health-graph",
+    "scan_paths": [
+      "."
+    ],
+    "url": "https://github.com/neo4j-examples/health-graph.git"
+  },
+  "summary": {
+    "coverage": "COMPLETE",
+    "extraction": {
+      "dynamic_unresolved": 0,
+      "files_scanned": 16,
+      "non_cypher_skipped": 4,
+      "static_found": 77,
+      "unique_static": 71
+    },
+    "fixes": {
+      "proposed": 23,
+      "verified_plan_built": 0
+    },
+    "hidden_risk_review_required": 0,
+    "hidden_risks": 0,
+    "planning": {
+      "PLAN_BUILT": 29,
+      "REJECTED": 42,
+      "REVIEW_REQUIRED": 0
+    },
+    "unresolved_dependencies": {
+      "DEPRECATED_FEATURE": 7,
+      "SCHEMA_DEPENDENCY": 9
+    }
+  },
+  "tool": {
+    "name": "relate-doctor",
+    "relate_version": "1.4.0"
+  }
+}

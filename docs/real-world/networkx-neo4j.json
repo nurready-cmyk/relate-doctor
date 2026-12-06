@@ -1,0 +1,732 @@
+{
+  "hidden_risk_review_required": [],
+  "hidden_risks": [
+    {
+      "dependent_queries": [
+        {
+          "how": "MERGE",
+          "locations": [
+            {
+              "file": "nxneo4j/base_graph.py",
+              "line": 372
+            }
+          ],
+          "qid": 3
+        },
+        {
+          "how": "MERGE",
+          "locations": [
+            {
+              "file": "nxneo4j/base_graph.py",
+              "line": 381
+            }
+          ],
+          "qid": 4
+        },
+        {
+          "how": "MERGE",
+          "locations": [
+            {
+              "file": "nxneo4j/base_graph.py",
+              "line": 390
+            }
+          ],
+          "qid": 5
+        },
+        {
+          "how": "MERGE",
+          "locations": [
+            {
+              "file": "nxneo4j/base_graph.py",
+              "line": 399
+            }
+          ],
+          "qid": 6
+        }
+      ],
+      "label": "Character",
+      "property": "name",
+      "rejected_declaration": {
+        "locations": [
+          {
+            "file": "nxneo4j/base_graph.py",
+            "line": 368
+          }
+        ],
+        "qid": 2
+      },
+      "remediation_verification": "PLAN_BUILT"
+    }
+  ],
+  "items": [
+    {
+      "error": null,
+      "id": 1,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 360
+        }
+      ],
+      "query_sha256": "fe663da50b2e5f12c4b456d8e9c7c6f5789e37507e2c78015a38e32cf6ed4182",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 2,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 368
+        }
+      ],
+      "query_sha256": "779f70bb3082b86259da521b049327e652d3f2d6e228021f52ce13fd865c61ad",
+      "remediation_verification": "PLAN_BUILT",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 3,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 372
+        }
+      ],
+      "query_sha256": "4affc331c7941430b730ef57394869ce1eab9f19339f201fa072703c7ea189c3",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 4,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 381
+        }
+      ],
+      "query_sha256": "1ba2f7898489954e7faaa47b515a452d8fbe3037645fcad608a4abedcd1f5e52",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 5,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 390
+        }
+      ],
+      "query_sha256": "0482ef9fecbde169a45eda1dc27f6c24478d7ad867394be7db46e644a5694477",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 6,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 399
+        }
+      ],
+      "query_sha256": "394052637e70c0b8292879629d1715c42c25e29fc45d192e1977e277fb88eefb",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 7,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 408
+        }
+      ],
+      "query_sha256": "f55be26f452c529ec488764e4ef72a8e193b83de1ec8f473159012bf4ab4c189",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 8,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 414
+        }
+      ],
+      "query_sha256": "1ac11021f8574c4e3b1cef18bebe3f57d49de7d15174d5a1b5b6d7bb85718a37",
+      "remediation_verification": "PLAN_BUILT",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 9,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 432
+        }
+      ],
+      "query_sha256": "3d91ea0de5e3f501d5db4a935e97541675839c38667b0e51606a2506d3bd0850",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 10,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 437
+        }
+      ],
+      "query_sha256": "91759776d9fe2f2dbd4dabe526c364263e1ac9801e47ffb1e9e9064c672f0222",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ProcedureNotFound",
+        "stage": "compile"
+      },
+      "id": 11,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 441
+        }
+      ],
+      "query_sha256": "4bd78f32045bf9a79edc86c5f34a56ca7fef87b1bcb8bc5cd21167bb0dd0e2c3",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 12,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 454
+        }
+      ],
+      "query_sha256": "35abc32014d59d3183319fab6c8667c9c427282de174a661ca0431b6c44a154d",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 13,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 18
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 14,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 32
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 15,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 44
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 16,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 76
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 17,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 95
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 18,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 170
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 19,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 176
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 20,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 220
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 21,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 238
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 22,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 261
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 23,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 276
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 24,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 289
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 25,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 349
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 26,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 351
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 27,
+      "locations": [
+        {
+          "file": "nxneo4j/base_graph.py",
+          "line": 355
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 28,
+      "locations": [
+        {
+          "file": "nxneo4j/centrality.py",
+          "line": 23
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 29,
+      "locations": [
+        {
+          "file": "nxneo4j/centrality.py",
+          "line": 49
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 30,
+      "locations": [
+        {
+          "file": "nxneo4j/centrality.py",
+          "line": 83
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 31,
+      "locations": [
+        {
+          "file": "nxneo4j/community.py",
+          "line": 19
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 32,
+      "locations": [
+        {
+          "file": "nxneo4j/community.py",
+          "line": 44
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 33,
+      "locations": [
+        {
+          "file": "nxneo4j/community.py",
+          "line": 69
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 34,
+      "locations": [
+        {
+          "file": "nxneo4j/community.py",
+          "line": 94
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 35,
+      "locations": [
+        {
+          "file": "nxneo4j/draw.py",
+          "line": 17
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 36,
+      "locations": [
+        {
+          "file": "nxneo4j/path_finding.py",
+          "line": 68
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    }
+  ],
+  "limitations": [
+    "PLAN_BUILT means Relate's planner accepted the statement; it does not prove the query returns the same results as on Neo4j.",
+    "Only static query strings are extracted; dynamic queries are reported as DYNAMIC_QUERY and not analysed.",
+    "Schema-dependent warnings (unknown labels, missing indexes) are reported separately; they are not errors.",
+    "A fix marked PLAN_BUILT only passed the planner; behaviour preservation is not checked.",
+    "EXPLAIN is not an absolute sandbox: checks run in a subprocess with timeouts and an in-memory database."
+  ],
+  "schema_version": 1,
+  "source": {
+    "commit_sha": "bb8588aacbdaefe37b84a26cc1e917a025bf456d",
+    "id": "networkx-neo4j",
+    "scan_paths": [
+      "."
+    ],
+    "url": "https://github.com/neo4j-graph-analytics/networkx-neo4j.git"
+  },
+  "summary": {
+    "coverage": "COMPLETE",
+    "extraction": {
+      "dynamic_unresolved": 24,
+      "files_scanned": 11,
+      "non_cypher_skipped": 1,
+      "static_found": 12,
+      "unique_static": 12
+    },
+    "fixes": {
+      "proposed": 2,
+      "verified_plan_built": 2
+    },
+    "hidden_risk_review_required": 0,
+    "hidden_risks": 1,
+    "planning": {
+      "PLAN_BUILT": 5,
+      "REJECTED": 7,
+      "REVIEW_REQUIRED": 24
+    },
+    "unresolved_dependencies": {
+      "DYNAMIC_QUERY": 24,
+      "SCHEMA_DEPENDENCY": 4
+    }
+  },
+  "tool": {
+    "name": "relate-doctor",
+    "relate_version": "1.4.0"
+  }
+}
