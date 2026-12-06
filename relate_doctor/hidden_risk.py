@@ -167,6 +167,9 @@ def analyze(items: list[dict]) -> dict:
         if it["query"] is None or it["status"] != "PLAN_BUILT":
             continue
         usages, unresolved = find_key_usages(it["query"])
+        for reason in unresolved:   # keep the uncertainty visible instead of silently dropping the query
+            unsupported.append({"qid": it["id"], "locations": it["locations"],
+                                "reason": f"usage of a key could not be resolved ({reason}); not analysed for uniqueness risk"})
         usages = [u for u in usages if u["how"] in ("CREATE", "MERGE", "MATCH", "WHERE", "SET")]
         if usages:
             usages_by_item[it["id"]] = [{"qid": it["id"], "locations": it["locations"], **u} for u in usages]
@@ -189,7 +192,7 @@ def analyze(items: list[dict]) -> dict:
             "dependent_queries": sorted(dependents, key=lambda u: (u["locations"][0]["file"], u["qid"], u["how"])),
             "explanation": ("The uniqueness constraint declaration was rejected by the planner. "
                             "The expected uniqueness guarantee is not established. "
-                            "This may allow duplicate values to appear."),
+                            "Queries on the same label and property may have relied on it; this may allow duplicate values to appear."),
         })
     return {
         "risks": risks,

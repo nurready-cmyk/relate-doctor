@@ -144,7 +144,8 @@ const currentRisk = rep => risks(rep)[Math.min(state.riskIndex, risks(rep).lengt
 
 function headline(rep) {
   const p = rep.planning, nRisks = risks(rep).length, x = rep.extraction;
-  if (x.static_found === 0) return "No Cypher queries found in this project.";
+  if (rep.coverage && rep.coverage.state !== "COMPLETE") return "Nothing was checked — this is not a clean result.";
+  if (x.static_found === 0) return "No static Cypher queries found; dynamic ones need review.";
   if (!p.REJECTED && !p.REVIEW_REQUIRED && !nRisks) return "All clear at planning level.";
   if (p.REJECTED >= p.PLAN_BUILT && p.REJECTED > 0)
     return `${p.REJECTED} of ${rep.items.length} checks rejected — migration is at the starting line.`;

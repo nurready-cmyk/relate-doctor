@@ -24,7 +24,7 @@ Open `http://127.0.0.1:8620`. Nothing else runs — no accounts, no API keys.
 **On screen:** click **Try the demo shop**. Real progress stages tick by. The result screen appears.
 
 **Voice-over / subtitles:**
-> "One click. The real Relate planner checks every query — EXPLAIN only, nothing is ever executed, the code stays on this machine. 46 build a plan, 10 are rejected, 3 need review. Looks almost done — but watch the red card."
+> "One click. The real Relate planner checks every query. Your queries are only planned with EXPLAIN, never executed, and the code stays on this machine. 46 build a plan, 10 are rejected, 3 need review. Looks almost done — but watch the red card."
 
 ## 0:50–1:10 — The hidden risk and its graph
 
@@ -38,14 +38,14 @@ Open `http://127.0.0.1:8620`. Nothing else runs — no accounts, no API keys.
 **On screen:** *Before / after* tab. Old and new constraint side by side. Click **Prove it**, then **Re-check with fix**. Show the outcome numbers.
 
 **Voice-over / subtitles:**
-> "The fix is written in modern syntax and verified by the planner. Prove it runs live in an empty database: without the constraint, two identical order ids coexist; with it, the second write is rejected. Re-check applies the fix to a temporary copy — the original files are never touched — and the risk is gone: one to zero, rejections ten to nine."
+> "The fix is written in modern syntax and verified by the planner. Prove it runs live in an empty in-memory database, with its own generated statements, never your queries: without the constraint, two identical order ids coexist; with it, the second write is rejected. Re-check applies the fix to a temporary copy — the original files are never touched — and the risk is gone: one to zero, rejections ten to nine."
 
 ## 1:35–1:50 — Honest limits
 
 **On screen:** scroll to "Limits of this report" / the known limitations section of the README or report.
 
 **Voice-over / subtitles:**
-> "One honest limit to end with: a built plan proves the planner accepted the query — not that it returns the same results as Neo4j. 146 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — know before you migrate."
+> "One honest limit to end with: a built plan proves the planner accepted the query — not that it returns the same results as Neo4j. 167 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — see what the planner rejects, before you migrate."
 
 ---
 
@@ -58,7 +58,7 @@ This shop application was written for Neo4j — 58 Cypher queries across Python,
 
 2
 00:00:20,000 --> 00:00:50,000
-One click. The real Relate planner checks every query — EXPLAIN only, nothing is ever executed, the code stays on this machine. 46 build a plan, 10 are rejected, 3 need review. Looks almost done — but watch the red card.
+One click. The real Relate planner checks every query. Your queries are only planned with EXPLAIN, never executed, and the code stays on this machine. 46 build a plan, 10 are rejected, 3 need review. Looks almost done — but watch the red card.
 
 3
 00:00:50,000 --> 00:01:10,000
@@ -66,9 +66,9 @@ The uniqueness declaration for Order.id was rejected — but four queries using 
 
 4
 00:01:10,000 --> 00:01:35,000
-The fix is planner-verified. Prove it runs live: without the constraint, two identical order ids coexist; with it, the second write is rejected. Re-check applies the fix to a temporary copy — the risk is gone: one to zero, rejections ten to nine.
+The fix is planner-verified. Prove it runs live in an empty in-memory database, with its own generated statements, never your queries: without the constraint, two identical order ids coexist; with it, the second write is rejected. Re-check applies the fix to a temporary copy — the risk is gone: one to zero, rejections ten to nine.
 
 5
 00:01:35,000 --> 00:01:50,000
-One honest limit: a built plan proves the planner accepted the query — not that results match Neo4j. 146 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — know before you migrate.
+One honest limit: a built plan proves the planner accepted the query — not that results match Neo4j. 167 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — see what the planner rejects, before you migrate.
 ```

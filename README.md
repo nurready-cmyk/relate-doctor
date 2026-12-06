@@ -50,7 +50,7 @@ Relate speaks Cypher 25 but does not replicate Neo4j one-to-one: no Graph Data S
 
 ## 3. How the solution addresses it
 
-Relate Doctor checks a whole project against the **real Relate planner** (`EXPLAIN` only — queries are never executed), classifies each query, links every rejection to the official sources it can prove, and then goes one step further: it puts the project into a Relate graph and asks questions that per-query checks cannot answer — including the hidden-risk question.
+Relate Doctor checks the supported static Cypher sources of a project (Python, JSON, `.cypher`/`.cql`) against the **real Relate planner** (your queries are only planned with `EXPLAIN`, never executed), classifies each query, links every rejection to the official sources it can prove, and then goes one step further: it puts the project into a Relate graph and asks questions that per-query checks cannot answer — including the hidden-risk question.
 
 What the graph makes possible (each answer is a Cypher query the judge can re-run):
 
@@ -78,23 +78,23 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 160 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 167 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §10 |
 
-Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 160 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
+Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 167 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
 ## Claims a judge can verify
 
 | Claim | Verify with |
 |---|---|
-| Queries are planned by the real Relate engine, never executed | `python -m relate_doctor check examples/shop_app --json --out report.json`; the engine facts are pinned in `tests/test_hidden_risk.py` |
+| Your queries are planned by the real Relate engine, never executed (only the separate in-memory proof runs its own generated `CREATE` statements) | `python -m relate_doctor check examples/shop_app --json --out report.json`; the engine facts are pinned in `tests/test_hidden_risk.py` |
 | Hidden risk: `Order.id` rejected declaration + 4 dependent queries | the Cypher in §8 against `store/relate_doctor.rl` (returns 4 rows) |
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 160 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 167 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -166,7 +166,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (160 pass):
+Tests (167 pass):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -226,12 +226,14 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 160 tests |
+| `tests/` | 167 tests |
 
-We also ran the tool over three public Neo4j example repositories (queries planned only, never executed; their code is not included here): movies-python-bolt, movies and northwind — all 61 unique static queries built a plan, and none of the three repos contains a hidden risk (re-checked fresh for this submission). Those are small tutorials without GDS/APOC/admin commands, so the result says nothing about large applications; the run did catch and fix two extraction bugs in our own tool.
+We also ran the tool over three public Neo4j example repositories (queries planned only, never executed; their code is not included here; pinned commits and a reproduction script are not yet part of this repository): movies-python-bolt, movies and northwind — all 61 unique static queries built a plan, and none of the three repos contains a hidden risk (re-checked fresh for this submission). Those are small tutorials without GDS/APOC/admin commands, so the result says nothing about large applications; the run did catch and fix two extraction bugs in our own tool.
 
 ## 10. Known limitations
 
+- Only supported sources are scanned: Python, JSON and `.cypher`/`.cql` files. JavaScript/TypeScript, Java, Go and C# are not read yet. An empty scan is never reported as clean: a missing path is an error, a project with no supported files or no recognised queries is reported as incomplete coverage (exit code 11).
+- The hidden-risk finding means: a rejected uniqueness declaration exists for a label and property, and an accepted query uses that same key. It does not prove the business logic depends on uniqueness; it marks a potential risk to review. Key usages the analysis cannot resolve are listed under review, not dropped.
 - The demo's rejected declaration is a Neo4j 4.x form that Neo4j 5 also removed, so the risk concerns projects that still carry such schema scripts. On `relate-db` 1.4.0 we also tried nine current-syntax constraint forms (single and composite uniqueness, node key, key, not-null, property type, relationship uniqueness); all were accepted. One exception: `OPTIONS {indexProvider: …}` is rejected.
 - `EXPLAIN` does not see errors that only appear at execution time; `PLAN_BUILT` never claims result equivalence with Neo4j.
 - Hidden-risk extraction is deliberately narrow: single-property uniqueness declarations (old and new syntax), `(v:Label {prop: …})` in MATCH/MERGE/CREATE, `v.prop` in WHERE/SET with an unambiguous binding. Composite keys, node keys, dynamic queries → `REVIEW_REQUIRED`. A label alone is never a risk — only an exact `(label, property)` pair.

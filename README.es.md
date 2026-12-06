@@ -50,7 +50,7 @@ Relate habla Cypher 25 pero no replica Neo4j al completo: no hay biblioteca Grap
 
 ## 3. Cómo la solución responde al problema
 
-Relate Doctor comprueba todo el proyecto con el **planificador real de Relate** (solo `EXPLAIN`: las consultas nunca se ejecutan), clasifica cada consulta, vincula cada rechazo con las fuentes oficiales que puede demostrar y va un paso más allá: coloca el proyecto en un grafo Relate y formula preguntas que la comprobación por consulta no puede responder, incluida la pregunta del riesgo oculto.
+Relate Doctor comprueba las fuentes estáticas de Cypher compatibles de un proyecto (Python, JSON, `.cypher`/`.cql`) con el **planificador real de Relate** (tus consultas solo se planifican con `EXPLAIN`, nunca se ejecutan), clasifica cada consulta, vincula cada rechazo con las fuentes oficiales que puede demostrar y va un paso más allá: coloca el proyecto en un grafo Relate y formula preguntas que la comprobación por consulta no puede responder, incluida la pregunta del riesgo oculto.
 
 Lo que el grafo hace posible (cada respuesta es una consulta Cypher que el juez puede repetir):
 
@@ -78,23 +78,23 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 160 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 167 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §10 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 160 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 167 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
 
 ## Afirmaciones que el juez puede verificar
 
 | Afirmación | Verificar con |
 |---|---|
-| Las consultas las planifica el motor real de Relate; nunca se ejecutan | `python -m relate_doctor check examples/shop_app --json --out report.json`; los hechos del motor están fijados en `tests/test_hidden_risk.py` |
+| Tus consultas las planifica el motor real de Relate; nunca se ejecutan (solo la prueba separada en memoria ejecuta sus propios `CREATE` generados) | `python -m relate_doctor check examples/shop_app --json --out report.json`; los hechos del motor están fijados en `tests/test_hidden_risk.py` |
 | Riesgo oculto: declaración de `Order.id` rechazada + 4 consultas dependientes | el Cypher de §8 contra `store/relate_doctor.rl` (devuelve 4 filas) |
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 160 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 167 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -166,7 +166,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (160 pasan):
+Pruebas (167 pasan):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -226,12 +226,14 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 160 pruebas |
+| `tests/` | 167 pruebas |
 
 También ejecutamos la herramienta sobre tres repositorios públicos de ejemplos de Neo4j (consultas solo planificadas, nunca ejecutadas; su código no se incluye aquí): movies-python-bolt, movies y northwind — las 61 consultas estáticas únicas construyeron un plan, y ninguno de los tres repositorios contiene un riesgo oculto (verificado de nuevo para esta entrega). Son tutoriales pequeños sin GDS/APOC/administración, así que el resultado no dice nada sobre aplicaciones grandes; la ejecución sí detectó y corrigió dos errores de extracción en nuestra propia herramienta.
 
 ## 10. Limitaciones conocidas
 
+- Solo se analizan las fuentes compatibles: archivos Python, JSON y `.cypher`/`.cql`. JavaScript/TypeScript, Java, Go y C# aún no se leen. Un análisis vacío nunca se informa como limpio: una ruta inexistente es un error y un proyecto sin archivos compatibles o sin consultas reconocidas se informa como cobertura incompleta (código de salida 11).
+- El hallazgo de riesgo oculto significa: existe una declaración de unicidad rechazada para una etiqueta y propiedad, y una consulta aceptada usa esa misma clave. No demuestra que la lógica de negocio dependa de la unicidad; marca un riesgo potencial que hay que revisar. Los usos de clave que el análisis no puede resolver se listan para revisión, no se descartan.
 - La declaración rechazada de la demo es una forma de Neo4j 4.x que Neo4j 5 también eliminó, así que el riesgo afecta a proyectos que aún conservan esos scripts de esquema. En `relate-db` 1.4.0 probamos además nueve formas de restricción con sintaxis actual (unicidad simple y compuesta, node key, key, not-null, tipo de propiedad, unicidad en relaciones); todas fueron aceptadas. Una excepción: `OPTIONS {indexProvider: …}` se rechaza.
 - `EXPLAIN` no ve errores que solo aparecen en ejecución; `PLAN_BUILT` nunca afirma equivalencia de resultados con Neo4j.
 - La extracción del riesgo oculto es deliberadamente estrecha: declaraciones de unicidad de una sola propiedad (sintaxis antigua y nueva), `(v:Label {prop: …})` en MATCH/MERGE/CREATE, `v.prop` en WHERE/SET con una vinculación inequívoca. Claves compuestas, node key, consultas dinámicas → `REVIEW_REQUIRED`. Una etiqueta por sí sola nunca es un riesgo: solo una pareja exacta `(etiqueta, propiedad)`.

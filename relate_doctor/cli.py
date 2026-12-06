@@ -1,4 +1,5 @@
-"""relate-doctor CLI. Exit codes: 0 all plans built, 10 some REJECTED, 11 some REVIEW_REQUIRED (none rejected), 1 tool error."""
+"""relate-doctor CLI. Exit codes: 0 all plans built and coverage complete, 10 some REJECTED,
+11 some REVIEW_REQUIRED or incomplete coverage (no supported files / no queries found; none rejected), 1 tool error."""
 from __future__ import annotations
 import argparse, json, sys
 from .batch import run_batch
@@ -7,7 +8,8 @@ from .report_html import render_html
 
 def exit_code(rep: dict) -> int:
     p = rep["planning"]
-    return 10 if p["REJECTED"] else 11 if p["REVIEW_REQUIRED"] else 0
+    incomplete = rep.get("coverage", {}).get("state", "COMPLETE") != "COMPLETE"
+    return 10 if p["REJECTED"] else 11 if (p["REVIEW_REQUIRED"] or incomplete) else 0
 
 
 def render(rep: dict) -> str:
@@ -16,6 +18,7 @@ def render(rep: dict) -> str:
            f"Extraction : {e['files_scanned']} files, {e['static_found']} static queries ({e['unique_static']} unique), "
            f"{e['dynamic_unresolved']} dynamic unresolved, {e['non_cypher_skipped']} non-Cypher skipped",
            f"Planning   : PLAN_BUILT {p['PLAN_BUILT']} | REJECTED {p['REJECTED']} | REVIEW_REQUIRED {p['REVIEW_REQUIRED']}",
+           f"Coverage   : {rep['coverage']['state']}" + ("" if rep["coverage"]["state"] == "COMPLETE" else f" — {rep['coverage']['note']}"),
            f"Unresolved : {rep['unresolved_dependencies'] or 'none'}",
            f"Fixes      : {f['proposed']} proposed, {f['verified_plan_built']} accepted by planner (behaviour not checked)", ""]
     m = rep["migration_map"]

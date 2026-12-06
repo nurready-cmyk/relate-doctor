@@ -22,10 +22,6 @@ LIMITATIONS = [
 ]
 
 
-def _norm(text: str) -> str:
-    return " ".join(text.split())
-
-
 def gate_many(texts: list[str], timeout: int) -> list[dict]:
     if not texts:
         return []
@@ -90,7 +86,7 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
     dynamic = [f for f in ex["found"] if f.text is None]
     uniq: dict[str, list[dict]] = collections.OrderedDict()
     for f in static:
-        uniq.setdefault(_norm(f.text), []).append({"file": f.file, "line": f.line})
+        uniq.setdefault(f.text, []).append({"file": f.file, "line": f.line})
     keys = list(uniq)
     results = gate_many(keys, timeout)
     note("plan")
@@ -147,6 +143,14 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
     migration_map["hidden_risk_review_required"] = risk_analysis["review_required"]
     migration_map["hidden_risk_query"] = RISK_QUERY
     migration_map["risk_graph_query"] = RISK_GRAPH_QUERY
+    if ex["files"] == 0:
+        coverage = {"state": "NO_SUPPORTED_FILES",
+                    "note": "No supported source files (.py, .json, .cypher, .cql) were found. This is NOT a clean result: nothing was checked."}
+    elif not items:
+        coverage = {"state": "NO_QUERIES_FOUND",
+                    "note": "Supported files were scanned but no Cypher query was recognised. This is NOT a clean result: queries in other languages or built dynamically are not seen."}
+    else:
+        coverage = {"state": "COMPLETE", "note": "Supported sources scanned: .py, .json, .cypher, .cql."}
     counts = collections.Counter(i["status"] for i in items)
     warn = collections.Counter(w for i in items for w in i["warnings"])
     note("report")
@@ -154,6 +158,7 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
         "tool": {"name": "relate-doctor", "relate_version": metadata.version("relate-db")},
         "extraction": {"files_scanned": ex["files"], "static_found": len(static), "unique_static": len(keys),
                        "dynamic_unresolved": len(dynamic), "non_cypher_skipped": ex["skipped_non_cypher"]},
+        "coverage": coverage,
         "planning": {k: counts.get(k, 0) for k in (PLAN_BUILT, REJECTED, REVIEW_REQUIRED)},
         "unresolved_dependencies": dict(sorted(warn.items())),
         "fixes": {"proposed": fixes_proposed, "verified_plan_built": fixes_verified},
