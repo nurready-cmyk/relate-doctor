@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "name": "Relate Doctor controlled capability evaluation",
+  "scope": "Eight intentionally constructed cases. This is not a benchmark or evidence about real-world prevalence.",
+  "runtime_or_semantic_equivalence_proven": false,
+  "cases": [
+    {
+      "id": "accepted_query",
+      "description": "Ordinary static query accepted by the Relate planner.",
+      "project": "accepted_query/project",
+      "oracle_queries": ["MATCH (n:EvalPerson) RETURN n"],
+      "expected": {
+        "grep_patterns": [],
+        "explain_applicable": true,
+        "explain_statuses": ["PLAN_BUILT"],
+        "doctor_coverage": "COMPLETE",
+        "doctor_planning": {"PLAN_BUILT": 1, "REJECTED": 0, "REVIEW_REQUIRED": 0},
+        "doctor_hidden_risks": 0,
+        "doctor_dynamic_unresolved": 0
+      }
+    },
+    {
+      "id": "rejected_exists",
+      "description": "Legacy exists(n.p) syntax rejected by the Relate planner.",
+      "project": "rejected_exists/project",
+      "oracle_queries": ["MATCH (n) WHERE exists(n.p) RETURN n"],
+      "expected": {
+        "grep_patterns": ["legacy_property_exists"],
+        "explain_applicable": true,
+        "explain_statuses": ["REJECTED"],
+        "doctor_coverage": "COMPLETE",
+        "doctor_planning": {"PLAN_BUILT": 0, "REJECTED": 1, "REVIEW_REQUIRED": 0},
+        "doctor_hidden_risks": 0,
+        "doctor_dynamic_unresolved": 0
+      }
+    },
+    {
+      "id": "legacy_constraint",
+      "description": "Neo4j 4.x uniqueness declaration rejected by the Relate planner.",
+      "project": "legacy_constraint/project",
+      "oracle_queries": ["CREATE CONSTRAINT ON (o:EvalOrder) ASSERT o.id IS UNIQUE"],
+      "expected": {
+        "grep_patterns": ["legacy_constraint_syntax"],
+        "explain_applicable": true,
+        "explain_statuses": ["REJECTED"],
+        "doctor_coverage": "COMPLETE",
+        "doctor_planning": {"PLAN_BUILT": 0, "REJECTED": 1, "REVIEW_REQUIRED": 0},
+        "doctor_hidden_risks": 0,
+        "doctor_dynamic_unresolved": 0
+      }
+    },
+    {
+      "id": "unsupported_procedure",
+      "description": "GDS procedure call rejected by the Relate planner.",
+      "project": "unsupported_procedure/project",
+      "oracle_queries": ["CALL gds.pageRank.stream('eval') YIELD nodeId RETURN nodeId"],
+      "expected": {
+        "grep_patterns": ["gds_procedure"],
+        "explain_applicable": true,
+        "explain_statuses": ["REJECTED"],
+        "doctor_coverage": "COMPLETE",
+        "doctor_planning": {"PLAN_BUILT": 0, "REJECTED": 1, "REVIEW_REQUIRED": 0},
+        "doctor_hidden_risks": 0,
+        "doctor_dynamic_unresolved": 0
+      }
+    },
+    {
+      "id": "dynamic_query",
+      "description": "Runtime string concatenation has no exact static query to plan.",
+      "project": "dynamic_query/project",
+      "oracle_queries": [],
+      "expected": {
+        "grep_patterns": [],
+        "explain_applicable": false,
+        "explain_statuses": [],
+        "doctor_coverage": "COMPLETE",
+        "doctor_planning": {"PLAN_BUILT": 0, "REJECTED": 0, "REVIEW_REQUIRED": 1},
+        "doctor_hidden_risks": 0,
+        "doctor_dynamic_unresolved": 1
+      }
+    },
+    {
+      "id": "hidden_uniqueness_risk",
+      "description": "Rejected legacy uniqueness declaration plus an accepted query using the same key.",
+      "project": "hidden_uniqueness_risk/project",
+      "oracle_queries": [
+        "CREATE CONSTRAINT ON (o:EvalOrder) ASSERT o.id IS UNIQUE",
+        "MATCH (o:EvalOrder {id: $id}) RETURN o"
+      ],
+      "expected": {
+        "grep_patterns": ["legacy_constraint_syntax"],
+        "explain_applicable": true,
+        "explain_statuses": ["REJECTED", "PLAN_BUILT"],
+        "doctor_coverage": "COMPLETE",
+        "doctor_planning": {"PLAN_BUILT": 1, "REJECTED": 1, "REVIEW_REQUIRED": 0},
+        "doctor_hidden_risks": 1,
+        "doctor_dynamic_unresolved": 0
+      }
+    },
+    {
+      "id": "accepted_constraint_control",
+      "description": "Accepted Cypher 25 uniqueness declaration plus the same key lookup; no hidden risk expected.",
+      "project": "accepted_constraint_control/project",
+      "oracle_queries": [
+        "CREATE CONSTRAINT evalorder_id IF NOT EXISTS FOR (o:EvalOrder) REQUIRE o.id IS UNIQUE",
+        "MATCH (o:EvalOrder {id: $id}) RETURN o"
+      ],
+      "expected": {
+        "grep_patterns": [],
+        "explain_applicable": true,
+        "explain_statuses": ["PLAN_BUILT", "PLAN_BUILT"],
+        "doctor_coverage": "COMPLETE",
+        "doctor_planning": {"PLAN_BUILT": 2, "REJECTED": 0, "REVIEW_REQUIRED": 0},
+        "doctor_hidden_risks": 0,
+        "doctor_dynamic_unresolved": 0
+      }
+    },
+    {
+      "id": "review_required_profile",
+      "description": "A complex PROFILE statement is refused because PROFILE executes the query.",
+      "project": "review_required_profile/project",
+      "oracle_queries": ["PROFILE\nMATCH (o:EvalOrder {id: $id})\nOPTIONAL MATCH (o)-[:CONTAINS]->(i:EvalItem)\nWITH o, collect(i) AS items\nRETURN o, items"],
+      "expected": {
+        "grep_patterns": ["leading_profile"],
+        "explain_applicable": true,
+        "explain_statuses": ["REVIEW_REQUIRED"],
+        "doctor_coverage": "COMPLETE",
+        "doctor_planning": {"PLAN_BUILT": 0, "REJECTED": 0, "REVIEW_REQUIRED": 1},
+        "doctor_hidden_risks": 0,
+        "doctor_dynamic_unresolved": 0
+      }
+    }
+  ]
+}

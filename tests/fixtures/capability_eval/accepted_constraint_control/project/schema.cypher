@@ -1,0 +1,1 @@
+CREATE CONSTRAINT evalorder_id IF NOT EXISTS FOR (o:EvalOrder) REQUIRE o.id IS UNIQUE;
