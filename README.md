@@ -70,6 +70,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 - **An MCP server for AI agents** (`python -m relate_doctor serve-mcp`): `check_cypher` and `check_project_risks` over stdio. Hand-rolled JSON-RPC 2.0 with zero dependencies — the same engineering choice Relate itself made for its own MCP surface (“the tool surface is small enough that an external MCP SDK would only add dependency weight”, `docs/api/mcp/description.md`, ADR-0232 §4). Unlike the official `relate serve --mcp` (which *runs* Cypher against a store via `get_schema` / `read_cypher` / `write_cypher`), our server never executes queries — it plans them and reports risks. The two are complementary.
 - **A local web app** (`python -m relate_doctor ui`, standard library only, 127.0.0.1 only): one click to the demo, real-stage progress, the headline result, an interactive risk graph drawn only from the store, before/after fix with a live engine proof and a re-check on a temporary copy, all queries with filters, and report downloads.
 - **A no-install static demo** (`docs/demo/index.html`): the same screens replaying data recorded from a real run, clearly marked as recorded. `tests/test_static_demo.py` re-verifies the recording against the live engine.
+- **A live planner check** (`docs/demo/live.html`, needs http, e.g. `python3 -m http.server -d docs/demo`): runs Relate itself (WebAssembly) in your browser tab and plans the demo queries, or your own pasted query, with EXPLAIN only; nothing leaves the tab.
 
 ## 5. Did we meet the organisers' requirements?
 
@@ -78,12 +79,12 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 169 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 174 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §10 |
 
-Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 169 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
+Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 174 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
 ## Claims a judge can verify
 
@@ -94,7 +95,7 @@ Fit to the judging criteria (self-assessment, no scores): Relate and connected c
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 169 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 174 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -166,7 +167,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (169 pass):
+Tests (174 pass):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -232,7 +233,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 169 tests |
+| `tests/` | 174 tests |
 
 Reproducible planner-only scans of three pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 
@@ -258,4 +259,4 @@ Per the hackathon rules (AI-assisted development):
 
 ## 12. License and third-party materials
 
-Project code is under the **MIT** license (see `LICENSE`). `vendor/relate-docs/` contains materials from the Relate project (Apache-2.0), copied unchanged for reproducibility. The Relate name and marks are used only to identify the product this tool works with; this project is not a Neo4j product and is not endorsed by Neo4j.
+Project code is under the **MIT** license (see `LICENSE`). `vendor/relate-docs/` contains materials from the Relate project (Apache-2.0), copied unchanged for reproducibility. The Relate name and marks are used only to identify the product this tool works with; this project is not a Neo4j product and is not endorsed by Neo4j. The WebAssembly build of Relate in `third_party/relate-wasm/` is Apache-2.0 (see its `NOTICE.md`).
