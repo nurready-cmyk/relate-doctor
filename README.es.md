@@ -22,6 +22,23 @@ Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe comp
 
 ---
 
+
+## ⭐ Por qué Relate Doctor es diferente
+
+> **La mayoría de los proyectos construyen algo *sobre* Relate. Relate Doctor responde la pregunta que se hará todo equipo de Neo4j: _«¿Sobrevivirán mis consultas actuales a la migración?»_**
+>
+> | | Qué obtienes | Dónde verlo |
+> |---|---|---|
+> | 🔬 **El planificador real de Relate revisa tus consultas de Neo4j** | Cada consulta la planifica el motor real (solo `EXPLAIN`, nunca se ejecuta), no una regex | `python -m relate_doctor check examples/shop_app` |
+> | 🕳️ **Riesgo oculto de migración** | Lo que no ve la revisión consulta por consulta: una declaración de unicidad rechazada mientras las consultas que dependen de esa clave siguen pasando | Grafo de riesgo, §8 |
+> | 🌐 **Relate en vivo en tu pestaña** | El propio Relate (WebAssembly) planifica tu consulta; nada sale de la página | `docs/demo/live.html` |
+> | ♻️ **Análisis reproducibles de repositorios públicos** | SHA exactos, JSON guardado, un comando para repetir | `docs/real-world.json` |
+> | ⚖️ **Evaluación honesta, con sus límites** | 8 casos controlados, 3 métodos comparados, y la aclaración de que ningún método prueba equivalencia de ejecución o semántica | `docs/evaluation.md` |
+>
+> *En nuestro sondeo de repositorios públicos del hackathon (principios de diciembre de 2026) no encontramos otro proyecto que compruebe consultas de aplicaciones Neo4j existentes con el planificador de Relate. Es una instantánea de lo que pudimos ver, no una afirmación sobre todos los envíos.*
+
+---
+
 ## Cómo se ve
 
 Capturas reales de la app local (`python -m relate_doctor ui`), tienda de demostración.

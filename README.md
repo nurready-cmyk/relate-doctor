@@ -22,6 +22,23 @@ Then, if you want depth: judge-runnable Cypher is in §8, the full report is `do
 
 ---
 
+
+## ⭐ Why Relate Doctor is different
+
+> **Most hackathon projects build something *on* Relate. Relate Doctor answers a question every Neo4j team will ask: _“Will my existing queries survive the move?”_**
+>
+> | | What you get | Where to see it |
+> |---|---|---|
+> | 🔬 **The real Relate planner checks your Neo4j queries** | Every query is planned by the actual engine (`EXPLAIN` only, never executed) — not guessed by a regex | `python -m relate_doctor check examples/shop_app` |
+> | 🕳️ **Hidden migration risk** | Finds what query-by-query checks cannot: a rejected uniqueness declaration while queries relying on that key still pass | Risk graph in the app, §8 |
+> | 🌐 **Live Relate in your browser tab** | Relate itself (WebAssembly) plans your own pasted query — nothing leaves the page | `docs/demo/live.html` |
+> | ♻️ **Reproducible scans of real public repos** | Exact commit SHAs, saved JSON, one command to re-check | `docs/real-world.json` |
+> | ⚖️ **An honest evaluation, with its limits** | 8 controlled cases, 3 methods compared, and a plain statement that no method proves runtime or semantic equivalence | `docs/evaluation.md` |
+>
+> *In our survey of public repositories for this hackathon (early December 2026) we found no other project that checks existing Neo4j application queries against the Relate planner. This is a snapshot of what we could see, not a claim about every submission.*
+
+---
+
 ## What it looks like
 
 Real screenshots of the local app (`python -m relate_doctor ui`), demo shop.
