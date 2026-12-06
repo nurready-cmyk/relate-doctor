@@ -10,7 +10,7 @@
 <body>
 <div class="banner"><b>Recorded results of a real run.</b> Buttons that need the engine replay what the engine actually returned. Run locally to check your own project: <code>python -m relate_doctor ui</code>.</div>
 <header class="topbar">
-  <span class="brand">Relate Doctor</span>
+  <span class="brand">Relate <b>Doctor</b></span>
   <nav id="main-nav" hidden aria-label="Report sections">
     <button data-route="result" class="nav-tab">Summary</button>
     <button data-route="graph" class="nav-tab">Risk graph</button>
@@ -24,38 +24,38 @@
 
   <!-- 1. START -->
   <section id="screen-start" class="screen">
-    <h1>Move from Neo4j to Relate with your eyes open.</h1>
-    <p class="lede">The real Relate planner checks every Cypher query in your project — and finds the hidden risks that per-query checks cannot see.</p>
+    <div class="hero">
+      <div class="hero-copy">
+    <p class="kicker">Moving from Neo4j to Relate</p>
+    <h1>Two orders.<br>One number.<br><em>Who pays?</em></h1>
+    <p class="lede">In our demo shop, one line of the schema script still uses Neo4j 4.x syntax (Neo4j 5 removed it too). Relate cannot create that uniqueness rule, yet the queries that rely on it still pass. Relate Doctor finds such gaps before you migrate.</p>
     <div class="cta-row">
       <button id="btn-demo" class="primary big">See the recorded demo</button>
       <span class="secondary big">Run locally: <code class="local-run">python -m relate_doctor ui</code></span>
     </div>
-    <ol class="steps">
+    <p class="privacy">Your code stays on this computer. Queries are planned, never executed.</p>
+      </div>
+      <figure class="hero-art">
+      <svg class="receipts" viewBox="0 0 600 462" role="img" aria-label="Illustration: two receipts with the same order number 1042">
+        <defs><path id="slip" d="M0 0H232V326l-14.5 12-14.5-12-14.5 12-14.5-12-14.5 12-14.5-12-14.5 12-14.5-12-14.5 12-14.5-12-14.5 12-14.5-12-14.5 12-14.5-12-14.5 12-14.5-12z"/></defs>
+        <g transform="translate(72 38) rotate(-7)"><g class="slip slip-a">
+          <use href="#slip" class="slip-shadow" transform="translate(9 11)"/><use href="#slip" class="slip-paper"/>
+          <g class="slip-text"><text x="22" y="44">DEMO SHOP</text><text x="22" y="94" class="no">#1042</text><text x="22" y="138">Maria · 2 items</text><text x="22" y="164">Coffee beans  $18.00</text><text x="22" y="188">Grinder       $64.00</text><path d="M22 214H208"/><text x="22" y="248" class="total">TOTAL $82.00</text></g>
+        </g></g>
+        <g transform="translate(302 60) rotate(6)"><g class="slip slip-b">
+          <use href="#slip" class="slip-shadow" transform="translate(9 11)"/><use href="#slip" class="slip-paper"/>
+          <g class="slip-text"><text x="22" y="44">DEMO SHOP</text><text x="22" y="94" class="no">#1042</text><text x="22" y="138">James · 1 item</text><text x="22" y="164">Espresso     $140.00</text><path d="M22 214H208"/><text x="22" y="248" class="total">TOTAL $140.00</text></g>
+        </g></g>
+        <g transform="translate(300 390) rotate(-6)"><g class="stamp-in"><rect x="-165" y="-40" width="330" height="78" rx="8"/><text y="16">DUPLICATE ID</text></g></g>
+      </svg>
+        <figcaption>Illustration of what can happen without the constraint.</figcaption>
+      </figure>
+    </div>
+    <ol class="steps ledger">
       <li><b>Check</b> — every query meets the real Relate planner</li>
       <li><b>See the risk</b> — passed queries that lost a schema guarantee</li>
       <li><b>Prove the fix</b> — on the live engine, then re-checked on a copy</li>
     </ol>
-    <figure class="mini-path" aria-label="Example: the hidden risk path in the demo shop">
-      <svg viewBox="0 0 560 120" role="img" aria-label="schema.cypher:4 declares Order.id uniqueness, rejected; four queries in orders.py use the key and pass">
-        <g class="mn"><rect x="4" y="40" width="120" height="34" rx="8"/><text x="64" y="61">schema.cypher:4</text></g>
-        <path class="me" d="M124,57 h52"/><text class="ml" x="150" y="50">DECLARES</text>
-        <g class="mn risk"><rect x="176" y="40" width="90" height="34" rx="8"/><text x="221" y="61">Order.id</text></g>
-        <path class="me" d="M266,57 h54"/><text class="ml" x="293" y="50">USES_KEY</text>
-        <g class="mn"><rect x="320" y="6" width="150" height="24" rx="8"/><text x="395" y="22">CREATE · orders.py:6</text></g>
-        <g class="mn"><rect x="320" y="36" width="150" height="24" rx="8"/><text x="395" y="52">MATCH · orders.py:17</text></g>
-        <g class="mn"><rect x="320" y="66" width="150" height="24" rx="8"/><text x="395" y="82">MATCH · orders.py:30</text></g>
-        <g class="mn"><rect x="320" y="96" width="150" height="24" rx="8"/><text x="395" y="112">MERGE · orders.py:51</text></g>
-        <path class="me" d="M266,57 C295,57 295,18 320,18"/>
-        <path class="me" d="M266,57 C295,57 295,48 320,48"/>
-        <path class="me" d="M266,57 C295,57 295,78 320,78"/>
-        <path class="me" d="M266,57 C295,57 295,108 320,108"/>
-        <g class="mn ok"><rect x="482" y="40" width="74" height="34" rx="8"/><text x="519" y="61">4 pass</text></g>
-        <path class="me" d="M470,18 C478,18 474,40 482,51"/><path class="me" d="M470,48 h12"/>
-        <path class="me" d="M470,78 C478,78 474,68 482,63"/><path class="me" d="M470,108 C478,108 474,74 482,66"/>
-      </svg>
-      <figcaption>The demo's actual finding: the uniqueness declaration is rejected — 4 queries using the key pass anyway.</figcaption>
-    </figure>
-    <p class="privacy">Your code stays on this computer. Queries are planned, never executed.</p>
   </section>
 
   <!-- 2. PROGRESS -->
@@ -74,7 +74,7 @@
   <!-- 3. RESULT -->
   <section id="screen-result" class="screen" hidden>
     <h2 id="result-headline"></h2>
-    <div class="cards" id="result-cards">
+    <div class="cards ledger" id="result-cards">
       <div class="card"><b id="n-built" class="ok"></b><span>plan built</span></div>
       <div class="card"><b id="n-rejected" class="bad"></b><span>rejected</span></div>
       <div class="card"><b id="n-review" class="warn"></b><span>need manual review</span></div>
@@ -136,7 +136,7 @@
     <div id="fix-none" class="empty-card" hidden>No hidden risk with a fix in this project.</div>
     <div id="fix-body" hidden>
       <div class="diff-grid">
-        <div class="panel"><h3>Before — rejected by Relate</h3><pre id="fix-old"></pre></div>
+        <div class="panel"><h3>Before — old 4.x syntax, rejected</h3><pre id="fix-old"></pre></div>
         <div class="panel"><h3>After — planner-verified</h3><pre id="fix-new"></pre></div>
       </div>
       <div class="cta-row">

@@ -31,7 +31,7 @@ Open `http://127.0.0.1:8620`. Nothing else runs — no accounts, no API keys.
 **On screen:** the hidden-risk card; click **See the graph**. The column graph appears: file → rejected declaration → `Order.id` ← 4 queries ← file. Click a node to open its panel. Click **Show the Cypher**.
 
 **Voice-over / subtitles:**
-> "The uniqueness declaration for Order.id was rejected by Relate — but four queries that use Order.id as a key pass planning. Per-query checks can't see this; the graph connects the two facts. And this is not a drawing: every node and edge comes from the store, and this Cypher is the exact query behind the picture."
+> "The uniqueness declaration for Order.id is written in old Neo4j 4 syntax — Neo4j 5 dropped it too — so Relate cannot create it. But four queries that use Order.id as a key pass planning. Per-query checks can't see this; the graph connects the two facts. And this is not a drawing: every node and edge comes from the store, and this Cypher is the exact query behind the picture."
 
 ## 1:10–1:35 — Prove it, then re-check
 

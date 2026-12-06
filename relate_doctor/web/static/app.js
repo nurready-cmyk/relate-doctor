@@ -328,6 +328,8 @@ function defaultPanel(rep) {
 
 function wrapLabel(text, maxChars) {
   if (text.length <= maxChars) return [text];
+  const parts = text.split(" · ");   // keep "file.py:line" together
+  if (parts.length === 2 && parts[1].length <= maxChars) return parts;
   let cut = text.lastIndexOf(" ", maxChars);
   if (cut < maxChars * 0.5) cut = maxChars;
   let rest = text.slice(cut).trim();
@@ -352,7 +354,7 @@ function computeGraphLayout(layout, availWidth, narrow) {
   };
   if (!narrow) {
     const longest = Math.max(4, ...layout.edges.map(e => (e.label || "").length));
-    const GAP = Math.min(80, Math.max(40, Math.ceil(longest * 5.4 + 14)));
+    const GAP = Math.min(90, Math.max(40, Math.ceil(longest * 6.4 + 14)));
     const W = Math.max(130, Math.min(235, Math.floor((availWidth - 16 - (nLevels - 1) * GAP) / nLevels)));
     const maxRows = Math.max(...levels.map(l => l.length));
     const ROW = Math.max(44, Math.min(56, Math.floor((450 - 70) / Math.max(1, maxRows))));

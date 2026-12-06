@@ -31,7 +31,7 @@ Relate speaks Cypher 25 but does not replicate Neo4j one-to-one: no Graph Data S
 ## 2. The consequences
 
 - Queries are checked one by one, by hand, or discovered at runtime after the migration.
-- The dangerous case is not the query that fails loudly. It is the query that **passes** while the schema guarantee it relies on silently disappeared. In our demo project, the uniqueness declaration for `Order.id` is written in the old Neo4j 4.x syntax and is rejected — while four queries that use `Order.id` as a key pass planning. Migrated as-is, nothing enforces the expected uniqueness, and duplicate values become possible.
+- The dangerous case is not the query that fails loudly. It is the query that **passes** while the schema guarantee it relies on silently disappeared. In our demo project, the uniqueness declaration for `Order.id` is written in the old Neo4j 4.x syntax (Neo4j 5 removed it as well) and is rejected by Relate — while four queries that use `Order.id` as a key pass planning. Migrated as-is, nothing enforces the expected uniqueness, and duplicate values become possible.
 - Without links to the official documentation and architecture decisions (ADR), every rejection becomes a research task.
 
 ## 3. How the solution addresses it
@@ -218,6 +218,7 @@ We also ran the tool over three public Neo4j example repositories (queries plann
 
 ## 10. Known limitations
 
+- The demo's rejected declaration is a Neo4j 4.x form that Neo4j 5 also removed, so the risk concerns projects that still carry such schema scripts. On `relate-db` 1.4.0 we also tried nine current-syntax constraint forms (single and composite uniqueness, node key, key, not-null, property type, relationship uniqueness); all were accepted. One exception: `OPTIONS {indexProvider: …}` is rejected.
 - `EXPLAIN` does not see errors that only appear at execution time; `PLAN_BUILT` never claims result equivalence with Neo4j.
 - Hidden-risk extraction is deliberately narrow: single-property uniqueness declarations (old and new syntax), `(v:Label {prop: …})` in MATCH/MERGE/CREATE, `v.prop` in WHERE/SET with an unambiguous binding. Composite keys, node keys, dynamic queries → `REVIEW_REQUIRED`. A label alone is never a risk — only an exact `(label, property)` pair.
 - Only static query strings are analysed; dynamic queries are reported, never guessed.

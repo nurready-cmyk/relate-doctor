@@ -31,7 +31,7 @@ Relate habla Cypher 25 pero no replica Neo4j al completo: no hay biblioteca Grap
 ## 2. Las consecuencias
 
 - Las consultas se revisan una a una, a mano, o los problemas se descubren en tiempo de ejecución tras la migración.
-- El caso peligroso no es la consulta que falla con ruido. Es la que **pasa** mientras la garantía de esquema en la que confía desapareció en silencio. En nuestro proyecto de demostración, la declaración de unicidad de `Order.id` está escrita con la sintaxis antigua de Neo4j 4.x y es rechazada, mientras cuatro consultas que usan `Order.id` como clave pasan la planificación. Migrado tal cual, nada impone la unicidad esperada y los valores duplicados se vuelven posibles.
+- El caso peligroso no es la consulta que falla con ruido. Es la que **pasa** mientras la garantía de esquema en la que confía desapareció en silencio. En nuestro proyecto de demostración, la declaración de unicidad de `Order.id` está escrita con la sintaxis antigua de Neo4j 4.x (Neo4j 5 también la eliminó) y Relate la rechaza, mientras cuatro consultas que usan `Order.id` como clave pasan la planificación. Migrado tal cual, nada impone la unicidad esperada y los valores duplicados se vuelven posibles.
 - Sin enlaces a la documentación oficial y a las decisiones de arquitectura (ADR), cada rechazo se convierte en una investigación.
 
 ## 3. Cómo la solución responde al problema
@@ -218,6 +218,7 @@ También ejecutamos la herramienta sobre tres repositorios públicos de ejemplos
 
 ## 10. Limitaciones conocidas
 
+- La declaración rechazada de la demo es una forma de Neo4j 4.x que Neo4j 5 también eliminó, así que el riesgo afecta a proyectos que aún conservan esos scripts de esquema. En `relate-db` 1.4.0 probamos además nueve formas de restricción con sintaxis actual (unicidad simple y compuesta, node key, key, not-null, tipo de propiedad, unicidad en relaciones); todas fueron aceptadas. Una excepción: `OPTIONS {indexProvider: …}` se rechaza.
 - `EXPLAIN` no ve errores que solo aparecen en ejecución; `PLAN_BUILT` nunca afirma equivalencia de resultados con Neo4j.
 - La extracción del riesgo oculto es deliberadamente estrecha: declaraciones de unicidad de una sola propiedad (sintaxis antigua y nueva), `(v:Label {prop: …})` en MATCH/MERGE/CREATE, `v.prop` en WHERE/SET con una vinculación inequívoca. Claves compuestas, node key, consultas dinámicas → `REVIEW_REQUIRED`. Una etiqueta por sí sola nunca es un riesgo: solo una pareja exacta `(etiqueta, propiedad)`.
 - Solo se analizan cadenas de consulta estáticas; las dinámicas se reportan, nunca se adivinan.
