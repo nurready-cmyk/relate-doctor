@@ -175,6 +175,10 @@ pytest
 
 La prueba sin conexión de las evidencias guardadas siempre se ejecuta. Una prueba opcional que vuelve a analizar los repositorios públicos se omite salvo que `RELATE_DOCTOR_REAL_WORLD_CHECKOUTS` apunte a los checkouts locales fijados.
 
+### Integración continua
+
+`.github/workflows/ci.yml` instala las dependencias fijadas, ejecuta las pruebas y comprueba el proyecto de demostración. El flujo falla explícitamente si esa comprobación no devuelve el código documentado `10` (hay rechazos). No se muestra ningún distintivo mientras el repositorio sea privado.
+
 ## 7. Cómo usa Relate
 
 - **Modo:** `in memory` para las comprobaciones (`relate.Database(":memory:")` — una comprobación no debe cambiar nada persistente) y **single file** para el grafo de conocimiento (`store/relate_doctor.rl`; las comprobaciones construyen una copia temporal en `.cache/`, ignorada por git, por lo que `check` nunca modifica archivos rastreados).

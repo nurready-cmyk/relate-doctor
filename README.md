@@ -175,6 +175,10 @@ pytest
 
 The offline saved-evidence test always runs. One fresh public-repository rerun test is skipped unless `RELATE_DOCTOR_REAL_WORLD_CHECKOUTS` points to the local pinned checkouts.
 
+### Continuous integration
+
+`.github/workflows/ci.yml` installs the pinned dependencies, runs the test suite, and runs the demo project check. The workflow explicitly fails unless that check returns the documented exit code `10` (rejections present). No badge is shown while the repository is private.
+
 ## 7. How it uses Relate
 
 - **Mode:** `in memory` for query checks (`relate.Database(":memory:")` — a check must not change anything persistent) and **single file** for the knowledge graph (`store/relate_doctor.rl`; checks build a temporary copy in the git-ignored `.cache/`, so `check` never modifies tracked files).
