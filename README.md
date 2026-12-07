@@ -99,7 +99,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 174 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
-| AI usage disclosure | ✅ done | §10 |
+| AI usage disclosure | ✅ done | §11 |
 
 Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 174 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
