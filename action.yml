@@ -1,0 +1,23 @@
+name: Relate Doctor migration gate
+description: Fail a pull request when the real Relate planner rejects a Neo4j query, or when a uniqueness guarantee would silently disappear.
+inputs:
+  path:
+    description: File or folder to check, relative to the workspace.
+    default: "."
+  fail-on:
+    description: '"rejected" (default) or "review" (also fail when queries need manual review).'
+    default: rejected
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: "3.11"
+    - shell: bash
+      run: python -m venv "$RUNNER_TEMP/relate-doctor" && "$RUNNER_TEMP/relate-doctor/bin/python" -m pip install -q -r "$GITHUB_ACTION_PATH/requirements.txt"
+    - shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        RD_PATH: ${{ inputs.path }}
+        RD_FAIL_ON: ${{ inputs.fail-on }}
+      run: '"$RUNNER_TEMP/relate-doctor/bin/python" -m relate_doctor.ci_gate --fail-on "$RD_FAIL_ON" -- "$RD_PATH"'

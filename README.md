@@ -37,6 +37,21 @@ Then, if you want depth: judge-runnable Cypher is in §8, the full report is `do
 >
 > *In our survey of public repositories for this hackathon (early December 2026) we found no other project that checks existing Neo4j application queries against the Relate planner. This is a snapshot of what we could see, not a claim about every submission.*
 
+> **🔎 Found in a real public project, not only in our demo.** [`networkx-neo4j`](https://github.com/neo4j-graph-analytics/networkx-neo4j/blob/bb8588aacbdaefe37b84a26cc1e917a025bf456d/nxneo4j/base_graph.py#L368) (last updated 2020) declares `Character.name` unique in the old syntax; Relate rejects it, while the four `MERGE` loaders right below, keyed on `Character.name`, still pass planning. Reproduce: `python scripts/real_world_scan.py --check --project networkx-neo4j`. This is a potential risk found by a narrow check, not a proven bug in the library.
+
+---
+
+## 🚦 Use it as a pull-request gate (GitHub Actions)
+
+Add to a workflow; the job turns red on a rejected query or a hidden risk, with annotations on the exact lines. It is also red when nothing could be checked. `fail-on: review` makes queries needing review fail too.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: nurready-cmyk/relate-doctor@main
+  with:
+    path: .
+```
+
 ---
 
 ## What it looks like

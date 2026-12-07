@@ -37,6 +37,21 @@ Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe comp
 >
 > *En nuestro sondeo de repositorios públicos del hackathon (principios de diciembre de 2026) no encontramos otro proyecto que compruebe consultas de aplicaciones Neo4j existentes con el planificador de Relate. Es una instantánea de lo que pudimos ver, no una afirmación sobre todos los envíos.*
 
+> **🔎 Encontrado en un proyecto público real, no solo en nuestra demo.** [`networkx-neo4j`](https://github.com/neo4j-graph-analytics/networkx-neo4j/blob/bb8588aacbdaefe37b84a26cc1e917a025bf456d/nxneo4j/base_graph.py#L368) (última actualización 2020) declara `Character.name` único con la sintaxis antigua; Relate la rechaza, mientras los cuatro cargadores `MERGE` justo debajo, con clave `Character.name`, siguen pasando la planificación. Reproducir: `python scripts/real_world_scan.py --check --project networkx-neo4j`. Es un riesgo potencial hallado por una comprobación acotada, no un error demostrado en la biblioteca.
+
+---
+
+## 🚦 Úsalo como barrera en los pull requests (GitHub Actions)
+
+Añádelo a un workflow; el job se pone rojo ante una consulta rechazada o un riesgo oculto, con anotaciones en las líneas exactas. También se pone rojo si no se pudo comprobar nada. `fail-on: review` hace fallar además las consultas que requieren revisión.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: nurready-cmyk/relate-doctor@main
+  with:
+    path: .
+```
+
 ---
 
 ## Cómo se ve
