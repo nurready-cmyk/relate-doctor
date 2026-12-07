@@ -313,7 +313,9 @@ def _plan_md(report: dict) -> str:
                 f"Suggested fix (planner-verified): `{r['remediation']['fixed_constraint']}`" if r.get("remediation") else "", ""]
     n = 2
     for b in m.get("top_blockers", []):
-        out.append(f"## {n}. {b['blocker']} — {b['queries']} {"query" if b['queries'] == 1 else "queries"} in {b['files']} {"file" if b['files'] == 1 else "files"}")
+        queries = "query" if b["queries"] == 1 else "queries"
+        files = "file" if b["files"] == 1 else "files"
+        out.append(f"## {n}. {b['blocker']} — {b['queries']} {queries} in {b['files']} {files}")
         out.append("")
         n += 1
     return "\n".join(out)
