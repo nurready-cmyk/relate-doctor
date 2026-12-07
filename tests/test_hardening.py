@@ -1,4 +1,5 @@
 """Defects found by attacking the extractor and the CI gate; each one stays fixed."""
+import os
 import subprocess, sys
 from pathlib import Path
 import pytest
@@ -69,5 +70,28 @@ def test_the_action_never_imports_files_from_the_checked_project(tmp_path):
     (tmp_path / "relate.py").write_text('raise SystemExit("the checked project\'s file was imported")')
     (tmp_path / "q.cypher").write_text("MATCH (n) RETURN n;")
     run = subprocess.run([sys.executable, "-P", "-m", "relate_doctor.ci_gate", "q.cypher"], cwd=tmp_path,
-                         env={"PYTHONPATH": str(ROOT), "PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=120)
+                         env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_planner_gate_works_without_sigalrm(monkeypatch, capsys):
+    """Windows has no SIGALRM: the gate must still plan, and still enforce its time limit."""
+    import io, json, signal, time
+    from relate_doctor import worker
+    monkeypatch.delattr(signal, "SIGALRM", raising=False)
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(["RETURN 1", "RETURN exists(n.p)"])))
+    worker.main()
+    assert [r["status"] for r in json.loads(capsys.readouterr().out)] == ["PLAN_BUILT", "REJECTED"]
+    monkeypatch.setattr(worker, "check", lambda q: time.sleep(3))
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(["RETURN 1"])))
+    worker.main(per_query_seconds=1)
+    assert json.loads(capsys.readouterr().out)[0]["warnings"] == ["TIMEOUT"]
+
+
+def test_non_ascii_query_text_survives_a_legacy_console(tmp_path):
+    (tmp_path / "q.cypher").write_text("MATCH (n {name: 'Нурлан — ñ → 中'}) RETURN n;", encoding="utf-8")
+    run = subprocess.run([sys.executable, "-m", "relate_doctor", "check", str(tmp_path), "--json",
+                          "--store", str(tmp_path / "g.rl")], cwd=ROOT, capture_output=True, timeout=120,
+                         env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+    assert run.returncode == 0, run.stderr.decode("utf-8", "replace")
+    assert "Нурлан — ñ → 中" in run.stdout.decode("utf-8")

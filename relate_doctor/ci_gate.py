@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse, os, sys, tempfile
 from pathlib import Path
 from .batch import run_batch
+from .cli import utf8_output
 from .guarantees import describe
 
 
@@ -69,6 +70,7 @@ def summary(rep: dict, ok: bool, why: str) -> str:
 
 
 def main(argv=None) -> int:
+    utf8_output()
     ap = argparse.ArgumentParser(prog="relate_doctor.ci_gate")
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--fail-on", choices=("rejected", "review"), default="rejected")

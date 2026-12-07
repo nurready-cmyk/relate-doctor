@@ -77,7 +77,15 @@ def render(rep: dict) -> str:
     return "\n".join(out)
 
 
+def utf8_output() -> None:
+    """Windows consoles and pipes default to a legacy code page that cannot print queries or arrows."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv=None) -> int:
+    utf8_output()
     ap = argparse.ArgumentParser(prog="relate-doctor")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="assess Cypher queries against Relate")
@@ -114,7 +122,7 @@ def main(argv=None) -> int:
         print(f"relate-doctor error: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
     if a.out:
-        with open(a.out, "w") as fh: json.dump(rep, fh, indent=2, ensure_ascii=False)
+        with open(a.out, "w", encoding="utf-8") as fh: json.dump(rep, fh, indent=2, ensure_ascii=False)
     if a.html:
         with open(a.html, "w", encoding="utf-8") as fh: fh.write(render_html(rep))
     print(json.dumps(rep, indent=2, ensure_ascii=False) if a.json else render(rep))

@@ -33,7 +33,7 @@ def _overlap(kind: str, name: str) -> int:
 
 
 def parse_adr(path: Path) -> dict | None:
-    text = path.read_text(errors="ignore")
+    text = path.read_text(encoding="utf-8", errors="ignore")
     m = _FM.match(text)
     if not m:
         return None

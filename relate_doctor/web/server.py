@@ -53,7 +53,7 @@ def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> int:
         if mode == 0o120000:
             raise ValueError(f"symbolic link not allowed: {name}")
         target = (dest / name).resolve()
-        if not str(target).startswith(str(dest.resolve()) + "/"):
+        if target == dest.resolve() or not target.is_relative_to(dest.resolve()):
             raise ValueError(f"path escapes the target directory: {name}")
         target.parent.mkdir(parents=True, exist_ok=True)
         count += 1
@@ -80,9 +80,9 @@ class Job:
             pp = Path(p)
             if pp.is_absolute():
                 rp = pp.resolve()
-                self.hidden_prefixes.append(str(rp) + "/")
+                self.hidden_prefixes.append(rp.as_posix() + "/")
                 try:  # extraction may also report the cwd-relative form of the same prefix
-                    self.hidden_prefixes.append(str(rp.relative_to(ROOT)) + "/")
+                    self.hidden_prefixes.append(rp.relative_to(ROOT).as_posix() + "/")
                 except ValueError:
                     pass
 
@@ -345,13 +345,13 @@ def _recheck(job: Job, label: str | None = None, property_: str | None = None) -
         under_job = next((Path(p) / decl_file for p in job.paths if (Path(p) / decl_file).exists()), None)
         target = under_job if under_job is not None else ROOT / decl_file
     src_project = next((Path(p) for p in job.paths
-                        if str(target).startswith(str(Path(p).resolve()) + "/")), None)
+                        if target.resolve().is_relative_to(Path(p).resolve())), None)
     if src_project is None:
         return {"applied": False, "reason": "declaration file is outside the checked paths"}
     tmp = JOBS_DIR / job.id / "recheck-src"
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(src_project, tmp)
-    rel = target.relative_to(src_project.resolve())
+    rel = target.resolve().relative_to(src_project.resolve())
     old_text = (tmp / rel).read_text(encoding="utf-8")
     decl_query = next(it["query"] for it in job.report["items"]
                       if it["id"] == risk["rejected_declaration"]["qid"])

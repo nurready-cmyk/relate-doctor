@@ -79,7 +79,7 @@ def select_repositories(manifest: dict, selected: list[str] | None) -> list[dict
 
 def run(command: list[str], cwd: Path | None = None) -> str:
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    proc = subprocess.run(command, cwd=cwd, env=env, text=True, capture_output=True, timeout=300)
+    proc = subprocess.run(command, cwd=cwd, env=env, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=300)
     if proc.returncode != 0:
         raise RuntimeError(f"command failed ({proc.returncode}): {' '.join(command)}\n{proc.stderr[-500:]}")
     return proc.stdout.strip()

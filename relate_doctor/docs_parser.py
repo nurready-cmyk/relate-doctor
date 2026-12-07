@@ -38,7 +38,7 @@ def excerpt_around(text: str, needle: str, width: int = 200) -> str:
 
 
 def parse_doc(path: Path, rel: str) -> list[dict]:
-    lines = path.read_text(errors="replace").splitlines()
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     sections, head, start, buf = [], rel, 1, []
     def flush():
         text = "\n".join(buf).strip()

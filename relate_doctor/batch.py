@@ -26,7 +26,7 @@ def gate_many(texts: list[str], timeout: int) -> list[dict]:
     if not texts:
         return []
     try:
-        p = subprocess.run([sys.executable, "-m", "relate_doctor.worker"], input=json.dumps(texts), text=True,
+        p = subprocess.run([sys.executable, "-m", "relate_doctor.worker"], input=json.dumps(texts), text=True, encoding="utf-8",
                            capture_output=True, timeout=timeout, cwd=ROOT)
         if p.returncode != 0:
             raise RuntimeError(p.stderr[-300:])

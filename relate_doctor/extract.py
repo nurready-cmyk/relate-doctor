@@ -72,12 +72,12 @@ def _split_statements(src: str):
 
 
 def from_cypher(path: Path) -> list[Found]:
-    return [Found(t, str(path), ln, "cypher") for t, ln in _split_statements(path.read_text(errors="replace"))]
+    return [Found(t, str(path), ln, "cypher") for t, ln in _split_statements(path.read_text(encoding="utf-8-sig", errors="replace"))]
 
 
 def from_json(path: Path) -> list[Found]:
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except Exception as e:
         return [Found(None, str(path), None, "json", f"INVALID_JSON:{type(e).__name__}")]
     items = data.get("queries", []) if isinstance(data, dict) else data
@@ -171,7 +171,7 @@ def from_python(path: Path) -> tuple[list[Found], int]:
     try:
         with warnings.catch_warnings():          # their code's escape warnings are not our findings
             warnings.simplefilter("ignore")
-            tree = ast.parse(path.read_text(errors="replace"))
+            tree = ast.parse(path.read_text(encoding="utf-8-sig", errors="replace"))
     except SyntaxError as e:
         return [Found(None, str(path), e.lineno, "python", "PYTHON_SYNTAX_ERROR")], 0
     passthrough = _passthrough_functions(tree)
@@ -242,9 +242,9 @@ def _skip(path: Path, root: Path) -> bool:
 
 def _rel(f: Path) -> str:
     try:
-        return str(f.resolve().relative_to(Path.cwd().resolve()))
+        return f.resolve().relative_to(Path.cwd().resolve()).as_posix()
     except ValueError:
-        return str(f)
+        return f.as_posix()
 
 
 def _is_junk(f: Path) -> bool:
@@ -269,7 +269,7 @@ def extract(paths: list[str]) -> dict:
             elif suf == ".py":
                 r, s = from_python(f); found += r; skipped += s; files += 1
             elif suf in _UI_COMPONENTS:
-                src = f.read_text(errors="replace")
+                src = f.read_text(encoding="utf-8-sig", errors="replace")
                 if "executeQuery" in src or ("neo4j" in src.lower() and ".run(" in src):
                     found.append(Found(None, str(f), 1, "component", "UNSUPPORTED_SOURCE:" + suf)); files += 1
             elif suf in js_extract.SUFFIXES:

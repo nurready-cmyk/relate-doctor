@@ -91,6 +91,7 @@ def independent_explain(queries: list[str], timeout: int = 15) -> dict:
                 [sys.executable, str(Path(__file__).resolve()), "--explain-one"],
                 input=query,
                 text=True,
+                encoding="utf-8",
                 capture_output=True,
                 timeout=timeout,
                 cwd=ROOT,
