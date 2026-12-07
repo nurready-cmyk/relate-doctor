@@ -209,7 +209,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (243 pass):
+Tests (243 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
 
 ```bash
 pip install -r requirements-dev.txt

@@ -209,7 +209,7 @@ MCP-сервер (блок настройки для MCP-клиента):
 python -m relate_doctor build-store
 ```
 
-Тесты (243 проходят):
+Тесты (243 проходят при наличии Node.js и `jsdom`, нужных для браузерных тестов; без них эти тесты помечаются как пропущенные):
 
 ```bash
 pip install -r requirements-dev.txt
