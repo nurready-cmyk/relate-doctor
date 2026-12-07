@@ -10,16 +10,16 @@ Suggested fix (planner-verified): `CREATE CONSTRAINT order_id IF NOT EXISTS FOR 
 
 ## 2. Some apoc.* procedures/functions not provided — 2 queries in 2 files
 
-## 3. Some gds.* procedures/functions not provided — 2 queries in 1 files
+## 3. Some gds.* procedures/functions not provided — 2 queries in 1 file
 
-## 4. Database administration command — 1 queries in 1 files
+## 4. Database administration command — 1 query in 1 file
 
-## 5. Neo4j 4.x constraint syntax — 1 queries in 1 files
+## 5. Neo4j 4.x constraint syntax — 1 query in 1 file
 
-## 6. Path length above the hop limit — 1 queries in 1 files
+## 6. Path length above the hop limit — 1 query in 1 file
 
-## 7. USE of another database — 1 queries in 1 files
+## 7. USE of another database — 1 query in 1 file
 
-## 8. exists(variable.property) — 1 queries in 1 files
+## 8. exists(variable.property) — 1 query in 1 file
 
-## 9. size() applied to a pattern — 1 queries in 1 files
+## 9. size() applied to a pattern — 1 query in 1 file

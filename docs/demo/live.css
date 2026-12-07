@@ -3,8 +3,8 @@
 .live-card h2 { margin-top: 0; font-family: var(--display); text-transform: uppercase; }
 .live-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .live-ex { padding: 6px 12px; font-size: 14px; }
-#q { width: 100%; font: 15px/1.5 var(--mono); background: var(--bg); color: var(--text); border: 2px solid var(--line); padding: 10px; resize: vertical; }
-#q:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+#decl, #q { width: 100%; font: 15px/1.5 var(--mono); background: var(--bg); color: var(--text); border: 2px solid var(--line); padding: 10px; resize: vertical; }
+#decl:focus-visible, #q:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .live-warn { border: 2px solid var(--hot); padding: 10px 14px; background: var(--card); }
 .verdict { margin-top: 14px; border-left: 8px solid var(--line); padding: 8px 14px; background: var(--bg); }
 .verdict.v-rejected { border-color: var(--hot); }
@@ -20,3 +20,14 @@
 .risk-sum { font-weight: 700; margin-top: 12px; }
 .all-summary { font-family: var(--display); font-size: 22px; font-weight: 800; }
 .diff-row { border-left: 6px solid var(--hot); padding: 4px 12px; margin: 8px 0; }
+.risk-sum.state-at_risk { border: 3px solid var(--hot); padding: 10px 14px; }
+.risk-sum.state-not_analysed { border: 3px solid var(--warn); padding: 10px 14px; }
+.gpath { display: flex; align-items: center; gap: 10px; margin: 14px 0; }
+.gnode { border: 2px solid var(--text); padding: 8px 12px; display: flex; flex-direction: column; font-size: 13px; background: var(--bg); }
+.gnode.bad { border-color: var(--hot); border-width: 3px; }
+.gedge { font: 12px var(--mono); white-space: nowrap; }
+.gcol { display: flex; flex-direction: column; gap: 6px; }
+details pre { overflow-x: auto; font: 12px/1.5 var(--mono); background: var(--bg); padding: 10px; border: 1px solid var(--line); }
+.grows { border-collapse: collapse; font: 12px var(--mono); display: block; overflow-x: auto; }
+.grows th, .grows td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; }
+@media (max-width: 700px) { .gpath { flex-direction: column; align-items: stretch; } }

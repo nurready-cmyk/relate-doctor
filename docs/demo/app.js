@@ -3,6 +3,7 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const el = (tag, text, cls) => { const e = document.createElement(tag);
   if (text !== undefined && text !== null) e.textContent = text; if (cls) e.className = cls; return e; };
 const REC = window.RECORDED || null;   // recorded demo mode (docs/demo), no engine
@@ -151,7 +152,7 @@ function headline(rep) {
     return `${p.REJECTED} of ${rep.items.length} checks rejected — migration is at the starting line.`;
   if (nRisks && !p.REJECTED) return "Planning passed — but a hidden risk needs attention.";
   if (nRisks) return "Almost ready — but one guarantee quietly went missing.";
-  return `${p.REJECTED} queries rejected — start with the blockers below.`;
+  return `${count(p.REJECTED, "query", "queries")} rejected — start with the blockers below.`;
 }
 
 /* ---------- result ---------- */
@@ -189,7 +190,7 @@ function renderResult(rep) {
 function renderRiskCard(rep) {
   const r = currentRisk(rep);
   $("risk-summary").textContent = `Uniqueness of ${r.label}.${r.property} is not established. ` +
-    `The declaration was rejected, but ${r.dependent_queries.length} queries that use this key pass planning.`;
+    `The declaration was rejected, but ${count(r.dependent_queries.length, "query that uses this key passes", "queries that use this key pass")} planning.`;
   $("risk-impact").textContent = "The expected uniqueness guarantee is not enforced — duplicate " +
     `${r.label}.${r.property} values can be written.`;
 }
@@ -219,10 +220,10 @@ function computeTodos(rep) {
   if (withFix[0]) todos.push(`Apply the verified rewrite for "${withFix[0].blocker}" — accepted by the planner`);
   const noFix = m.top_blockers.filter(b => !b.with_verified_fix)
     .sort((a, b) => b.queries - a.queries || a.blocker.localeCompare(b.blocker));
-  if (noFix[0]) todos.push(`Replace "${noFix[0].blocker}" — ${noFix[0].queries} queries in ` +
-    `${noFix[0].files} files; no automatic rewrite, see the linked documentation`);
+  if (noFix[0]) todos.push(`Replace "${noFix[0].blocker}" — ${count(noFix[0].queries, "query", "queries")} in ` +
+    `${count(noFix[0].files, "file", "files")}; no automatic rewrite, see the linked documentation`);
   if (rep.extraction.dynamic_unresolved)
-    todos.push(`Review ${rep.extraction.dynamic_unresolved} dynamic queries manually — the tool cannot see their text`);
+    todos.push(`Review ${count(rep.extraction.dynamic_unresolved, "dynamic query manually — the tool cannot see its text", "dynamic queries manually — the tool cannot see their text")}`);
   return todos.slice(0, 3);
 }
 
@@ -289,7 +290,7 @@ function blockerLayout(rep) {
   const files = uniq(E.file_blocker.map(e => e.source)).map(f => ({ id: f, label: base(f),
     detail: { title: "File", lines: [f] } }));
   const blockers = rep.migration_map.top_blockers.map(b => ({ id: b.blocker, label: b.blocker, wide: true,
-    detail: { title: "Blocker", lines: [`${b.queries} queries · ${b.files} files`, `verified fixes: ${b.with_verified_fix}`] } }));
+    detail: { title: "Blocker", lines: [`${count(b.queries, "query", "queries")} · ${count(b.files, "file", "files")}`, `verified fixes: ${b.with_verified_fix}`] } }));
   const docs = uniq(E.blocker_doc.map(e => e.target)).map(d => ({ id: d, label: d, wide: true,
     detail: { title: "Documentation", lines: [d] } }));
   const adrs = uniq(E.doc_adr.map(e => e.target)).map(a => ({ id: a, label: a, wide: true,
@@ -319,7 +320,7 @@ function defaultPanel(rep) {
   if (graphView === "risk" && r) {
     return { title: `Hidden risk: ${r.label}.${r.property}`, lines: [
       "The uniqueness declaration was rejected by the Relate planner,",
-      `but ${r.dependent_queries.length} queries using this key pass planning.`,
+      `but ${count(r.dependent_queries.length, "query using this key passes", "queries using this key pass")} planning.`,
       "Duplicate values can be written once migrated.",
       "", "Click any node for its query, file, line and engine error."] };
   }

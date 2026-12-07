@@ -1,5 +1,5 @@
 import init, { RelateDb } from "./wasm/relate.js";
-import { planQuery, replanRecorded, liveRisk } from "./live-core.js";
+import { planQuery, replanRecorded, buildRiskGraph } from "./live-core.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -27,22 +27,74 @@ function showVerdict(r) {
 
 function where(it) { return it.locations.map(l => l.line ? `${l.file}:${l.line}` : l.file).join(", "); }
 
-function renderRisk(res) {
+const DECLARATIONS = [
+  ["As in the project (4.x syntax)", null],
+  ["Fixed (modern syntax)", "CREATE CONSTRAINT order_id IF NOT EXISTS FOR (o:Order) REQUIRE o.id IS UNIQUE"],
+  ["Product.sku in 4.x (declared elsewhere too)", "CREATE CONSTRAINT ON (p:Product) ASSERT p.sku IS UNIQUE"],
+];
+
+function headline(g) {
+  const key = g.parsed ? `${g.parsed.label}.${g.parsed.property}` : "";
+  const n = new Set(g.rows.map(r => r.qid)).size;
+  if (g.state === "AT_RISK") return `AT RISK: the declaration is rejected, yet ${n} ${n === 1 ? "query that uses" : "queries that use"} ${key} still ${n === 1 ? "builds" : "build"} a plan.`;
+  if (g.state === "DECLARED") return `The planner accepts this declaration of ${key}: the graph returns no hidden risk for it.`;
+  if (g.state === "NO_USAGE") return `Rejected, but no accepted demo query uses ${key} as a key: a plain rejection, not a hidden risk.`;
+  if (g.state === "COVERED_ELSEWHERE") return `Rejected, but the graph returns no risk row for ${key}: another accepted declaration covers it, or no passed query depends on it.`;
+  return "Not analysed: this is not a single-property uniqueness declaration this tool can read. This is not a clean result.";
+}
+
+function box(title, sub, cls) {
+  const d = el("div", undefined, "gnode " + (cls || ""));
+  d.append(el("b", title), el("span", sub));
+  return d;
+}
+
+function picture(g) {
+  const wrap = el("div", undefined, "gpath");
+  const first = g.rows[0];
+  const deps = el("div", undefined, "gcol");
+  const seen = new Set();
+  g.rows.forEach(r => {
+    const id = `${r.qid}:${r.how}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    deps.append(box(r.how, `${r.file.split("/").pop()}:${r.line}`));
+  });
+  wrap.append(box("Declaration", first.decl_file.split("/").pop() + " · REJECTED", "bad"), el("span", "DECLARES · ON →", "gedge"),
+              box(`${first.label}.${first.property}`, "property", "bad"), el("span", "← USES_KEY", "gedge"), deps);
+  return wrap;
+}
+
+function table(rows) {
+  const t = el("table", undefined, "grows");
+  const head = el("tr");
+  ["decl_file", "label", "property", "file", "line", "how"].forEach(c => head.append(el("th", c)));
+  t.append(head);
+  rows.forEach(r => {
+    const tr = el("tr");
+    [r.decl_file.split("/").pop(), r.label, r.property, r.file.split("/").pop(), String(r.line), r.how].forEach(v => tr.append(el("td", v)));
+    t.append(tr);
+  });
+  return t;
+}
+
+function renderRisk(g) {
   const out = $("risk-out");
-  if (!res) { out.replaceChildren(el("p", "No hidden risk in the recorded run.")); return; }
-  const rows = [];
-  const line = (label, item, live, cls) => {
-    const d = el("div", undefined, "risk-line " + cls);
-    d.append(badge(live.status), el("span", label, "risk-label"), el("code", where(item), "risk-loc"));
-    return d;
-  };
-  rows.push(line("declaration of uniqueness for " + res.key, res.declaration.item, res.declaration.live, "decl"));
-  res.dependents.forEach(d => rows.push(line("query using the same key", d.item, d.live, "dep")));
-  const rejected = res.declaration.live.status === "REJECTED", passed = res.dependents.filter(d => d.live.status === "PLAN_BUILT").length;
-  const sum = el("p", rejected && passed
-    ? `Live result: the declaration is REJECTED, yet ${passed} of ${res.dependents.length} queries that use ${res.key} still build a plan. Nothing in the migrated project would enforce the uniqueness.`
-    : `Live result differs from the recorded finding: declaration ${res.declaration.live.status}, ${passed} of ${res.dependents.length} dependent queries planned. Check the recorded report.`, "risk-sum");
-  out.replaceChildren(...rows, sum);
+  const verdict = el("p", undefined, "gverdict");
+  verdict.append(badge(g.declaration.status), el("span", " declaration, judged by the planner just now"));
+  const parts = [verdict];
+  if (g.declaration.status === "REJECTED") parts.push(el("p", g.declaration.message, "fineprint"));
+  parts.push(el("p", headline(g), "risk-sum state-" + g.state.toLowerCase()));
+  if (g.rows.length) parts.push(picture(g));
+  const det = el("details");
+  det.append(el("summary", `Show the Cypher and its ${g.rows.length} rows`), el("pre", g.cypher), table(g.rows));
+  parts.push(det);
+  out.replaceChildren(...parts);
+}
+
+function askGraph(rec) {
+  try { renderRisk(buildRiskGraph(RelateDb, rec, $("decl").value)); }
+  catch (e) { $("risk-out").replaceChildren(el("p", "The graph could not be built: " + (e && e.message ? e.message : e) + " This is not a clean result.", "risk-sum")); }
 }
 
 function renderAll(res) {
@@ -75,9 +127,19 @@ async function main() {
   const rec = window.RECORDED;
   if (rec) $("rec-version").textContent = rec.report.tool.relate_version;
   $("btn-plan").addEventListener("click", () => showVerdict(planQuery(RelateDb, $("q").value)));
-  $("btn-risk").addEventListener("click", () => renderRisk(liveRisk(RelateDb, rec)));
+  $("btn-risk").addEventListener("click", () => askGraph(rec));
   $("btn-all").addEventListener("click", () => renderAll(replanRecorded(RelateDb, rec)));
   ["btn-plan", "btn-risk", "btn-all"].forEach(id => { $(id).disabled = id !== "btn-plan" && !rec; });
   $("btn-plan").disabled = false;
+  if (!rec) return;
+  const qid = rec.report.migration_map.hidden_risks[0].rejected_declaration.qid;
+  const original = rec.report.items.find(i => i.id === qid).query;
+  DECLARATIONS.forEach(([name, text]) => {
+    const b = el("button", name, "secondary live-ex"); b.type = "button";
+    b.addEventListener("click", () => { $("decl").value = text || original; askGraph(rec); });
+    $("decl-examples").append(b);
+  });
+  $("decl").value = original;
+  askGraph(rec);   // the visitor sees the finding without clicking
 }
 main();

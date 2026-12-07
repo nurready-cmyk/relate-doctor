@@ -31,7 +31,7 @@ Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe comp
 > |---|---|---|
 > | 🔬 **El planificador real de Relate revisa tus consultas de Neo4j** | Cada consulta la planifica el motor real (solo `EXPLAIN`, nunca se ejecuta), no una regex | `python -m relate_doctor check examples/shop_app` |
 > | 🕳️ **Riesgo oculto de migración** | Lo que no ve la revisión consulta por consulta: una declaración de unicidad rechazada mientras las consultas que dependen de esa clave siguen pasando | Grafo de riesgo, §8 |
-> | 🌐 **Relate en vivo en tu pestaña** | El propio Relate (WebAssembly) planifica tu consulta; nada sale de la página | `docs/demo/live.html` |
+> | 🌐 **Relate en vivo en tu pestaña** | Relate (WebAssembly) construye en la página el grafo de claves de la demo y responde con Cypher real; cambia la declaración o pega tu consulta; nada sale de la página | `docs/demo/live.html` |
 > | ♻️ **Análisis reproducibles de repositorios públicos** | SHA exactos, JSON guardado, un comando para repetir | `docs/real-world.json` |
 > | ⚖️ **Evaluación honesta, con sus límites** | 8 casos controlados, 3 métodos comparados, y la aclaración de que ningún método prueba equivalencia de ejecución o semántica | `docs/evaluation.md` |
 >
@@ -87,7 +87,7 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 - **Un servidor MCP para agentes de IA** (`python -m relate_doctor serve-mcp`): herramientas `check_cypher` y `check_project_risks` por stdio. JSON-RPC 2.0 hecho a mano, sin dependencias — la misma decisión de ingeniería que tomó Relate para su propia superficie MCP («the tool surface is small enough that an external MCP SDK would only add dependency weight», `docs/api/mcp/description.md`, ADR-0232 §4). A diferencia del `relate serve --mcp` oficial (que **ejecuta** Cypher contra un almacén mediante `get_schema` / `read_cypher` / `write_cypher`), nuestro servidor nunca ejecuta consultas: las planifica e informa de riesgos. Son complementarios.
 - **Una aplicación web local** (`python -m relate_doctor ui`, solo biblioteca estándar, solo 127.0.0.1): demo en un clic, progreso por etapas reales, el resultado principal, un grafo de riesgo interactivo dibujado solo desde el almacén, antes/después con prueba en el motor en vivo y una nueva comprobación sobre una copia temporal, todas las consultas con filtros y descarga de informes.
 - **Una demo estática sin instalación** (`docs/demo/index.html`): las mismas pantallas reproduciendo datos grabados de una ejecución real, marcados claramente como grabación. `tests/test_static_demo.py` vuelve a verificar la grabación contra el motor en vivo.
-- **Comprobación en vivo** (`docs/demo/live.html`, requiere http, p. ej. `python3 -m http.server -d docs/demo`): ejecuta Relate (WebAssembly) en tu pestaña y planifica las consultas de la demo o la tuya, solo con EXPLAIN; nada sale de la pestaña.
+- **Página en vivo** (`docs/demo/live.html`, requiere http, p. ej. `python3 -m http.server -d docs/demo`): Relate (WebAssembly) en tu pestaña construye el grafo de claves de la demo y responde el Cypher del riesgo oculto; puedes editar la declaración de unicidad y ver cambiar la respuesta, o pegar tu consulta. Tu texto solo se planifica con EXPLAIN; nada sale de la pestaña. Qué consulta usa qué clave viene de la ejecución grabada de la herramienta en Python.
 
 ## 5. ¿Cumplimos los requisitos de los organizadores?
 
@@ -96,12 +96,12 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 174 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 175 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §11 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 174 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 175 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
 
 ## Afirmaciones que el juez puede verificar
 
@@ -112,7 +112,7 @@ Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Rel
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 174 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 175 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -184,7 +184,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (174 pasan):
+Pruebas (175 pasan):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -250,7 +250,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 174 pruebas |
+| `tests/` | 175 pruebas |
 
 Los análisis reproducibles, solo con el planificador, de tres repositorios públicos fijados están registrados en [el manifiesto de proyectos reales](docs/real-world.json), con sus URL, SHA exactos, comandos, versión de Relate y JSON compacto guardado. El script clona fuera de este proyecto, nunca importa ni ejecuta el código objetivo y solo envía las consultas extraídas mediante `EXPLAIN`. Los resultados se registran tal cual y no demuestran incompatibilidad de la aplicación.
 

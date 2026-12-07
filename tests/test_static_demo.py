@@ -3,7 +3,7 @@ import json, shutil
 from pathlib import Path
 import pytest
 from relate_doctor.batch import run_batch
-from relate_doctor.hidden_risk import prove_constraint_effect
+from relate_doctor.hidden_risk import analyze, prove_constraint_effect
 from relate_doctor.web import server as web
 from relate_doctor.migration_graph import QUESTIONS
 import relate
@@ -30,7 +30,8 @@ def fresh(tmp_path_factory):
     db = relate.connect(store)
     presets = {name: {"query": q, "rows": [dict(r) for r in db.execute(q)]} for name, q in QUESTIONS.items()}
     return {"report": report, "prove": prove_constraint_effect(risk["label"], risk["property"]),
-            "recheck": recheck, "presetResults": presets}
+            "recheck": recheck, "presetResults": presets,
+            "riskInputs": analyze(report["items"])["graph"]}
 
 
 def test_recorded_report_matches_fresh_run(fresh):
@@ -43,6 +44,10 @@ def test_recorded_proof_matches_fresh_run(fresh):
 
 def test_recorded_recheck_matches_fresh_run(fresh):
     assert _recorded()["recheck"] == fresh["recheck"]
+
+
+def test_recorded_risk_inputs_match_fresh_run(fresh):
+    assert _recorded()["riskInputs"] == fresh["riskInputs"]
 
 
 def test_recorded_presets_match_fresh_run(fresh):

@@ -108,6 +108,7 @@ summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex
 .diff-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 800px) { .diff-grid { grid-template-columns: 1fr 1fr; } }
 #back-nav { margin-top: 28px; }
+.disclaimer { margin-top: 40px; }
 .preset-btn { margin: 4px 8px 4px 0; }
 ul.compact { margin: 6px 0; padding-left: 20px; }
 

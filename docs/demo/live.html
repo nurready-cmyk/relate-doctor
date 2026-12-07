@@ -16,12 +16,23 @@
 <main id="live">
   <p class="kicker">No server. No install.</p>
   <h1 class="live-title">Ask the real Relate planner. Right here, in your browser.</h1>
-  <p class="lede">This page runs Relate compiled to WebAssembly inside this tab (<code>@relate/relate-wasm</code> 1.5.0). Nothing you type leaves your computer. Queries are only planned with <code>EXPLAIN</code>, never executed.</p>
+  <p class="lede">This page runs Relate compiled to WebAssembly inside this tab (<code>@relate/relate-wasm</code> 1.5.0). Nothing you type leaves your computer. Your queries are only planned with <code>EXPLAIN</code>, never executed.</p>
   <p id="engine-status" class="fineprint" role="status">Loading the engine…</p>
   <p id="file-warning" class="live-warn" hidden>This page needs to be served over http(s) (browsers block WebAssembly from <code>file://</code>). Open the GitHub Pages link, or run <code>python -m http.server -d docs/demo</code> and visit <code>http://localhost:8000/live.html</code>.</p>
 
+  <section class="live-card" aria-labelledby="h-risk">
+    <h2 id="h-risk">1. The hidden risk, asked from a Relate graph in your browser</h2>
+    <p class="fineprint">The demo shop is loaded into an in-memory Relate graph in this tab, then asked one Cypher question. The declaration below is yours to change: the planner judges it live and the graph is rebuilt.</p>
+    <div class="live-examples" id="decl-examples" role="group" aria-label="Declarations to try"></div>
+    <label for="decl" class="fineprint">Uniqueness declaration of the project</label>
+    <textarea id="decl" rows="2" spellcheck="false" autocomplete="off"></textarea>
+    <div class="cta-row"><button id="btn-risk" class="primary" disabled>Ask the graph</button></div>
+    <div id="risk-out" aria-live="polite"></div>
+    <p class="fineprint">Which query uses which key was extracted from the demo shop by the Python tool. Planner verdicts, the graph and the Cypher answer are computed here. Your text is only planned with <code>EXPLAIN</code> and stored in the graph as a value; it is never executed.</p>
+  </section>
+
   <section class="live-card" aria-labelledby="h-try">
-    <h2 id="h-try">1. Try any Cypher</h2>
+    <h2 id="h-try">2. Try any Cypher</h2>
     <div class="live-examples" id="examples" role="group" aria-label="Examples"></div>
     <label for="q" class="fineprint">One Cypher statement</label>
     <textarea id="q" rows="4" spellcheck="false" autocomplete="off"></textarea>
@@ -33,13 +44,6 @@
     </div>
   </section>
 
-  <section class="live-card" aria-labelledby="h-risk">
-    <h2 id="h-risk">2. The hidden risk, reproduced live</h2>
-    <p class="fineprint">The uniqueness rule for the demo shop is declared in the old Neo4j 4.x syntax. Below, the planner in your browser is asked about that declaration and about the queries that rely on the same key.</p>
-    <div class="cta-row"><button id="btn-risk" class="secondary" disabled>Ask the planner now</button></div>
-    <div id="risk-out"></div>
-  </section>
-
   <section class="live-card" aria-labelledby="h-all">
     <h2 id="h-all">3. Re-plan the whole recorded demo</h2>
     <p class="fineprint">Every static query of the demo shop is planned again, live, and compared with the recorded run (Python, Relate <span id="rec-version">1.4.0</span>). Any difference is shown, not hidden.</p>
@@ -48,7 +52,7 @@
     <div id="all-diffs"></div>
   </section>
 
-  <p class="fineprint">The planner accepting a query (<code>PLAN_BUILT</code>) does not prove it returns the same results as on Neo4j. The hidden-risk analysis and the documentation links are computed by the Python tool; this page re-checks the planner verdicts those results rest on.</p>
+  <p class="fineprint">The planner accepting a query (<code>PLAN_BUILT</code>) does not prove it returns the same results as on Neo4j. This is a hackathon project, not a Neo4j product and not endorsed by Neo4j.</p>
 </main>
 <script src="data.js"></script>
 <script type="module" src="live.js"></script>

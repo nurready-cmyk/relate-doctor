@@ -2,6 +2,7 @@
 import hashlib, json, re, shutil, subprocess
 from pathlib import Path
 import pytest
+from relate_doctor.hidden_risk import parse_constraint
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO, SRC, VENDOR = ROOT / "docs" / "demo", ROOT / "scripts" / "live_demo", ROOT / "third_party" / "relate-wasm"
@@ -37,10 +38,25 @@ def test_index_banner_links_to_the_live_page():
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node not available")
 def test_wasm_engine_reproduces_the_recorded_run():
-    out = subprocess.run(["node", str(ROOT / "tests" / "live_core_driver.mjs")], capture_output=True, text=True, timeout=120)
+    texts = ["CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE",
+             "create constraint named for (o:`Order`) require o.id is unique",
+             "CREATE CONSTRAINT n IF NOT EXISTS FOR (u:User) REQUIRE u.email IS UNIQUE",
+             "CREATE CONSTRAINT FOR (o:Order) REQUIRE (o.a, o.b) IS UNIQUE",
+             "/* CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE */ RETURN 1",
+             "RETURN 'CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE'"]
+    out = subprocess.run(["node", str(ROOT / "tests" / "live_core_driver.mjs"), json.dumps(texts)],
+                         capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr
     r = json.loads(out.stdout)
     assert r["total"] == 56 and r["same"] == 56 and r["diffs"] == []   # same verdicts as the Python run on 1.4.0
-    assert r["decl"] == "REJECTED" and r["deps"] == ["PLAN_BUILT"] * 4   # the hidden risk, live
+    assert r["parsed"] == [parse_constraint(t) for t in texts]          # same reading as the Python tool
+    g = r["graph"]
+    rec = json.loads((DEMO / "data.js").read_text(encoding="utf-8")[len("window.RECORDED = "):].rstrip().rstrip(";"))
+    assert g["original"]["state"] == "AT_RISK" and g["original"]["status"] == "REJECTED"
+    # the graph built in the browser returns exactly the rows the Python run got from its store
+    assert g["original"]["rows"] == rec["presetResults"]["risk_graph"]["rows"]
+    assert g["fixed"]["state"] == "DECLARED" and g["fixed"]["rows"] == []
+    assert g["unused"]["state"] == "NO_USAGE"
+    assert g["junk"]["state"] == "NOT_ANALYSED" and g["commented"]["state"] == "NOT_ANALYSED"
     assert r["profile"] == "REVIEW_REQUIRED" and r["empty"] == "REVIEW_REQUIRED"
     assert r["explainPrefixed"] == "PLAN_BUILT" and r["oldSyntax"] == "REJECTED"
