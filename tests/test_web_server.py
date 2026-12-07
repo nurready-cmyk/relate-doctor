@@ -201,7 +201,7 @@ def test_recheck_applies_fix_to_temp_copy(demo_job):
     assert "FOR (n:Order) REQUIRE n.id IS UNIQUE" in body["patch"]
     # the tracked demo file is untouched
     assert "CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE" in \
-        (ROOT / "examples/shop_app/cypher/schema.cypher").read_text()
+        (ROOT / "examples/shop_app/cypher/schema.cypher").read_text(encoding="utf-8")
 
 
 def test_graph_query_presets(demo_job):

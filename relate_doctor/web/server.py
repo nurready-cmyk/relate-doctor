@@ -363,7 +363,7 @@ def _recheck(job: Job, label: str | None = None, property_: str | None = None) -
     after = run_batch([str(tmp)], store=str(JOBS_DIR / job.id / "recheck.rl"))
     before_p, after_p = job.report["planning"], after["planning"]
     patch = "\n".join(difflib.unified_diff(old_text.splitlines(), new_text.splitlines(),
-                                           fromfile=str(rel), tofile=str(rel) + " (fixed)", lineterm=""))
+                                           fromfile=rel.as_posix(), tofile=rel.as_posix() + " (fixed)", lineterm=""))
     shutil.rmtree(tmp, ignore_errors=True)
     return {
         "applied": True,

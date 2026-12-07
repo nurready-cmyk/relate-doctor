@@ -20,7 +20,7 @@ from relate_doctor.fixes import suggest  # noqa: E402
 
 
 def main() -> None:
-    queries = json.loads((ROOT / "docs" / "agent-eval" / "queries.json").read_text())
+    queries = json.loads((ROOT / "docs" / "agent-eval" / "queries.json").read_text(encoding="utf-8"))
     texts = [q["q"] for q in queries]
     first = gate_many(texts, 120)
     rows, rejected, fixed_ok = [], 0, 0
