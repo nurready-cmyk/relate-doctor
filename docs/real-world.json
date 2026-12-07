@@ -30,7 +30,8 @@
           "verified_plan_built": 0
         },
         "hidden_risks": 0,
-        "hidden_risk_review_required": 0
+        "hidden_risk_review_required": 0,
+        "guarantee_risks": 0
       }
     },
     {
@@ -61,7 +62,8 @@
           "verified_plan_built": 0
         },
         "hidden_risks": 0,
-        "hidden_risk_review_required": 0
+        "hidden_risk_review_required": 0,
+        "guarantee_risks": 0
       }
     },
     {
@@ -92,7 +94,40 @@
           "verified_plan_built": 2
         },
         "hidden_risks": 1,
-        "hidden_risk_review_required": 0
+        "hidden_risk_review_required": 0,
+        "guarantee_risks": 0
+      }
+    },
+    {
+      "id": "neo4j-movies-template",
+      "url": "https://github.com/neo4j-examples/neo4j-movies-template.git",
+      "commit_sha": "a283f60d357c4bce5e6c5057f128fc43a023ad2c",
+      "scan_paths": [
+        "."
+      ],
+      "saved_report": "docs/real-world/neo4j-movies-template.json",
+      "reproduce": "python scripts/real_world_scan.py --check --project neo4j-movies-template",
+      "expected": {
+        "extraction": {
+          "files_scanned": 133,
+          "static_found": 45,
+          "unique_static": 43,
+          "dynamic_unresolved": 20,
+          "non_cypher_skipped": 0
+        },
+        "coverage": "COMPLETE",
+        "planning": {
+          "PLAN_BUILT": 36,
+          "REJECTED": 7,
+          "REVIEW_REQUIRED": 20
+        },
+        "fixes": {
+          "proposed": 6,
+          "verified_plan_built": 6
+        },
+        "hidden_risks": 3,
+        "hidden_risk_review_required": 0,
+        "guarantee_risks": 1
       }
     }
   ]

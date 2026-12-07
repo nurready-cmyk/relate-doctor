@@ -148,6 +148,12 @@ def find_key_usages(query: str) -> tuple[list[dict], list[str]]:
     return uniq, unresolved
 
 
+def _accepted_node_keys(items: list[dict]) -> set:
+    from .guarantees import NODE_KEY, parse_guarantee
+    found = (parse_guarantee(it["query"]) for it in items if it["query"] is not None and it["status"] == "PLAN_BUILT")
+    return {(g["label"], g["props"][0]) for g in found if g and g["kind"] == NODE_KEY and len(g["props"]) == 1}
+
+
 def analyze(items: list[dict]) -> dict:
     """Cross rejected uniqueness declarations with passed queries that use the same key.
 
@@ -175,6 +181,7 @@ def analyze(items: list[dict]) -> dict:
             usages_by_item[it["id"]] = [{"qid": it["id"], "locations": it["locations"], **u} for u in usages]
 
     accepted = {(d["label"], d["property"]) for d in declarations if d["status"] == "PLAN_BUILT"}
+    accepted |= _accepted_node_keys(items)   # a single-property node key also guarantees uniqueness
     rejected = [d for d in declarations if d["status"] == "REJECTED"]
     risks, review = [], list(unsupported)
     for d in rejected:

@@ -1,4 +1,5 @@
 {
+  "guarantee_risks": [],
   "hidden_risk_review_required": [],
   "hidden_risks": [
     {
@@ -713,6 +714,7 @@
       "proposed": 2,
       "verified_plan_built": 2
     },
+    "guarantee_risks": 0,
     "hidden_risk_review_required": 0,
     "hidden_risks": 1,
     "planning": {

@@ -12,6 +12,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from ..guarantees import describe
 from ..batch import ROOT, run_batch
 from ..hidden_risk import prove_constraint_effect, suggest_fixed_constraint
 from ..report_html import render_html
@@ -311,6 +312,11 @@ def _plan_md(report: dict) -> str:
                 f"Rejected declaration: `{r['rejected_declaration']['locations'][0]['file']}`",
                 f"Dependent queries: {len(r['dependent_queries'])}",
                 f"Suggested fix (planner-verified): `{r['remediation']['fixed_constraint']}`" if r.get("remediation") else "", ""]
+    for r in m.get("guarantee_risks", []):
+        out += [f"## Restore {describe(r)} (hidden risk)", "",
+                f"Rejected declaration: `{r['rejected_declaration']['file']}`",
+                f"Dependent queries: {len({d['qid'] for d in r['dependent_queries']})}",
+                f"Suggested fix: `{r['remediation']['fixed_constraint']}`" if r.get("remediation") else "", ""]
     n = 2
     for b in m.get("top_blockers", []):
         queries = "query" if b["queries"] == 1 else "queries"

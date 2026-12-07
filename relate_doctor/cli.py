@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, json, sys
 from .batch import run_batch
+from .guarantees import describe
 from .report_html import render_html
 
 
@@ -45,6 +46,14 @@ def render(rep: dict) -> str:
             proof = rem["engine_proof"]
             if proof.get("verified"):
                 out.append(f"   engine proof: without constraint {proof['without_constraint']}; with constraint {proof['with_constraint']}")
+        out.append("")
+    for r in m.get("guarantee_risks", []):
+        out.append(f"[AT_RISK] hidden migration risk: {describe(r)} is not established")
+        out.append(f"   rejected declaration: {r['rejected_declaration']['file']}")
+        for d in r["dependent_queries"]:
+            out.append(f"   depends on it ({d['how']}): {d['file']}" + (f":{d['line']}" if d["line"] else ""))
+        if r["remediation"]:
+            out.append(f"   fix [{r['remediation']['verification']}]: {r['remediation']['fixed_constraint']}")
         out.append("")
     for r in m.get("hidden_risk_review_required", []):
         loc = r["locations"][0]

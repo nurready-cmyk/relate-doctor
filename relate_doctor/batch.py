@@ -9,7 +9,7 @@ from .fixes import suggest
 from .graph import build
 from .migration_graph import RISK_GRAPH_QUERY, RISK_QUERY, add_project, add_risk_graph, ask, blocker_name, edges
 from .diagnose import evidence, doc_evidence, doc_evidence_by_code, doc_evidence_construct
-from . import hidden_risk
+from . import guarantees, hidden_risk
 
 ROOT = Path(__file__).resolve().parent.parent
 ADR_DIR = ROOT / "vendor" / "relate-docs" / "adr"
@@ -136,6 +136,17 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
             "engine_proof": hidden_risk.prove_constraint_effect(r["label"], r["property"]),
         }
     add_risk_graph(graph, risk_analysis, items)
+    guarantees.add_graph(graph, guarantees.build_inputs(items))
+    other_risks = guarantees.risks_from_graph(graph)
+    for r in other_risks:
+        fixed = guarantees.suggest_fix(r)
+        r["remediation"] = None if fixed is None else {
+            "fixed_constraint": fixed, "verification": gate_many([fixed], 30)[0]["status"], "semantic_equivalence": "NOT_CHECKED"}
+    # a declaration reported as a lost guarantee no longer needs the "not analysed" note;
+    # one with no visible dependents keeps it
+    explained = {r["rejected_declaration"]["qid"] for r in other_risks}
+    risk_analysis["review_required"] = [x for x in risk_analysis["review_required"]
+                                        if x["qid"] not in explained or not x["reason"].startswith("constraint form")]
     note("risks")
     migration_map = ask(graph)
     migration_map["graph_edges"] = edges(graph)
@@ -143,14 +154,16 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
     migration_map["hidden_risk_review_required"] = risk_analysis["review_required"]
     migration_map["hidden_risk_query"] = RISK_QUERY
     migration_map["risk_graph_query"] = RISK_GRAPH_QUERY
+    migration_map["guarantee_risks"] = other_risks
+    migration_map["guarantee_risk_query"] = guarantees.GUARANTEE_QUERY
     if ex["files"] == 0:
         coverage = {"state": "NO_SUPPORTED_FILES",
-                    "note": "No supported source files (.py, .json, .cypher, .cql) were found. This is NOT a clean result: nothing was checked."}
+                    "note": "No supported source files (.py, .js, .ts, .json, .cypher, .cql) were found. This is NOT a clean result: nothing was checked."}
     elif not items:
         coverage = {"state": "NO_QUERIES_FOUND",
                     "note": "Supported files were scanned but no Cypher query was recognised. This is NOT a clean result: queries in other languages or built dynamically are not seen."}
     else:
-        coverage = {"state": "COMPLETE", "note": "Supported sources scanned: .py, .json, .cypher, .cql."}
+        coverage = {"state": "COMPLETE", "note": "Supported sources scanned: .py, JavaScript, TypeScript, .json, .cypher, .cql."}
     counts = collections.Counter(i["status"] for i in items)
     warn = collections.Counter(w for i in items for w in i["warnings"])
     note("report")

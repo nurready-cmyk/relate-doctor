@@ -1,0 +1,1502 @@
+{
+  "guarantee_risks": [
+    {
+      "dependent_queries": [
+        {
+          "file": "api/models/movies.js",
+          "how": "PROPERTY",
+          "line": 91,
+          "qid": 3
+        },
+        {
+          "file": "api/models/movies.js",
+          "how": "PROPERTY",
+          "line": 183,
+          "qid": 9
+        },
+        {
+          "file": "api/models/movies.js",
+          "how": "PROPERTY",
+          "line": 208,
+          "qid": 11
+        },
+        {
+          "file": "api/models/movies.js",
+          "how": "PROPERTY",
+          "line": 220,
+          "qid": 12
+        },
+        {
+          "file": "flask-api/app.py",
+          "how": "PROPERTY",
+          "line": 303,
+          "qid": 21
+        },
+        {
+          "file": "flask-api/app.py",
+          "how": "PROPERTY",
+          "line": 614,
+          "qid": 28
+        },
+        {
+          "file": "flask-api/app.py",
+          "how": "PROPERTY",
+          "line": 652,
+          "qid": 29
+        },
+        {
+          "file": "flask-api/app.py",
+          "how": "PROPERTY",
+          "line": 1045,
+          "qid": 35
+        }
+      ],
+      "entity": "relationship",
+      "kind": "MANDATORY_PROPERTY",
+      "label": "RATED",
+      "properties": [
+        "rating"
+      ],
+      "rejected_declaration": {
+        "file": "setup.cql",
+        "qid": 43
+      },
+      "remediation": {
+        "fixed_constraint": "CREATE CONSTRAINT FOR ()-[r:RATED]-() REQUIRE r.rating IS NOT NULL",
+        "semantic_equivalence": "NOT_CHECKED",
+        "verification": "PLAN_BUILT"
+      }
+    }
+  ],
+  "hidden_risk_review_required": [],
+  "hidden_risks": [
+    {
+      "dependent_queries": [
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "api/models/movies.js",
+              "line": 91
+            }
+          ],
+          "qid": 3
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "api/models/movies.js",
+              "line": 183
+            }
+          ],
+          "qid": 9
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "api/models/movies.js",
+              "line": 199
+            }
+          ],
+          "qid": 10
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "api/models/movies.js",
+              "line": 208
+            }
+          ],
+          "qid": 11
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "api/models/movies.js",
+              "line": 220
+            }
+          ],
+          "qid": 12
+        },
+        {
+          "how": "CREATE",
+          "locations": [
+            {
+              "file": "api/models/users.js",
+              "line": 17
+            }
+          ],
+          "qid": 17
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 303
+            }
+          ],
+          "qid": 21
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 614
+            }
+          ],
+          "qid": 28
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 652
+            }
+          ],
+          "qid": 29
+        },
+        {
+          "how": "CREATE",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 890
+            }
+          ],
+          "qid": 34
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 1045
+            }
+          ],
+          "qid": 35
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 1089
+            }
+          ],
+          "qid": 36
+        }
+      ],
+      "label": "User",
+      "property": "id",
+      "rejected_declaration": {
+        "locations": [
+          {
+            "file": "setup.cql",
+            "line": 9
+          }
+        ],
+        "qid": 40
+      },
+      "remediation_verification": "PLAN_BUILT"
+    },
+    {
+      "dependent_queries": [
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "api/models/users.js",
+              "line": 11
+            },
+            {
+              "file": "api/models/users.js",
+              "line": 46
+            }
+          ],
+          "qid": 16
+        },
+        {
+          "how": "CREATE",
+          "locations": [
+            {
+              "file": "api/models/users.js",
+              "line": 17
+            }
+          ],
+          "qid": 17
+        },
+        {
+          "how": "MATCH",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 878
+            },
+            {
+              "file": "flask-api/app.py",
+              "line": 948
+            }
+          ],
+          "qid": 33
+        },
+        {
+          "how": "CREATE",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 890
+            }
+          ],
+          "qid": 34
+        }
+      ],
+      "label": "User",
+      "property": "username",
+      "rejected_declaration": {
+        "locations": [
+          {
+            "file": "setup.cql",
+            "line": 11
+          }
+        ],
+        "qid": 41
+      },
+      "remediation_verification": "PLAN_BUILT"
+    },
+    {
+      "dependent_queries": [
+        {
+          "how": "SET",
+          "locations": [
+            {
+              "file": "flask-api/app.py",
+              "line": 263
+            }
+          ],
+          "qid": 20
+        }
+      ],
+      "label": "Genre",
+      "property": "id",
+      "rejected_declaration": {
+        "locations": [
+          {
+            "file": "setup.cql",
+            "line": 13
+          }
+        ],
+        "qid": 42
+      },
+      "remediation_verification": "PLAN_BUILT"
+    }
+  ],
+  "items": [
+    {
+      "error": null,
+      "id": 1,
+      "locations": [
+        {
+          "file": "api/models/genres.js",
+          "line": 6
+        }
+      ],
+      "query_sha256": "7ba82b027d7759ed383aee072c77e3b80d601a7e8b5e477ad5f4f046989055ed",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 2,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 60
+        }
+      ],
+      "query_sha256": "7efd4ca0550c4d4ec4838a4efd307df4053a2b82d245a790c188148a53caaa17",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 3,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 91
+        }
+      ],
+      "query_sha256": "a6d1fd47f5470b8d6108ddf0406b579936556d5b279b17e414a7b41f2f15adc8",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 4,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 115
+        }
+      ],
+      "query_sha256": "5320f7c6975dff021c294302862656dd263cfe10b4cdf2b27975822276c38cc4",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 5,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 131
+        }
+      ],
+      "query_sha256": "638139e35ca9a9d8e6c245383c7bf67c6e5b024b9f489bbfd228725ee0f06d9f",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 6,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 146
+        }
+      ],
+      "query_sha256": "3d7c07ee3e80f8e568ba6ed71a6545d9bb7e73fc2d893c84327be56461d09b34",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 7,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 160
+        }
+      ],
+      "query_sha256": "03204913c6951f35f5341f30e07317bc5552f20e76a709b78a10b5947c26f659",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 8,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 174
+        }
+      ],
+      "query_sha256": "ed130448dcfced408daf1347a3a98ee5e82ff123a678ad4c4f0a9aaa11c25644",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 9,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 183
+        }
+      ],
+      "query_sha256": "a72944381ea53e53fa9c126ff4a88af325db579bbd6874fb869beee3afc9f76a",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "CARTESIAN_PRODUCT",
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 10,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 199
+        }
+      ],
+      "query_sha256": "1c23efcc35d1bd5ac2ad1ca3a9b9ebbbb1f8a03a92171ae8bdaba06d17498095",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 11,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 208
+        }
+      ],
+      "query_sha256": "d23d5dbf4444a01bd9f3672766ef750cd330d0bec7c7ee7c947918d9fa6bd278",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 12,
+      "locations": [
+        {
+          "file": "api/models/movies.js",
+          "line": 220
+        }
+      ],
+      "query_sha256": "4c5e9b9e782091a9408fd09915dce356742f6d738e5ecfb4689ce511f4559e6f",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 13,
+      "locations": [
+        {
+          "file": "api/models/people.js",
+          "line": 54
+        }
+      ],
+      "query_sha256": "9b1a22e8044475ca47fc68b9c56870b25022668e0991e8736b4dbeeec65d1667",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 14,
+      "locations": [
+        {
+          "file": "api/models/people.js",
+          "line": 68
+        }
+      ],
+      "query_sha256": "fec9ebf06b052698aff63cfe43c7c2be5b0d8875c1cba86a3ce193454a0a4346",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 15,
+      "locations": [
+        {
+          "file": "api/models/people.js",
+          "line": 83
+        }
+      ],
+      "query_sha256": "dd2961600e82467cac3cdeed1c0fe40e5d38fc10ab5972ce7818ede210d0ca0f",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 16,
+      "locations": [
+        {
+          "file": "api/models/users.js",
+          "line": 11
+        },
+        {
+          "file": "api/models/users.js",
+          "line": 46
+        }
+      ],
+      "query_sha256": "14eb99c22287bdbbcd9fb36152d1f5a10c0b7015d42cb4f45038b858b09519ae",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 17,
+      "locations": [
+        {
+          "file": "api/models/users.js",
+          "line": 17
+        }
+      ],
+      "query_sha256": "a949b7dcd4d0c53eca5d362c52ab5b89cc7e9de6db981cb39e47eb487154c373",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_PARAMETERS"
+      ]
+    },
+    {
+      "error": null,
+      "id": 18,
+      "locations": [
+        {
+          "file": "api/models/users.js",
+          "line": 36
+        }
+      ],
+      "query_sha256": "b36a7ddecd1d3783adeead7763470f1d50d6e45ee46d03ec5809aa764cd48244",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 19,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 87
+        }
+      ],
+      "query_sha256": "67653734e4955fafdd3bdb166946a99a55b88c906dd139d1be38ba59d2b44d7c",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 20,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 263
+        }
+      ],
+      "query_sha256": "ea7616d6688d029cd5c10cdb7cfeef14d6cfaa94c830ea88a423120088da1681",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 21,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 303
+        }
+      ],
+      "query_sha256": "8df211a7c68e9f15f71fe29cc7c31a55340d185d0d8c4957a0b47ec9c1268015",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 22,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 375
+        }
+      ],
+      "query_sha256": "9142ae74681ec2c7c3d842345c48614c7fde41b001e0a3ac435169f351c88b5a",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 23,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 411
+        }
+      ],
+      "query_sha256": "85c3dd80d68dfe34ae3dedd4a43c90fefddcc5b06bddde19bd2453663b611a3a",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "DEPRECATED_FEATURE",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 24,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 463
+        }
+      ],
+      "query_sha256": "0070f303c3cff7aea9d94b112887c68ece73e84b5f27b563fbe7d8e0e92f8cce",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 25,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 502
+        }
+      ],
+      "query_sha256": "1c8a16c856b3546ad20e027696ee8a491853f0969b7db646a7d681b27b7d0a00",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 26,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 539
+        }
+      ],
+      "query_sha256": "faf18931c30819c1c6686b832ed70ea811d3f34b500d262d6859bf64c610313b",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 27,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 576
+        }
+      ],
+      "query_sha256": "2291c2b56b1c62e1e5cd53acab263e3db97ac496918d4bc7c1ab791f69666f99",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 28,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 614
+        }
+      ],
+      "query_sha256": "72dee1ea520c8dd030119efe0c2e7165a1341406bc18eb0252f0ca426b4c433b",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 29,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 652
+        }
+      ],
+      "query_sha256": "f5a9eab4de85f9f29c80cfb3561e736e27a21b024b009f9f166450ca27d2b42b",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 30,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 697
+        }
+      ],
+      "query_sha256": "72b443a063c68f43818b34fc6301d1ac5589a79b3dce5c54bad963c4a748669e",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 31,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 778
+        }
+      ],
+      "query_sha256": "3243d6c71544ce3998755bfb897c116227dcd1f6e6ed4cb4838e6d3063d534c1",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 32,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 823
+        }
+      ],
+      "query_sha256": "819aebd5b88001a6215900b1878728ff4af0bf82fb066b76eb6a9f38f6c1f04f",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 33,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 878
+        },
+        {
+          "file": "flask-api/app.py",
+          "line": 948
+        }
+      ],
+      "query_sha256": "1e4825a7ccdb3da1891861bc83b967202c601ef972ca53c2ffb753bcecbaae69",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 34,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 890
+        }
+      ],
+      "query_sha256": "a32f7e95a850f71f401a01cecebb98d971cb4ca3029854c5fdc6759df25cc099",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_PARAMETERS"
+      ]
+    },
+    {
+      "error": null,
+      "id": 35,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 1045
+        }
+      ],
+      "query_sha256": "50b2d57a2f5b3f25b6c463059de66abcefbf5d8e1f0efbee10086db73e09a69d",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "CARTESIAN_PRODUCT",
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 36,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 1089
+        }
+      ],
+      "query_sha256": "ae268de46778ca6180c34c6b1eb37db966b67dd2232040dd5e2cec528c7ae5b4",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "PLAN_BUILT",
+      "warnings": [
+        "MISSING_INDEX",
+        "MISSING_PARAMETERS",
+        "SCHEMA_DEPENDENCY"
+      ]
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 37,
+      "locations": [
+        {
+          "file": "setup.cql",
+          "line": 3
+        }
+      ],
+      "query_sha256": "87d26e4a0132930fdb770f3d9665acbe4abdc5861f34a8d1f2992a0bbc77e5a3",
+      "remediation_verification": "PLAN_BUILT",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 38,
+      "locations": [
+        {
+          "file": "setup.cql",
+          "line": 5
+        }
+      ],
+      "query_sha256": "867a1ac49c39d58c74a97bb8c4cbe5562322481e21721d45bb085b043bdd978f",
+      "remediation_verification": "PLAN_BUILT",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 39,
+      "locations": [
+        {
+          "file": "setup.cql",
+          "line": 7
+        }
+      ],
+      "query_sha256": "1bbcc353592b396fe50c724fd3251340787e568603ced06efd86b0a78843f87d",
+      "remediation_verification": "PLAN_BUILT",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 40,
+      "locations": [
+        {
+          "file": "setup.cql",
+          "line": 9
+        }
+      ],
+      "query_sha256": "fb36a1840f840b7852d664483055f38a7bee0fa55e12269c572628e9f07d78dd",
+      "remediation_verification": "PLAN_BUILT",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 41,
+      "locations": [
+        {
+          "file": "setup.cql",
+          "line": 11
+        }
+      ],
+      "query_sha256": "8ee8f659a385246b9439d19cd28a3e23369b49d0c7659f55187414142513556a",
+      "remediation_verification": "PLAN_BUILT",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 42,
+      "locations": [
+        {
+          "file": "setup.cql",
+          "line": 13
+        }
+      ],
+      "query_sha256": "5a4c4aedb3c8025d8151e8268559304edbc08f83e3075ee0b9388d2ca0a71689",
+      "remediation_verification": "PLAN_BUILT",
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": {
+        "gql_status": "42N06",
+        "kind": "ParseError",
+        "stage": "compile"
+      },
+      "id": 43,
+      "locations": [
+        {
+          "file": "setup.cql",
+          "line": 15
+        }
+      ],
+      "query_sha256": "31d0bdcc8f6d3fbf3f7b99484067247bdcc13d5d77bfe86a8152e6984000e174",
+      "remediation_verification": null,
+      "review_reason": null,
+      "status": "REJECTED",
+      "warnings": []
+    },
+    {
+      "error": null,
+      "id": 44,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 93
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 45,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 265
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 46,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 328
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 47,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 380
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 48,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 420
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 49,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 471
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 50,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 508
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 51,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 545
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 52,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 582
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 53,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 620
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 54,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 667
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 55,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 713
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 56,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 783
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 57,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 831
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 58,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 884
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 59,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 901
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 60,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 954
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 61,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 1054
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 62,
+      "locations": [
+        {
+          "file": "flask-api/app.py",
+          "line": 1094
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:Name",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    },
+    {
+      "error": null,
+      "id": 63,
+      "locations": [
+        {
+          "file": "web/src/index.js",
+          "line": 29
+        }
+      ],
+      "query_sha256": null,
+      "remediation_verification": null,
+      "review_reason": "DYNAMIC_QUERY:identifier",
+      "status": "REVIEW_REQUIRED",
+      "warnings": [
+        "DYNAMIC_QUERY"
+      ]
+    }
+  ],
+  "limitations": [
+    "PLAN_BUILT means Relate's planner accepted the statement; it does not prove the query returns the same results as on Neo4j.",
+    "Only static query strings are extracted; dynamic queries are reported as DYNAMIC_QUERY and not analysed.",
+    "Schema-dependent warnings (unknown labels, missing indexes) are reported separately; they are not errors.",
+    "A fix marked PLAN_BUILT only passed the planner; behaviour preservation is not checked.",
+    "EXPLAIN is not an absolute sandbox: checks run in a subprocess with timeouts and an in-memory database."
+  ],
+  "schema_version": 1,
+  "source": {
+    "commit_sha": "a283f60d357c4bce5e6c5057f128fc43a023ad2c",
+    "id": "neo4j-movies-template",
+    "scan_paths": [
+      "."
+    ],
+    "url": "https://github.com/neo4j-examples/neo4j-movies-template.git"
+  },
+  "summary": {
+    "coverage": "COMPLETE",
+    "extraction": {
+      "dynamic_unresolved": 20,
+      "files_scanned": 133,
+      "non_cypher_skipped": 0,
+      "static_found": 45,
+      "unique_static": 43
+    },
+    "fixes": {
+      "proposed": 6,
+      "verified_plan_built": 6
+    },
+    "guarantee_risks": 1,
+    "hidden_risk_review_required": 0,
+    "hidden_risks": 3,
+    "planning": {
+      "PLAN_BUILT": 36,
+      "REJECTED": 7,
+      "REVIEW_REQUIRED": 20
+    },
+    "unresolved_dependencies": {
+      "CARTESIAN_PRODUCT": 2,
+      "DEPRECATED_FEATURE": 3,
+      "DYNAMIC_QUERY": 20,
+      "MISSING_INDEX": 24,
+      "MISSING_PARAMETERS": 30,
+      "SCHEMA_DEPENDENCY": 34
+    }
+  },
+  "tool": {
+    "name": "relate-doctor",
+    "relate_version": "1.4.0"
+  }
+}

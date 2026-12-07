@@ -23,7 +23,7 @@ def run_script(*args):
 def test_saved_real_world_reports_are_internally_consistent():
     proc = run_script("--check-saved")
     assert proc.returncode == 0, proc.stderr
-    assert proc.stdout.count("saved evidence valid") == 3
+    assert proc.stdout.count("saved evidence valid") == 4
 
 
 def test_real_world_reports_match_local_checkouts():
@@ -36,4 +36,4 @@ def test_real_world_reports_match_local_checkouts():
         pytest.skip(f"local real-world checkouts missing: {', '.join(missing)}")
     proc = run_script("--check", "--checkout-root", str(root))
     assert proc.returncode == 0, proc.stderr
-    assert proc.stdout.count("fresh scan matches saved evidence") == 3
+    assert proc.stdout.count("fresh scan matches saved evidence") == 4

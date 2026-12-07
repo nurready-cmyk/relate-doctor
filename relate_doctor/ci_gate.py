@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse, os, sys, tempfile
 from pathlib import Path
 from .batch import run_batch
+from .guarantees import describe
 
 
 def _data(s: str) -> str:
@@ -39,6 +40,10 @@ def annotations(rep: dict) -> list[str]:
         msg = (f"Uniqueness of {r['label']}.{r['property']} is not established: the declaration is rejected, "
                f"yet {len({d['qid'] for d in r['dependent_queries']})} passed queries use this key.")
         out.append(f"::error {_where(r['rejected_declaration']['locations'][0])},title=Hidden migration risk::{_data(msg)}")
+    for r in rep["migration_map"]["guarantee_risks"]:
+        d = r["rejected_declaration"]
+        msg = f"{describe(r)} is not established: the declaration is rejected, yet passed queries rely on it."
+        out.append(f"::error file={_prop(d['file'])},title=Hidden migration risk::{_data(msg)}")
     for it in rep["items"]:
         if it["status"] == "REJECTED":
             d = it["diagnosis"]
@@ -54,9 +59,11 @@ def summary(rep: dict, ok: bool, why: str) -> str:
     p = rep["planning"]
     lines = [f"## Relate Doctor: {'passed' if ok else 'failed'}", "", why + ".", "",
              "| Plan built | Rejected | Needs review | Hidden risks |", "|---|---|---|---|",
-             f"| {p['PLAN_BUILT']} | {p['REJECTED']} | {p['REVIEW_REQUIRED']} | {len(rep['migration_map']['hidden_risks'])} |", ""]
+             f"| {p['PLAN_BUILT']} | {p['REJECTED']} | {p['REVIEW_REQUIRED']} | {len(rep['migration_map']['hidden_risks']) + len(rep['migration_map']['guarantee_risks'])} |", ""]
     for r in rep["migration_map"]["hidden_risks"]:
         lines.append(f"- **Hidden risk:** `{r['label']}.{r['property']}` has no accepted uniqueness declaration, but queries use it as a key.")
+    for r in rep["migration_map"]["guarantee_risks"]:
+        lines.append(f"- **Hidden risk:** {describe(r)} is declared in a rejected form, but passed queries rely on it.")
     lines += ["", "Plan built means the planner accepted the query. It does not prove the same results as on Neo4j."]
     return "\n".join(lines) + "\n"
 

@@ -75,6 +75,7 @@ def _tool_check_project_risks(path: str) -> dict:
         "path": path,
         "planning": rep["planning"],
         "hidden_risks": m["hidden_risks"],
+        "guarantee_risks": m["guarantee_risks"],
         "review_required": m["hidden_risk_review_required"],
         "graph_query": m["hidden_risk_query"],
         "graph_paths": m["hidden_risk_paths"],

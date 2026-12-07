@@ -141,13 +141,16 @@ const first = it => it.locations[0];
 const loc = l => (l && l.line) ? `${l.file}:${l.line}` : (l ? l.file : "");
 const base = p => p.split("/").pop();
 const risks = rep => (rep && rep.migration_map.hidden_risks) || [];
+const otherRisks = rep => (rep && rep.migration_map.guarantee_risks) || [];
+const GUARANTEE_TITLES = { MANDATORY_PROPERTY: "Mandatory property", NODE_KEY: "Node key", COMPOSITE_UNIQUENESS: "Composite uniqueness" };
 const currentRisk = rep => risks(rep)[Math.min(state.riskIndex, risks(rep).length - 1)];
 
 function headline(rep) {
   const p = rep.planning, nRisks = risks(rep).length, x = rep.extraction;
   if (rep.coverage && rep.coverage.state !== "COMPLETE") return "Nothing was checked — this is not a clean result.";
   if (x.static_found === 0) return "No static Cypher queries found; dynamic ones need review.";
-  if (!p.REJECTED && !p.REVIEW_REQUIRED && !nRisks) return "All clear at planning level.";
+  const nOther = otherRisks(rep).length;
+  if (!p.REJECTED && !p.REVIEW_REQUIRED && !nRisks && !nOther) return "All clear at planning level.";
   if (p.REJECTED >= p.PLAN_BUILT && p.REJECTED > 0)
     return `${p.REJECTED} of ${rep.items.length} checks rejected — migration is at the starting line.`;
   if (nRisks && !p.REJECTED) return "Planning passed — but a hidden risk needs attention.";
@@ -169,10 +172,20 @@ function renderResult(rep) {
     renderRiskPicker($("risk-picker"), rs, () => { renderRiskCard(rep); });
     renderRiskCard(rep);
   } else {
-    riskCard.hidden = true; noRisk.hidden = false;
+    riskCard.hidden = true; noRisk.hidden = otherRisks(rep).length > 0;
     noRisk.textContent = "No hidden migration risks found. Honest scope: this check covers " +
-      "single-property uniqueness declarations only.";
+      "uniqueness, node key and mandatory-property declarations that queries visibly rely on.";
   }
+  const others = otherRisks(rep);
+  $("other-risks").hidden = !others.length;
+  $("other-risk-list").replaceChildren(...others.map(r => {
+    const li = el("li");
+    li.append(el("b", `${GUARANTEE_TITLES[r.kind]} ${r.label}.${r.properties.join(", ")}`),
+      el("span", ` — declaration rejected (${r.rejected_declaration.file}), yet ` +
+        `${count(new Set(r.dependent_queries.map(d => d.qid)).size, "passed query relies", "passed queries rely")} on it.`));
+    if (r.remediation) li.append(el("code", r.remediation.fixed_constraint, "other-fix"));
+    return li;
+  }));
 
   const ol = $("todo-list"); ol.replaceChildren();
   computeTodos(rep).forEach(t => ol.append(el("li", t)));

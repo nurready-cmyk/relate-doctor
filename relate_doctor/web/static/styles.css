@@ -276,3 +276,5 @@ pre, select, input[type="search"], .empty-card { border-radius: 2px; }
 @keyframes drop { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: none; } }
 @keyframes stamp { from { opacity: 0; transform: scale(2.2); } to { opacity: 1; transform: none; } }
 @keyframes rise { from { transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.other-fix { display: block; margin: 4px 0 10px; overflow-wrap: anywhere; }

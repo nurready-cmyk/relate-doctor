@@ -104,6 +104,16 @@ const linkTo = (qid, text) => { const a = el("a", text); a.href = "#q" + qid; a.
       if (rem.engine_proof && rem.engine_proof.verified) d.append(el("p", `engine proof: without constraint — ${rem.engine_proof.without_constraint}; with constraint — ${rem.engine_proof.with_constraint}`, "loc")); }
     $("risk").append(d);
   });
+  (m.guarantee_risks || []).forEach(r => {
+    const d = el("div", null, "panel risk");
+    const head = el("p"); head.append(el("b", "AT RISK · ", "title"), document.createTextNode(`${r.kind.toLowerCase().replace(/_/g, " ")} of ${r.label}.${r.properties.join(", ")} is not established`)); d.append(head);
+    const dl = el("div", null, "loc"); dl.append(document.createTextNode("rejected declaration: "), linkTo(r.rejected_declaration.qid, r.rejected_declaration.file)); d.append(dl);
+    const deps = el("div", null, "loc"); deps.append(document.createTextNode("passed queries that rely on it: "));
+    r.dependent_queries.forEach((q, i) => { if (i) deps.append(document.createTextNode(", ")); deps.append(linkTo(q.qid, loc(q))); });
+    d.append(deps);
+    if (r.remediation) d.append(el("p", `fix [${r.remediation.verification}]:`), el("pre", r.remediation.fixed_constraint));
+    $("risk").append(d);
+  });
   reviews.forEach(r => { const d = el("div", null, "panel");
     d.append(el("p", `REVIEW REQUIRED · ${loc(r.locations[0])}: ${r.reason}`, "warn")); $("risk").append(d); });
 

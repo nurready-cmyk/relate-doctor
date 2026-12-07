@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
 DEFAULT_MANIFEST = ROOT / "docs" / "real-world.json"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-SUPPORTED_SUFFIXES = {".py", ".json", ".cypher", ".cql"}
+SUPPORTED_SUFFIXES = {".py", ".json", ".cypher", ".cql", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".tsx"}
 VALID_COVERAGE = {"COMPLETE", "NO_SUPPORTED_FILES", "NO_QUERIES_FOUND"}
 VALID_STATUSES = {"PLAN_BUILT", "REJECTED", "REVIEW_REQUIRED"}
 
@@ -38,8 +38,8 @@ def load_manifest(path: Path) -> dict:
     if data.get("schema_version") != 1 or data.get("relate_version") != "1.4.0":
         raise ValueError("manifest must pin schema_version 1 and relate-db 1.4.0")
     repos = data.get("repositories")
-    if not isinstance(repos, list) or not 1 <= len(repos) <= 3:
-        raise ValueError("manifest must contain one to three repositories")
+    if not isinstance(repos, list) or not 1 <= len(repos) <= 5:
+        raise ValueError("manifest must contain one to five repositories")
     ids, reports = set(), set()
     for repo in repos:
         rid = repo.get("id", "")
@@ -180,6 +180,7 @@ def compact_report(report: dict, repo: dict) -> dict:
         }
         for review in report["migration_map"]["hidden_risk_review_required"]
     ]
+    guarantee_risks = report["migration_map"]["guarantee_risks"]   # ids, files, lines only: no query text
     return {
         "schema_version": 1,
         "source": {
@@ -197,10 +198,12 @@ def compact_report(report: dict, repo: dict) -> dict:
             "unresolved_dependencies": report["unresolved_dependencies"],
             "hidden_risks": len(risks),
             "hidden_risk_review_required": len(reviews),
+            "guarantee_risks": len(guarantee_risks),
         },
         "items": items,
         "hidden_risks": risks,
         "hidden_risk_review_required": reviews,
+        "guarantee_risks": guarantee_risks,
         "limitations": report["limitations"],
     }
 

@@ -1,12 +1,13 @@
-"""Extract Cypher statements with file/line from .cypher/.cql, .json and .py files.
+"""Extract Cypher statements with file/line from .cypher/.cql, .json, .py, JavaScript and TypeScript files.
 
 Only STATIC strings are extracted. Anything built dynamically (f-strings, concatenation,
 variables) is reported as an unresolved DYNAMIC_QUERY - its content is never guessed.
 """
 from __future__ import annotations
-import ast, json, re
+import ast, json, re, warnings
 from dataclasses import dataclass
 from pathlib import Path
+from . import js_extract
 
 _CYPHER_START = re.compile(
     r"^\s*(?://[^\n]*\n\s*)*(MATCH|OPTIONAL|CREATE|MERGE|CALL|RETURN|UNWIND|WITH|SHOW|LOAD|DROP|FOREACH|USE|EXPLAIN|PROFILE|CYPHER|SET|REMOVE|DELETE|DETACH|FINISH)\b",
@@ -160,7 +161,9 @@ def _resolve(expr, scope, passthrough, depth=0):
 def from_python(path: Path) -> tuple[list[Found], int]:
     """Return (found, skipped_non_cypher_count)."""
     try:
-        tree = ast.parse(path.read_text(errors="replace"))
+        with warnings.catch_warnings():          # their code's escape warnings are not our findings
+            warnings.simplefilter("ignore")
+            tree = ast.parse(path.read_text(errors="replace"))
     except SyntaxError as e:
         return [Found(None, str(path), e.lineno, "python", "PYTHON_SYNTAX_ERROR")], 0
     passthrough = _passthrough_functions(tree)
@@ -205,6 +208,15 @@ def from_python(path: Path) -> tuple[list[Found], int]:
     return out, skipped
 
 
+def from_js(path: Path) -> tuple[list[Found], int]:
+    found, skipped = js_extract.scan(path)
+    return [Found(text, str(path), line, "javascript", reason) for text, line, reason in found], skipped
+
+
+# third-party code and build output are not the project's own queries
+_DEPENDENCY_DIRS = {".venv", ".git", "node_modules", "bower_components", "dist", "build", ".next", "coverage"}
+
+
 def _rel(f: Path) -> str:
     try:
         return str(f.resolve().relative_to(Path.cwd().resolve()))
@@ -224,8 +236,8 @@ def extract(paths: list[str]) -> dict:
         if not root.exists():
             raise FileNotFoundError(f"path does not exist: {p}")
         cand = [root] if root.is_file() else sorted(x for x in root.rglob("*")
-                                                    if x.is_file() and ".venv" not in x.parts
-                                                    and ".git" not in x.parts and not _is_junk(x))
+                                                    if x.is_file() and not _DEPENDENCY_DIRS & set(x.relative_to(root).parts[:-1])
+                                                    and not x.name.endswith((".min.js", "-min.js")) and not _is_junk(x))
         for f in cand:
             suf = f.suffix.lower()
             if suf in (".cypher", ".cql"):
@@ -234,6 +246,8 @@ def extract(paths: list[str]) -> dict:
                 found += from_json(f); files += 1
             elif suf == ".py":
                 r, s = from_python(f); found += r; skipped += s; files += 1
+            elif suf in js_extract.SUFFIXES:
+                r, s = from_js(f); found += r; skipped += s; files += 1
     found.sort(key=lambda x: (x.file.split("#")[0], x.line or 0, x.file))
     for x in found:
         x.file = _rel(Path(x.file.split("#")[0])) + ("#" + x.file.split("#")[1] if "#" in x.file else "")
