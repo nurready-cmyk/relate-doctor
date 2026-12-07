@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:04,375
+This is the sign-up code of an official Neo4j example.
+
+2
+00:00:04,375 --> 00:00:09,188
+It checks that the username is free, then creates the user.
+
+3
+00:00:09,188 --> 00:00:14,000
+One schema line stops two people from getting the same name.
+
+4
+00:00:14,000 --> 00:00:21,333
+Here is that line. It is written in old Neo4j 4 syntax, and Relate rejects it.
+
+5
+00:00:21,333 --> 00:00:25,000
+The sign-up code still passes. Nothing warns you.
+
+6
+00:00:25,000 --> 00:00:30,667
+Relate Doctor checks the whole project with the real Relate planner.
+
+7
+00:00:30,667 --> 00:00:33,242
+Your queries are never executed.
+
+8
+00:00:33,242 --> 00:00:38,909
+36 build a plan, 7 are rejected, 20 need a human.
+
+9
+00:00:38,909 --> 00:00:42,000
+And four guarantees quietly went missing.
+
+10
+00:00:42,000 --> 00:00:43,537
+Take the username.
+
+11
+00:00:43,537 --> 00:00:46,610
+A query-by-query check cannot see this:
+
+12
+00:00:46,610 --> 00:00:50,195
+the rejected rule, the property it protected,
+
+13
+00:00:50,195 --> 00:00:56,341
+and the queries that still use it, in JavaScript and in Python.
+
+14
+00:00:56,341 --> 00:01:03,000
+This is a Relate graph, and this is the Cypher that drew it.
+
+15
+00:01:03,000 --> 00:01:07,600
+Here is the modern rule, accepted by the planner.
+
+16
+00:01:07,600 --> 00:01:11,689
+Prove it runs on an empty in-memory database.
+
+17
+00:01:11,689 --> 00:01:16,289
+Without the rule, two users get the same name.
+
+18
+00:01:16,289 --> 00:01:19,867
+With it, the second one is refused.
+
+19
+00:01:19,867 --> 00:01:26,000
+Re-check applies the fix to a temporary copy: three risks become two.
+
+20
+00:01:26,000 --> 00:01:31,958
+The same check runs as a GitHub Action that blocks a pull request.
+
+21
+00:01:31,958 --> 00:01:37,000
+And on this page, Relate itself runs in your browser tab.
+
+22
+00:01:37,000 --> 00:01:42,056
+One honest limit: a built plan does not prove the same results as Neo4j.
+
+23
+00:01:42,056 --> 00:01:44,944
+And these are potential risks, not proven bugs.
+
+24
+00:01:44,944 --> 00:01:50,000
+Relate Doctor: will your queries survive the move, and will they still be safe?

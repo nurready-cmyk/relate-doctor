@@ -1,74 +1,110 @@
-# Demo video script — Relate Doctor web app (1 minute 50 seconds)
+# Demo video script — Relate Doctor (1 minute 50 seconds)
 
-Language: English. Format: screen recording of the browser at 1920×1080 (or 1440×900), font large enough to read on a phone. Voice-over or the subtitles below. No third-party music.
+Title for YouTube: **Relate Doctor: will your Neo4j queries survive the move to Relate?**
 
-Prepare before recording:
+The story: a real sign-up flow in an official Neo4j example, not our own demo. Screen recording at 1440×900 or 1920×1080, browser zoom large enough to read on a phone. Voice-over, or no voice and the subtitles from [`video-subtitles.srt`](video-subtitles.srt). No third-party music.
+
+## Prepare before recording
+
+Make the zip of the example on the Desktop (two folders with documentation and images are left out because the app accepts uploads up to 10 MB):
+
+```bash
+git clone https://github.com/neo4j-examples/neo4j-movies-template.git ~/Desktop/neo4j-movies-template
+```
+
+```bash
+git -C ~/Desktop/neo4j-movies-template checkout a283f60d357c4bce5e6c5057f128fc43a023ad2c
+```
+
+```bash
+git -C ~/Desktop/neo4j-movies-template archive -o ../movies.zip HEAD -- . ':(exclude)adoc' ':(exclude)img'
+```
+
+Start the app (`http://127.0.0.1:8620`). Run this and the next command in the project folder with its virtual environment on:
+
+```bash
+source .venv/bin/activate
+```
 
 ```bash
 python -m relate_doctor ui
 ```
 
-Open `http://127.0.0.1:8620`. Nothing else runs — no accounts, no API keys.
+In a second terminal (activate the environment there too), the live page (`http://localhost:8000/live.html`):
+
+```bash
+python -m http.server -d docs/demo
+```
+
+Open the two GitHub links below in browser tabs. Do one silent run through every click first.
 
 ---
 
-## 0:00–0:20 — The problem
+## 0:00–0:14 — The hook
 
-**On screen:** the start screen of the app.
+**On screen:** `api/models/users.js`, lines 10–17, of the official example ([open on GitHub](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L10-L17)). Zoom in so the code is readable on a phone. Move the cursor from `MATCH` to `CREATE`.
 
-**Voice-over / subtitles:**
-> "This shop application was written for Neo4j — 58 Cypher queries across Python, JSON and .cypher files. We're moving it to Relate. Which queries will work? And here's the part everyone misses: which queries pass every check and are still dangerous?"
-
-## 0:20–0:50 — One click to the result
-
-**On screen:** click **Try the demo shop**. Real progress stages tick by. The result screen appears.
-
-**Voice-over / subtitles:**
-> "One click. The real Relate planner checks every query. Your queries are only planned with EXPLAIN, never executed, and the code stays on this machine. 46 build a plan, 10 are rejected, 3 need review. Looks almost done — but watch the red card."
-
-## 0:50–1:10 — The hidden risk and its graph
-
-**On screen:** the hidden-risk card; click **See the graph**. The column graph appears: file → rejected declaration → `Order.id` ← 4 queries ← file. Click a node to open its panel. Click **Show the Cypher**.
-
-**Voice-over / subtitles:**
-> "The uniqueness declaration for Order.id is written in old Neo4j 4 syntax — Neo4j 5 dropped it too — so Relate cannot create it. But four queries that use Order.id as a key pass planning. Per-query checks can't see this; the graph connects the two facts. And this is not a drawing: every node and edge comes from the store, and this Cypher is the exact query behind the picture."
-
-## 1:10–1:35 — Prove it, then re-check
-
-**On screen:** *Before / after* tab. Old and new constraint side by side. Click **Prove it**, then **Re-check with fix**. Show the outcome numbers.
-
-**Voice-over / subtitles:**
-> "The fix is written in modern syntax and verified by the planner. Prove it runs live in an empty in-memory database, with its own generated statements, never your queries: without the constraint, two identical order ids coexist; with it, the second write is rejected. Re-check applies the fix to a temporary copy — the original files are never touched — and the risk is gone: one to zero, rejections ten to nine."
-
-## 1:35–1:50 — Honest limits
-
-**On screen:** scroll to "Limits of this report" / the known limitations section of the README or report.
-
-**Voice-over / subtitles:**
-> "One honest limit to end with: a built plan proves the planner accepted the query — not that it returns the same results as Neo4j. 243 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — see what the planner rejects, before you migrate."
+**Say:**
+> This is the sign-up code of an official Neo4j example. It checks that the username is free, then creates the user. One schema line stops two people from getting the same name.
 
 ---
 
-## Subtitle file (SRT-ready text)
+## 0:14–0:25 — The silent loss
 
-```
-1
-00:00:00,000 --> 00:00:20,000
-This shop application was written for Neo4j — 58 Cypher queries across Python, JSON and .cypher files. We're moving it to Relate. Which queries will work? And which pass every check and are still dangerous?
+**On screen:** `setup.cql`, line 11 ([open on GitHub](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11)). Highlight the line.
 
-2
-00:00:20,000 --> 00:00:50,000
-One click. The real Relate planner checks every query. Your queries are only planned with EXPLAIN, never executed, and the code stays on this machine. 46 build a plan, 10 are rejected, 3 need review. Looks almost done — but watch the red card.
+**Say:**
+> Here is that line. It is written in old Neo4j 4 syntax, and Relate rejects it. The sign-up code still passes. Nothing warns you.
 
-3
-00:00:50,000 --> 00:01:10,000
-The uniqueness declaration for Order.id was rejected — but four queries using that key pass. Per-query checks can't see this; the graph connects the two facts. Every node and edge comes from the store — and this Cypher is the exact query behind the picture.
+---
 
-4
-00:01:10,000 --> 00:01:35,000
-The fix is planner-verified. Prove it runs live in an empty in-memory database, with its own generated statements, never your queries: without the constraint, two identical order ids coexist; with it, the second write is rejected. Re-check applies the fix to a temporary copy — the risk is gone: one to zero, rejections ten to nine.
+## 0:25–0:42 — The whole project
 
-5
-00:01:35,000 --> 00:01:50,000
-One honest limit: a built plan proves the planner accepted the query — not that results match Neo4j. 243 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — see what the planner rejects, before you migrate.
-```
+**On screen:** The app's start screen → **Check my project (.zip)** → choose `movies.zip`. The result: 36 / 7 / 20 and the headline “4 guarantees quietly went missing”.
+
+**Say:**
+> Relate Doctor checks the whole project with the real Relate planner. Your queries are never executed. 36 build a plan, 7 are rejected, 20 need a human. And four guarantees quietly went missing.
+
+---
+
+## 0:42–1:03 — The connection
+
+**On screen:** Click **User.username** on the red card → **See the graph**. Then open **Show the Cypher**.
+
+**Say:**
+> Take the username. A query-by-query check cannot see this: the rejected rule, the property it protected, and the queries that still use it, in JavaScript and in Python. This is a Relate graph, and this is the Cypher that drew it.
+
+---
+
+## 1:03–1:26 — Proof and fix
+
+**On screen:** **Before/after** tab → **Prove it** → **Re-check with fix**. End on “Rejected: 7 → 6 · hidden risks: 3 → 2”.
+
+**Say:**
+> Here is the modern rule, accepted by the planner. Prove it runs on an empty in-memory database. Without the rule, two users get the same name. With it, the second one is refused. Re-check applies the fix to a temporary copy: three risks become two.
+
+---
+
+## 1:26–1:37 — Where it runs
+
+**On screen:** First the README section “Use it as a pull-request gate” (the YAML), then the live page `http://localhost:8000/live.html`.
+
+**Say:**
+> The same check runs as a GitHub Action that blocks a pull request. And on this page, Relate itself runs in your browser tab.
+
+---
+
+## 1:37–1:50 — Honest limits
+
+**On screen:** Back to the result screen, with “plan built ≠ same results as Neo4j” visible.
+
+**Say:**
+> One honest limit: a built plan does not prove the same results as Neo4j. And these are potential risks, not proven bugs. Relate Doctor: will your queries survive the move, and will they still be safe?
+
+---
+
+## Rules while recording
+
+- Say “potential risks”, never “bugs we found in Neo4j's example”.
+- The old syntax was removed in Neo4j 5 as well; do not present it as a Relate-only incompatibility.
+- If a number on screen differs from the script, stop and re-check; do not talk over it.
