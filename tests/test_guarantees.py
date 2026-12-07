@@ -68,3 +68,21 @@ def test_accepted_single_node_key_covers_rejected_uniqueness(tmp_path):
 CREATE CONSTRAINT FOR (u:User) REQUIRE u.email IS NODE KEY;
 """, QUERIES)
     assert m["hidden_risks"] == []
+
+
+def test_web_headline_counts_every_lost_guarantee():
+    """Seen on neo4j-movies-template: four guarantees were lost and the headline said "one"."""
+    import re, shutil, subprocess
+    from pathlib import Path
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    app = (Path(__file__).resolve().parent.parent / "relate_doctor/web/static/app.js").read_text(encoding="utf-8")
+    function = re.search(r"function headline\(rep\) \{.*?\n\}\n", app, re.S).group(0)
+    script = ("const risks=r=>r.u, otherRisks=r=>r.o, count=(n,a,b)=>n+' '+(n===1?a:b);" + function +
+              "const rep=(u,o)=>({u:Array(u).fill(0),o:Array(o).fill(0),planning:{PLAN_BUILT:36,REJECTED:7,REVIEW_REQUIRED:20},"
+              "extraction:{static_found:45},coverage:{state:'COMPLETE'},items:[]});"
+              "console.log([headline(rep(3,1)),headline(rep(1,0)),headline(rep(0,1))].join('|'))")
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    four, uniqueness_only, other_only = out.stdout.strip().split("|")
+    assert "4 guarantees" in four and "one guarantee" in uniqueness_only and "one guarantee" in other_only

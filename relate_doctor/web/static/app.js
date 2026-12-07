@@ -149,12 +149,12 @@ function headline(rep) {
   const p = rep.planning, nRisks = risks(rep).length, x = rep.extraction;
   if (rep.coverage && rep.coverage.state !== "COMPLETE") return "Nothing was checked — this is not a clean result.";
   if (x.static_found === 0) return "No static Cypher queries found; dynamic ones need review.";
-  const nOther = otherRisks(rep).length;
-  if (!p.REJECTED && !p.REVIEW_REQUIRED && !nRisks && !nOther) return "All clear at planning level.";
+  const nOther = otherRisks(rep).length, lost = nRisks + nOther;
+  if (!p.REJECTED && !p.REVIEW_REQUIRED && !lost) return "All clear at planning level.";
   if (p.REJECTED >= p.PLAN_BUILT && p.REJECTED > 0)
     return `${p.REJECTED} of ${rep.items.length} checks rejected — migration is at the starting line.`;
-  if (nRisks && !p.REJECTED) return "Planning passed — but a hidden risk needs attention.";
-  if (nRisks) return "Almost ready — but one guarantee quietly went missing.";
+  if (lost && !p.REJECTED) return "Planning passed — but a hidden risk needs attention.";
+  if (lost) return `Almost ready — but ${lost === 1 ? "one guarantee" : lost + " guarantees"} quietly went missing.`;
   return `${count(p.REJECTED, "query", "queries")} rejected — start with the blockers below.`;
 }
 
