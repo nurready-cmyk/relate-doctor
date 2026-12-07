@@ -39,6 +39,8 @@ def test_index_banner_links_to_the_live_page():
 @pytest.mark.skipif(not shutil.which("node"), reason="node not available")
 def test_wasm_engine_reproduces_the_recorded_run():
     texts = ["CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE",
+             "CREATE CONSTRAINT ON (o:Order) ASSERT (o.id) IS UNIQUE",
+             "CREATE CONSTRAINT FOR (o:Order) REQUIRE(o.id) IS UNIQUE",
              "create constraint named for (o:`Order`) require o.id is unique",
              "CREATE CONSTRAINT n IF NOT EXISTS FOR (u:User) REQUIRE u.email IS UNIQUE",
              "CREATE CONSTRAINT FOR (o:Order) REQUIRE (o.a, o.b) IS UNIQUE",

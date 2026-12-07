@@ -25,10 +25,10 @@ _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 # --- uniqueness constraint declarations (single property only) ---
 _OLD_DECL = re.compile(
     r"\bCREATE\s+CONSTRAINT(?:\s+(?P<oname>[A-Za-z_][\w]*))?\s+ON\s*\(\s*(?P<ov>[A-Za-z_]\w*)\s*:\s*(?P<olabel>[A-Za-z_]`?[\w`]*)\s*\)\s*"
-    r"ASSERT\s+(?P=ov)\s*\.\s*(?P<oprop>[A-Za-z_]`?[\w`]*)\s+IS\s+UNIQUE\b", re.I)
+    r"ASSERT\s*(?:\(\s*)?\b(?P=ov)\s*\.\s*(?P<oprop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b", re.I)
 _NEW_DECL = re.compile(
     r"\bCREATE\s+CONSTRAINT(?:\s+(?P<nname>[A-Za-z_][\w]*))?(?:\s+IF\s+NOT\s+EXISTS)?\s+FOR\s*\(\s*(?P<nv>[A-Za-z_]\w*)\s*:\s*(?P<nlabel>[A-Za-z_]`?[\w`]*)\s*\)\s*"
-    r"REQUIRE\s+(?P=nv)\s*\.\s*(?P<nprop>[A-Za-z_]`?[\w`]*)\s+IS\s+UNIQUE\b", re.I)
+    r"REQUIRE\s*(?:\(\s*)?\b(?P=nv)\s*\.\s*(?P<nprop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b", re.I)
 # a constraint-like command we deliberately do not parse (composite key, node key, existence...)
 _ANY_CONSTRAINT = re.compile(r"\bCREATE\s+CONSTRAINT\b", re.I)
 

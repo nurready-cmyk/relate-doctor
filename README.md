@@ -2,26 +2,32 @@
 
 # Relate Doctor
 
-**Neo4j → Relate migration readiness, checked by the real Relate planner — plus the hidden risk that per-query checks cannot see: passed queries that rely on a uniqueness guarantee whose declaration was rejected.**
+**Will your Neo4j queries survive the move to Relate? The real Relate planner checks every one — and finds what no query-by-query check can: queries that still pass while the schema rule they rely on is gone.**
 
 Project created by **Nurlan Dyussembayev** for the [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (theme: “Context, Connected”).
 
 > Verified on Python 3.11+ and `relate-db` 1.4.0.
 
-![How Relate Doctor works](docs/infographic.en.svg)
+
+---
+
+## 🔎 What it found in an official Neo4j example
+
+[`neo4j-movies-template`](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11) declares “`User.username` is unique” in the old syntax. Relate rejects that line. [Registration](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L11) still passes planning: it checks that the name is free, then creates the user. After the move, nothing would stop two parallel sign-ups from taking the same name.
+
+The same scan finds lost uniqueness of `User.id` and `Genre.id`, and a lost mandatory property `RATED.rating`. Reproduce: `python scripts/real_world_scan.py --check --project neo4j-movies-template`. *Potential risks found by a narrow check, not proven bugs.*
 
 ---
 
 ## For judges — 60 seconds
 
-1. **No install:** open `docs/demo/index.html` (a recording of a real run) — or run `python -m relate_doctor ui` and click **Try the demo shop**.
+1. **Run it:** `pip install -r requirements.txt`, then `python -m relate_doctor ui` and click **Try the demo shop**. Or `python3 -m http.server -d docs/demo` and open `http://localhost:8000/live.html`: Relate runs in your browser tab.
 2. **Read the result:** 46 plan built / 10 rejected / 3 need review — and the red card: uniqueness of `Order.id` is not established, while 4 queries using that key pass planning.
 3. **See the proof:** Risk graph → *Before / after* → **Prove it** (live engine) → **Re-check with fix** (temporary copy; hidden risks 1 → 0, rejections 10 → 9).
 
 Then, if you want depth: judge-runnable Cypher is in §8, the full report is `docs/demo-report.html`, and the claims table is below §5.
 
 ---
-
 
 ## ⭐ Why Relate Doctor is different
 
@@ -37,7 +43,9 @@ Then, if you want depth: judge-runnable Cypher is in §8, the full report is `do
 >
 > *In our survey of public repositories for this hackathon (early December 2026) we found no other project that checks existing Neo4j application queries against the Relate planner. This is a snapshot of what we could see, not a claim about every submission.*
 
-> **🔎 Found in an official Neo4j example, not only in our demo.** In [`neo4j-movies-template`](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11) the old-syntax rule “`User.username` is unique” is rejected by Relate, while [registration](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L11) still passes planning: it checks that the name is free, then creates the user, and only that rule stops two parallel sign-ups from taking one name. The same scan finds two more lost uniqueness rules (`User.id`, `Genre.id`) and a lost mandatory property (`RATED.rating`). Reproduce: `python scripts/real_world_scan.py --check --project neo4j-movies-template`. These are potential risks found by a narrow check, not proven bugs.
+---
+
+![How Relate Doctor works](docs/infographic.en.svg)
 
 ---
 
@@ -111,12 +119,12 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 229 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 240 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §11 |
 
-Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 229 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
+Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 240 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
 ## Claims a judge can verify
 
@@ -127,7 +135,7 @@ Fit to the judging criteria (self-assessment, no scores): Relate and connected c
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 229 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 240 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -199,7 +207,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (229 pass):
+Tests (240 pass):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -216,7 +224,7 @@ The offline saved-evidence test always runs. One fresh public-repository rerun t
 
 - **Mode:** `in memory` for query checks (`relate.Database(":memory:")` — a check must not change anything persistent) and **single file** for the knowledge graph (`store/relate_doctor.rl`; checks build a temporary copy in the git-ignored `.cache/`, so `check` never modifies tracked files).
 - **Why this mode:** the embedded model means zero infrastructure for the judge — the store is one file in the repository, opened directly with `relate.connect`.
-- **What the graph models:** the user's project — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`; the official knowledge — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
+- **What the graph models:** the user's project — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`, `(:Query)-[:DECLARES]->(:Guarantee)<-[:RELIES_ON]-(:Query)`; the official knowledge — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
 - **What of Relate is used:** `EXPLAIN` with structured plans and notifications via the Python API, engine error fields (`gql_status`, `kind`, `stage`), uniqueness constraints (`FOR … REQUIRE … IS UNIQUE`, verified against the engine), a persistent single-file store, parameterized Cypher with variable-length traversals (`SUPERSEDES*0..`).
 
 ## 8. Cypher a judge can run
@@ -265,7 +273,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 229 tests |
+| `tests/` | 240 tests |
 
 Reproducible planner-only scans of four pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 

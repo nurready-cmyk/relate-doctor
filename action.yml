@@ -20,4 +20,4 @@ runs:
         PYTHONPATH: ${{ github.action_path }}
         RD_PATH: ${{ inputs.path }}
         RD_FAIL_ON: ${{ inputs.fail-on }}
-      run: '"$RUNNER_TEMP/relate-doctor/bin/python" -m relate_doctor.ci_gate --fail-on "$RD_FAIL_ON" -- "$RD_PATH"'
+      run: '"$RUNNER_TEMP/relate-doctor/bin/python" -P -m relate_doctor.ci_gate --fail-on "$RD_FAIL_ON" -- "$RD_PATH"'

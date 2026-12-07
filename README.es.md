@@ -2,26 +2,32 @@
 
 # Relate Doctor
 
-**Evaluación de preparación para la migración de Neo4j a Relate con el planificador real de Relate — más el riesgo oculto que las comprobaciones por consulta no pueden ver: consultas que pasan la verificación pero dependen de una garantía de unicidad cuya declaración fue rechazada.**
+**¿Sobrevivirán tus consultas de Neo4j al paso a Relate? El planificador real de Relate revisa cada una y encuentra lo que ninguna revisión consulta por consulta ve: consultas que siguen pasando mientras la regla de esquema de la que dependen ha desaparecido.**
 
 Proyecto creado por **Nurlan Dyussembayev** para el [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (tema: «Context, Connected»).
 
 > Verificado con Python 3.11+ y `relate-db` 1.4.0.
 
-![Cómo funciona Relate Doctor](docs/infographic.es.svg)
+
+---
+
+## 🔎 Lo que encontró en un ejemplo oficial de Neo4j
+
+[`neo4j-movies-template`](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11) declara «`User.username` es único» con la sintaxis antigua. Relate rechaza esa línea. El [registro](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L11) sigue pasando la planificación: comprueba que el nombre esté libre y luego crea el usuario. Tras la migración, nada impediría que dos registros simultáneos tomaran el mismo nombre.
+
+El mismo análisis halla la unicidad perdida de `User.id` y `Genre.id`, y una propiedad obligatoria perdida, `RATED.rating`. Reproducir: `python scripts/real_world_scan.py --check --project neo4j-movies-template`. *Riesgos potenciales hallados por una comprobación acotada, no errores demostrados.*
 
 ---
 
 ## Para el jurado — 60 segundos
 
-1. **Sin instalación:** abra `docs/demo/index.html` (una grabación de una ejecución real) — o ejecute `python -m relate_doctor ui` y pulse **Try the demo shop**.
+1. **Ejecútalo:** `pip install -r requirements.txt`, luego `python -m relate_doctor ui` y pulsa **Try the demo shop**. O `python3 -m http.server -d docs/demo` y abre `http://localhost:8000/live.html`: Relate funciona en tu pestaña.
 2. **Lea el resultado:** 46 planes construidos / 10 rechazadas / 3 requieren revisión — y la tarjeta roja: la unicidad de `Order.id` no está establecida, mientras 4 consultas que usan esa clave pasan la planificación.
 3. **Vea la prueba:** grafo de riesgo → *Before / after* → **Prove it** (motor en vivo) → **Re-check with fix** (copia temporal; riesgos ocultos 1 → 0, rechazos 10 → 9).
 
 Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe completo es `docs/demo-report.html` y la tabla de afirmaciones sigue a §5.
 
 ---
-
 
 ## ⭐ Por qué Relate Doctor es diferente
 
@@ -37,7 +43,9 @@ Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe comp
 >
 > *En nuestro sondeo de repositorios públicos del hackathon (principios de diciembre de 2026) no encontramos otro proyecto que compruebe consultas de aplicaciones Neo4j existentes con el planificador de Relate. Es una instantánea de lo que pudimos ver, no una afirmación sobre todos los envíos.*
 
-> **🔎 Encontrado en un ejemplo oficial de Neo4j, no solo en nuestra demo.** En [`neo4j-movies-template`](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11) la regla en sintaxis antigua «`User.username` es único» es rechazada por Relate, mientras el [registro](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L11) sigue pasando la planificación: comprueba que el nombre esté libre y luego crea el usuario, y solo esa regla impide que dos registros simultáneos tomen el mismo nombre. El mismo análisis halla otras dos reglas de unicidad perdidas (`User.id`, `Genre.id`) y una propiedad obligatoria perdida (`RATED.rating`). Reproducir: `python scripts/real_world_scan.py --check --project neo4j-movies-template`. Son riesgos potenciales hallados por una comprobación acotada, no errores demostrados.
+---
+
+![Cómo funciona Relate Doctor](docs/infographic.es.svg)
 
 ---
 
@@ -111,12 +119,12 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 229 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 240 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §11 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 229 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 240 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
 
 ## Afirmaciones que el juez puede verificar
 
@@ -127,7 +135,7 @@ Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Rel
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 229 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 240 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -199,7 +207,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (229 pasan):
+Pruebas (240 pasan):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -216,7 +224,7 @@ La prueba sin conexión de las evidencias guardadas siempre se ejecuta. Una prue
 
 - **Modo:** `in memory` para las comprobaciones (`relate.Database(":memory:")` — una comprobación no debe cambiar nada persistente) y **single file** para el grafo de conocimiento (`store/relate_doctor.rl`; las comprobaciones construyen una copia temporal en `.cache/`, ignorada por git, por lo que `check` nunca modifica archivos rastreados).
 - **Por qué este modo:** el modelo embebido significa cero infraestructura para el juez: el almacén es un solo archivo en el repositorio, abierto directamente con `relate.connect`.
-- **Qué modela el grafo:** el proyecto del usuario — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`; el conocimiento oficial — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
+- **Qué modela el grafo:** el proyecto del usuario — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`, `(:Query)-[:DECLARES]->(:Guarantee)<-[:RELIES_ON]-(:Query)`; el conocimiento oficial — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
 - **Qué se usa de Relate:** `EXPLAIN` con planes estructurados y notificaciones vía la API de Python, campos de error del motor (`gql_status`, `kind`, `stage`), restricciones de unicidad (`FOR … REQUIRE … IS UNIQUE`, verificadas con el motor), un almacén persistente de un solo archivo y Cypher parametrizado con recorridos de longitud variable (`SUPERSEDES*0..`).
 
 ## 8. Cypher que el juez puede ejecutar
@@ -265,7 +273,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 229 pruebas |
+| `tests/` | 240 pruebas |
 
 Los análisis reproducibles, solo con el planificador, de cuatro repositorios públicos fijados están registrados en [el manifiesto de proyectos reales](docs/real-world.json), con sus URL, SHA exactos, comandos, versión de Relate y JSON compacto guardado. El script clona fuera de este proyecto, nunca importa ni ejecuta el código objetivo y solo envía las consultas extraídas mediante `EXPLAIN`. Los resultados se registran tal cual y no demuestran incompatibilidad de la aplicación.
 

@@ -16,6 +16,8 @@ _METHODS = {"run", "query", "execute", "executeQuery"}
 # only when the receiver looks like a database. (A wrapper still ends in .run, which is reported.)
 _DRIVER_METHODS = {"run", "executeQuery"}
 _DB_RECEIVER = re.compile(r"neo|graph|db|database|driver|session|tx|trx|transaction|cypher", re.I)
+# without one of these there is nothing to extract, whatever else the file contains
+_CALL_HINT = re.compile(rb"\.\s*(run|query|execute|executeQuery)\b")
 _OBJECT_KEYS = {"text", "query", "cypher", "statement"}
 _FUNCTIONS = {"arrow_function", "function_expression", "function", "generator_function"}
 # nodes whose identifier children create or change a binding
@@ -99,6 +101,8 @@ def _declaration_of(ident):
             if decl.type == "variable_declaration":          # var: function scoped
                 return _enclosing_function(decl), node
             scope = _skip_export(decl.parent)
+            if scope.type in ("switch_case", "switch_default"):   # the whole switch body is one scope
+                scope = scope.parent
             return scope, node
         if node.type == "formal_parameters":
             return node.parent, None
@@ -203,7 +207,10 @@ def scan(path: Path) -> tuple[list[tuple[str | None, int, str | None]], int]:
         parser = _parser(SUFFIXES[path.suffix.lower()])
     except ImportError:
         return [(None, 1, "JS_PARSER_UNAVAILABLE")], 0
-    tree = parser.parse(path.read_bytes())
+    source = path.read_bytes()
+    if not _CALL_HINT.search(source):
+        return [], 0
+    tree = parser.parse(source)
     if tree.root_node.has_error:
         bad = next((n for n in _walk(tree.root_node) if n.is_error or n.is_missing), tree.root_node)
         return [(None, bad.start_point[0] + 1, "JS_SYNTAX_ERROR")], 0

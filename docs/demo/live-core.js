@@ -54,8 +54,8 @@ function sanitize(text) {
   return out.join("");
 }
 
-const OLD_DECL = /\bCREATE\s+CONSTRAINT(?:\s+[A-Za-z_]\w*)?\s+ON\s*\(\s*(?<v>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_]`?[\w`]*)\s*\)\s*ASSERT\s+\k<v>\s*\.\s*(?<prop>[A-Za-z_]`?[\w`]*)\s+IS\s+UNIQUE\b/i;
-const NEW_DECL = /\bCREATE\s+CONSTRAINT(?:\s+[A-Za-z_]\w*)?(?:\s+IF\s+NOT\s+EXISTS)?\s+FOR\s*\(\s*(?<v>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_]`?[\w`]*)\s*\)\s*REQUIRE\s+\k<v>\s*\.\s*(?<prop>[A-Za-z_]`?[\w`]*)\s+IS\s+UNIQUE\b/i;
+const OLD_DECL = /\bCREATE\s+CONSTRAINT(?:\s+[A-Za-z_]\w*)?\s+ON\s*\(\s*(?<v>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_]`?[\w`]*)\s*\)\s*ASSERT\s*(?:\(\s*)?\b\k<v>\s*\.\s*(?<prop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b/i;
+const NEW_DECL = /\bCREATE\s+CONSTRAINT(?:\s+[A-Za-z_]\w*)?(?:\s+IF\s+NOT\s+EXISTS)?\s+FOR\s*\(\s*(?<v>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_]`?[\w`]*)\s*\)\s*REQUIRE\s*(?:\(\s*)?\b\k<v>\s*\.\s*(?<prop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b/i;
 
 export function parseDeclaration(text) {
   const q = sanitize(String(text));

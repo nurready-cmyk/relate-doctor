@@ -24,8 +24,15 @@ class Found:
     reason: str | None = None  # why unresolved
 
 
+# statements that share a first keyword with Cypher but are only valid SQL
+_SQL_ONLY = re.compile(
+    r"^\s*(CREATE\s+(OR\s+REPLACE\s+)?((TEMP|TEMPORARY|UNIQUE)\s+)?(TABLE|VIEW|SEQUENCE|EXTENSION|SCHEMA|TRIGGER|TYPE)\b"
+    r"|CREATE\s+(UNIQUE\s+)?INDEX\s+(IF\s+NOT\s+EXISTS\s+)?[\w\"]+\s+ON\s+[\w\".]+\s*\("
+    r"|DROP\s+(TABLE|VIEW|SEQUENCE|SCHEMA)\b|DELETE\s+FROM\b|SHOW\s+TABLES\b|WITH\s+(RECURSIVE\s+)?\w+\s+AS\s*\()", re.I)
+
+
 def looks_like_cypher(s: str) -> bool:
-    return bool(_CYPHER_START.match(s))
+    return bool(_CYPHER_START.match(s)) and not _SQL_ONLY.match(s)
 
 
 def _split_statements(src: str):
@@ -77,7 +84,8 @@ def from_json(path: Path) -> list[Found]:
     out = []
     for idx, it in enumerate(items if isinstance(items, list) else []):
         q = it if isinstance(it, str) else next((it[k] for k in ("query", "cypher", "q") if isinstance(it, dict) and isinstance(it.get(k), str)), None)
-        if q is not None:
+        # a bare JSON array may hold anything; only an explicit "queries" key makes every string a query
+        if q is not None and (isinstance(data, dict) or looks_like_cypher(q)):
             out.append(Found(q, f"{path}#{idx}", None, "json"))
     return out
 
@@ -213,8 +221,23 @@ def from_js(path: Path) -> tuple[list[Found], int]:
     return [Found(text, str(path), line, "javascript", reason) for text, line, reason in found], skipped
 
 
-# third-party code and build output are not the project's own queries
-_DEPENDENCY_DIRS = {".venv", ".git", "node_modules", "bower_components", "dist", "build", ".next", "coverage"}
+# third-party code is never the project's own queries; build output is skipped for JavaScript only,
+# because "build" or "coverage" can be an ordinary package name elsewhere
+_DEPENDENCY_DIRS = {".venv", ".git", "node_modules", "bower_components"}
+_JS_OUTPUT_DIRS = {"dist", "build", ".next", "coverage"}
+# editor and compiler settings: JSON with comments, never saved queries
+_CONFIG_JSON = re.compile(r"^((ts|js)config.*|\.eslintrc|devcontainer)\.json$", re.I)
+_UI_COMPONENTS = {".vue", ".svelte"}
+
+
+def _skip(path: Path, root: Path) -> bool:
+    folders = set(path.relative_to(root).parts[:-1]) if root.is_dir() else set()
+    suffix = path.suffix.lower()
+    if folders & _DEPENDENCY_DIRS or path.name.endswith((".min.js", "-min.js")):
+        return True
+    if suffix in js_extract.SUFFIXES and folders & _JS_OUTPUT_DIRS:
+        return True
+    return suffix == ".json" and bool(_CONFIG_JSON.match(path.name) or folders & {".vscode", ".devcontainer"})
 
 
 def _rel(f: Path) -> str:
@@ -236,8 +259,7 @@ def extract(paths: list[str]) -> dict:
         if not root.exists():
             raise FileNotFoundError(f"path does not exist: {p}")
         cand = [root] if root.is_file() else sorted(x for x in root.rglob("*")
-                                                    if x.is_file() and not _DEPENDENCY_DIRS & set(x.relative_to(root).parts[:-1])
-                                                    and not x.name.endswith((".min.js", "-min.js")) and not _is_junk(x))
+                                                    if x.is_file() and not _skip(x, root) and not _is_junk(x))
         for f in cand:
             suf = f.suffix.lower()
             if suf in (".cypher", ".cql"):
@@ -246,6 +268,10 @@ def extract(paths: list[str]) -> dict:
                 found += from_json(f); files += 1
             elif suf == ".py":
                 r, s = from_python(f); found += r; skipped += s; files += 1
+            elif suf in _UI_COMPONENTS:
+                src = f.read_text(errors="replace")
+                if "executeQuery" in src or ("neo4j" in src.lower() and ".run(" in src):
+                    found.append(Found(None, str(f), 1, "component", "UNSUPPORTED_SOURCE:" + suf)); files += 1
             elif suf in js_extract.SUFFIXES:
                 r, s = from_js(f); found += r; skipped += s; files += 1
     found.sort(key=lambda x: (x.file.split("#")[0], x.line or 0, x.file))
