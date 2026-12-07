@@ -13,4 +13,5 @@ external/
 !relate_doctor/web/static/index.html
 !docs/demo-report.html
 !docs/demo/*.html
+!scripts/live_demo/*.html
 node_modules/
