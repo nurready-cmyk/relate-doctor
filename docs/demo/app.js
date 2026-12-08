@@ -147,7 +147,10 @@ const currentRisk = rep => risks(rep)[Math.min(state.riskIndex, risks(rep).lengt
 
 function headline(rep) {
   const p = rep.planning, nRisks = risks(rep).length, x = rep.extraction;
-  if (rep.coverage && rep.coverage.state !== "COMPLETE") return "Nothing was checked — this is not a clean result.";
+  const partial = rep.coverage && rep.coverage.state === "PARTIAL";
+  if (rep.coverage && !partial && rep.coverage.state !== "COMPLETE") return "Nothing was checked — this is not a clean result.";
+  if (partial && (x.static_found === 0 || (!p.REJECTED && !risks(rep).length && !otherRisks(rep).length)))
+    return "Part of the project was not checked — this is not a clean result.";
   if (x.static_found === 0) return "No static Cypher queries found; dynamic ones need review.";
   const nOther = otherRisks(rep).length, lost = nRisks + nOther;
   if (!p.REJECTED && !p.REVIEW_REQUIRED && !lost) return "All clear at planning level.";
@@ -235,8 +238,12 @@ function computeTodos(rep) {
     .sort((a, b) => b.queries - a.queries || a.blocker.localeCompare(b.blocker));
   if (noFix[0]) todos.push(`Replace "${noFix[0].blocker}" — ${count(noFix[0].queries, "query", "queries")} in ` +
     `${count(noFix[0].files, "file", "files")}; no automatic rewrite, see the linked documentation`);
-  if (rep.extraction.dynamic_unresolved)
-    todos.push(`Review ${count(rep.extraction.dynamic_unresolved, "dynamic query manually — the tool cannot see its text", "dynamic queries manually — the tool cannot see their text")}`);
+  const unread = (rep.coverage && rep.coverage.unread_files) || [];
+  if (unread.length)
+    todos.unshift(`Check by hand ${count(unread.length, "file that was", "files that were")} NOT read: ${unread.slice(0, 5).join(", ")}${unread.length > 5 ? ", …" : ""}`);
+  const dynamic = rep.items.filter(i => i.warnings.includes("DYNAMIC_QUERY")).length;
+  if (dynamic)
+    todos.push(`Review ${count(dynamic, "dynamic query manually — the tool cannot see its text", "dynamic queries manually — the tool cannot see their text")}`);
   return todos.slice(0, 3);
 }
 

@@ -107,13 +107,13 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "build-store":
         from pathlib import Path
-        from .batch import ADR_DIR, ROOT
+        from .batch import CACHE, CHECKOUT, DEMO_DIR, ROOT
         from .graph import build
-        target = a.store or str(ROOT / "store" / "relate_doctor.rl")
+        target = a.store or str((ROOT / "store" if CHECKOUT else CACHE) / "relate_doctor.rl")
         import os
         from .batch import run_batch as _run
         os.chdir(ROOT)                      # keep stored file paths relative
-        _run(["examples/shop_app"], store=target)   # knowledge graph + demo project's migration map
+        _run([DEMO_DIR.relative_to(ROOT).as_posix()], store=target)   # knowledge graph + demo project's migration map
         print(f"graph store written to {target} (knowledge graph + migration map of examples/shop_app)")
         return 0
     try:

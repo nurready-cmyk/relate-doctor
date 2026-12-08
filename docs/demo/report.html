@@ -123,7 +123,10 @@ const linkTo = (qid, text) => { const a = el("a", text); a.href = "#q" + qid; a.
   if (withFix[0]) todos.push(`Apply the verified rewrite for "${withFix[0].blocker}" — accepted by the planner`);
   const noFix = m.top_blockers.filter(b => !b.with_verified_fix).sort((a, b) => b.queries - a.queries || a.blocker.localeCompare(b.blocker));
   if (noFix[0]) todos.push(`Replace "${noFix[0].blocker}" — ${noFix[0].queries} queries in ${noFix[0].files} files; no automatic rewrite, see the linked documentation`);
-  if (R.extraction.dynamic_unresolved) todos.push(`Review ${R.extraction.dynamic_unresolved} dynamic queries manually — the tool cannot see their text`);
+  const unread = (R.coverage && R.coverage.unread_files) || [];
+  if (unread.length) todos.unshift(`Check by hand ${unread.length} file(s) that were NOT read: ${unread.slice(0, 5).join(", ")}${unread.length > 5 ? ", …" : ""}`);
+  const dynamic = R.items.filter(i => i.warnings.includes("DYNAMIC_QUERY")).length;
+  if (dynamic) todos.push(`Review ${dynamic} dynamic queries manually — the tool cannot see their text`);
   if (todos.length) { const panel = el("div", null, "panel"), ol = el("ol");
     panel.append(el("b", "What to do first"), ol);
     todos.slice(0, 3).forEach(t => ol.append(el("li", t))); $("todo").append(panel); }

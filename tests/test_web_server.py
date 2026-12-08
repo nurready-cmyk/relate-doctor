@@ -2,7 +2,7 @@
 import io, json, time, urllib.request, urllib.error, zipfile
 from pathlib import Path
 import pytest
-from relate_doctor.web.server import JOBS_DIR, _safe_extract, make_handler
+from relate_doctor.web.server import JOBS_DIR, _safe_extract, make_handler, MAX_FILES, MAX_ZIP_BYTES
 from http.server import ThreadingHTTPServer
 import threading
 
@@ -116,7 +116,7 @@ def test_zip_symlink_blocked(tmp_path):
 
 
 def test_zip_too_many_files_blocked(tmp_path):
-    with zipfile.ZipFile(_zip([(f"f{i}.txt", "x") for i in range(201)])) as zf:
+    with zipfile.ZipFile(_zip([(f"f{i}.cypher", "x") for i in range(MAX_FILES + 1)])) as zf:
         with pytest.raises(ValueError, match="too many files"):
             _safe_extract(zf, tmp_path)
 
@@ -143,8 +143,8 @@ def test_upload_too_large_rejected(server):
     conn.putheader("Cookie", f"rd_session={TOKEN}")
     conn.putheader("X-Session-Token", TOKEN)
     conn.putheader("Content-Type", "application/zip")
-    conn.putheader("Content-Length", str(10 * 1024 * 1024 + 1))
-    conn.endheaders(b"x")            # server answers before reading the declared 10 MB
+    conn.putheader("Content-Length", str(MAX_ZIP_BYTES + 1))
+    conn.endheaders(b"x")            # server answers before reading the declared body
     resp = conn.getresponse()
     body = resp.read()
     conn.close()

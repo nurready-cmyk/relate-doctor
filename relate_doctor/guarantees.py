@@ -9,11 +9,11 @@ excludes it.
 """
 from __future__ import annotations
 import re
-from .hidden_risk import _IDENT, _clean, _sanitize, find_key_usages, parse_constraint
+from .hidden_risk import _IDENT, _clean, _sanitize, find_key_usages, parse_constraint, top_level_map
 
 NOT_NULL, NODE_KEY, UNIQUE = "MANDATORY_PROPERTY", "NODE_KEY", "COMPOSITE_UNIQUENESS"
 
-_NAME = r"(?:\s+(?!ON\b|FOR\b|IF\b)[A-Za-z_]\w*)?(?:\s+IF\s+NOT\s+EXISTS)?"
+_NAME = r"(?:\s+(?!ON\b|FOR\b|IF\b)(?:\$?[A-Za-z_]\w*|`[^`]*`))?(?:\s+IF\s+NOT\s+EXISTS)?"
 _HEAD = (r"\bCREATE\s+CONSTRAINT" + _NAME + r"\s+(?:ON|FOR)\s*"
          r"(?:\(\s*(?P<nv>[A-Za-z_]\w*)\s*:\s*(?P<label>[A-Za-z_`][\w`]*)\s*\)"
          r"|\(\s*\)\s*<?-\s*\[\s*(?P<rv>[A-Za-z_]\w*)\s*:\s*(?P<type>[A-Za-z_`][\w`]*)\s*\]\s*->?\s*\(\s*\))"
@@ -23,7 +23,7 @@ _NOT_NULL = re.compile(_HEAD + r"(?P<v>[A-Za-z_]\w*)\s*\.\s*(?P<prop>[A-Za-z_`][
 _KEYED = re.compile(_HEAD + r"(?P<list>\([^()]*\)|[A-Za-z_]\w*\s*\.\s*[A-Za-z_`][\w`]*)\s+IS\s+(?P<what>NODE\s+KEY|UNIQUE)\b", re.I)
 _MEMBER = re.compile(r"^\s*(?P<v>[A-Za-z_]\w*)\s*\.\s*(?P<prop>[A-Za-z_`][\w`]*)\s*$")
 _REL = re.compile(r"-\s*\[\s*(?P<var>[A-Za-z_]\w*)?\s*:\s*(?P<types>[A-Za-z_`][\w`]*(?:\s*\|\s*:?\s*[A-Za-z_`][\w`]*)*)"
-                  r"\s*(?:\*[\d.\s]*)?(?:\{(?P<props>[^}]*)\})?\s*\]")
+                  r"\s*(?:\*[\d.\s]*)?(?P<brace>\{)?")
 _PROP_KEY = re.compile(r"(?P<prop>[A-Za-z_`][\w`]*)\s*:")
 
 
@@ -64,7 +64,7 @@ def relationship_usages(query: str) -> list[dict]:
         if m.group("var"):
             bound.setdefault(m.group("var"), set()).update(types)
         if len(types) == 1:
-            for pk in _PROP_KEY.finditer(m.group("props") or ""):
+            for pk in _PROP_KEY.finditer(top_level_map(q, m.end()) if m.group("brace") else ""):
                 out.append({"label": types[0], "property": _clean(pk.group("prop")), "how": "PATTERN"})
     for var, types in bound.items():
         if len(types) != 1:

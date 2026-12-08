@@ -3,7 +3,12 @@ name = "relate-doctor"
 version = "0.1.0"
 description = "Neo4j to Relate Cypher migration readiness analyzer (EXPLAIN-based)"
 requires-python = ">=3.11"
-dependencies = ["relate-db==1.4.0"]
+dependencies = [
+    "relate-db==1.4.0",
+    "tree-sitter==0.27.0",
+    "tree-sitter-javascript==0.25.0",
+    "tree-sitter-typescript==0.23.2",
+]
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0"]
@@ -16,7 +21,16 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["relate_doctor"]
+# the Relate documentation snapshot and the demo shop travel with the installed package
+packages = ["relate_doctor", "relate_doctor.web", "relate_doctor.knowledge", "relate_doctor.demo"]
+
+[tool.setuptools.package-dir]
+relate_doctor = "relate_doctor"
+"relate_doctor.knowledge" = "vendor/relate-docs"
+"relate_doctor.demo" = "examples/shop_app"
 
 [tool.setuptools.package-data]
 relate_doctor = ["report_template.html"]
+"relate_doctor.web" = ["static/*"]
+"relate_doctor.knowledge" = ["**/*"]
+"relate_doctor.demo" = ["**/*"]

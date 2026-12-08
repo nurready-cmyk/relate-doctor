@@ -51,6 +51,15 @@ Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe comp
 
 ---
 
+## Quién lo necesita — y quién no
+
+- **Lo necesita:** un equipo que migra una aplicación Neo4j a Relate y aún conserva scripts de esquema de la época de Neo4j 4, construcciones eliminadas o llamadas `apoc.*`/`gds.*`; un agente de IA que escribe Cypher para Relate.
+- **Lo necesita menos:** el código que ya usa la sintaxis actual. La comprobación con el planificador y la puerta de pull request siguen sirviendo, pero no espere garantías perdidas: Relate aceptó todas las formas actuales de restricción que probamos.
+- **Todavía no:** Java, Go, C#, Kotlin, Ruby, PHP y los notebooks no se analizan. Los archivos que hablan con Neo4j aparecen como **no comprobados** (cobertura `PARTIAL`), nunca se omiten en silencio.
+- **Con franqueza:** es una revisión de preparación para una migración y una puerta mientras dura, no un servicio de monitorización.
+
+---
+
 ## 🚦 Úsalo como barrera en los pull requests (GitHub Actions)
 
 Añádelo a un workflow; el job se pone rojo ante una consulta rechazada o un riesgo oculto, con anotaciones en las líneas exactas. También se pone rojo si no se pudo comprobar nada. `fail-on: review` hace fallar además las consultas que requieren revisión.
@@ -121,12 +130,12 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 243 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 258 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §11 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 243 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 258 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
 
 ## Afirmaciones que el juez puede verificar
 
@@ -137,7 +146,7 @@ Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Rel
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 243 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 258 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -155,6 +164,14 @@ python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt     # relate-db==1.4.0
 ```
+
+O instálelo como comando (desde un clon: `pip install .`):
+
+```bash
+pip install git+https://github.com/nurready-cmyk/relate-doctor.git
+```
+
+y después `relate-doctor ui` o `relate-doctor check <paths>`.
 
 Comprobar el proyecto de demostración (una aplicación de tienda online escrita por nosotros para la demo — no es un proyecto real):
 
@@ -209,7 +226,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (243 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
+Pruebas (258 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -275,13 +292,13 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 243 pruebas |
+| `tests/` | 258 pruebas |
 
 Los análisis reproducibles, solo con el planificador, de cuatro repositorios públicos fijados están registrados en [el manifiesto de proyectos reales](docs/real-world.json), con sus URL, SHA exactos, comandos, versión de Relate y JSON compacto guardado. El script clona fuera de este proyecto, nunca importa ni ejecuta el código objetivo y solo envía las consultas extraídas mediante `EXPLAIN`. Los resultados se registran tal cual y no demuestran incompatibilidad de la aplicación.
 
 ## 10. Limitaciones conocidas
 
-- Solo se analizan las fuentes compatibles: Python, JavaScript, TypeScript, JSON y `.cypher`/`.cql`. Java, Go y C# aún no se leen. En JavaScript/TypeScript solo se planifican las cadenas pasadas directamente a `.run`, `.query`, `.execute` o `.executeQuery` (se siguen constantes, `+` y `[…].join()` de constantes); lo demás se informa para revisión, un archivo que el analizador no puede leer entero se informa completo, y se omiten `node_modules`, `dist`, `build` y archivos minificados. Un análisis vacío nunca se informa como limpio: una ruta inexistente es un error y un proyecto sin archivos compatibles o sin consultas reconocidas se informa como cobertura incompleta (código 11).
+- Solo se analizan las fuentes compatibles: Python, JavaScript, TypeScript, JSON y `.cypher`/`.cql`. Java, Go, C#, otros lenguajes y los notebooks aún no se leen: un archivo que habla con Neo4j se informa como no comprobado y la cobertura pasa a `PARTIAL`, igual que con archivos ilegibles y enlaces que salen del proyecto. La aplicación web solo descomprime archivos de código (hasta 50 MB de zip y 2000 archivos de código). En JavaScript/TypeScript solo se planifican las cadenas pasadas directamente a `.run`, `.query`, `.execute` o `.executeQuery` (se siguen constantes, `+` y `[…].join()` de constantes); lo demás se informa para revisión, un archivo que el analizador no puede leer entero se informa completo, y se omiten `node_modules`, `dist`, `build` y archivos minificados. Un análisis vacío nunca se informa como limpio: una ruta inexistente es un error y un proyecto sin archivos compatibles o sin consultas reconocidas se informa como cobertura incompleta (código 11).
 - El hallazgo de riesgo oculto significa: existe una declaración de unicidad rechazada para una etiqueta y propiedad, y una consulta aceptada usa esa misma clave. No demuestra que la lógica de negocio dependa de la unicidad; marca un riesgo potencial que hay que revisar. Los usos de clave que el análisis no puede resolver se listan para revisión, no se descartan.
 - La declaración rechazada de la demo es una forma de Neo4j 4.x que Neo4j 5 también eliminó, así que el riesgo afecta a proyectos que aún conservan esos scripts de esquema. En `relate-db` 1.4.0 probamos además nueve formas de restricción con sintaxis actual (unicidad simple y compuesta, node key, key, not-null, tipo de propiedad, unicidad en relaciones); todas fueron aceptadas. Una excepción: `OPTIONS {indexProvider: …}` se rechaza.
 - `EXPLAIN` no ve errores que solo aparecen en ejecución; `PLAN_BUILT` nunca afirma equivalencia de resultados con Neo4j.

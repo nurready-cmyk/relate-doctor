@@ -36,6 +36,7 @@ export function replanRecorded(RelateDb, recorded) {
 
 // Blank out comments and literal contents, so a declaration is never read from inside them.
 // Mirrors relate_doctor/hidden_risk.py (_sanitize, parse_constraint); parity is tested.
+const QUOTED = /`[A-Za-z_][A-Za-z0-9_]*`(?!`)/y;
 function sanitize(text) {
   const out = text.split("");
   let i = 0, quote = null;
@@ -46,6 +47,8 @@ function sanitize(text) {
       if (c === "\\" && i + 1 < text.length) { out[i] = out[i + 1] = " "; i++; }
       else if (c === quote) quote = null;
       else out[i] = " ";
+    } else if (c === "`" && (QUOTED.lastIndex = i, QUOTED.exec(text))) {
+      out[i] = out[QUOTED.lastIndex - 1] = " "; i = QUOTED.lastIndex; continue;   // `User` is User
     } else if (c === "'" || c === '"' || c === "`") quote = c;
     else if (text.startsWith("//", i)) { let j = text.indexOf("\n", i); j = j < 0 ? text.length : j; blank(i, j); i = j; continue; }
     else if (text.startsWith("/*", i)) { let j = text.indexOf("*/", i + 2); j = j < 0 ? text.length : j + 2; blank(i, j); i = j; continue; }
@@ -54,8 +57,8 @@ function sanitize(text) {
   return out.join("");
 }
 
-const OLD_DECL = /\bCREATE\s+CONSTRAINT(?:\s+[A-Za-z_]\w*)?\s+ON\s*\(\s*(?<v>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_]`?[\w`]*)\s*\)\s*ASSERT\s*(?:\(\s*)?\b\k<v>\s*\.\s*(?<prop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b/i;
-const NEW_DECL = /\bCREATE\s+CONSTRAINT(?:\s+[A-Za-z_]\w*)?(?:\s+IF\s+NOT\s+EXISTS)?\s+FOR\s*\(\s*(?<v>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_]`?[\w`]*)\s*\)\s*REQUIRE\s*(?:\(\s*)?\b\k<v>\s*\.\s*(?<prop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b/i;
+const OLD_DECL = /\bCREATE\s+CONSTRAINT(?:\s+(?:\$?[A-Za-z_]\w*|`[^`]*`))?\s+ON\s*\(\s*(?<v>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_]`?[\w`]*)\s*\)\s*ASSERT\s*(?:\(\s*)?\b\k<v>\s*\.\s*(?<prop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b/i;
+const NEW_DECL = /\bCREATE\s+CONSTRAINT(?:\s+(?:\$?[A-Za-z_]\w*|`[^`]*`))?(?:\s+IF\s+NOT\s+EXISTS)?\s+FOR\s*\(\s*(?<v>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_]`?[\w`]*)\s*\)\s*REQUIRE\s*(?:\(\s*)?\b\k<v>\s*\.\s*(?<prop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b/i;
 
 export function parseDeclaration(text) {
   const q = sanitize(String(text));

@@ -7,23 +7,24 @@ planned with EXPLAIN only. Temporary copies live under the git-ignored .cache/jo
 and are removed when the server stops.
 """
 from __future__ import annotations
-import atexit, difflib, io, json, re, secrets, shutil, threading, zipfile
+import atexit, difflib, io, json, re, secrets, shutil, threading, zipfile, zlib
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from ..guarantees import describe
-from ..batch import ROOT, run_batch
+from ..batch import CACHE, DEMO_DIR as DEMO, ROOT, run_batch
+from ..extract import _DEPENDENCY_DIRS, READ_SUFFIXES
 from ..hidden_risk import prove_constraint_effect, suggest_fixed_constraint
 from ..report_html import render_html
 
 STATIC = Path(__file__).with_name("static")
-JOBS_DIR = ROOT / ".cache" / "jobs"
-DEMO = ROOT / "examples" / "shop_app"
+JOBS_DIR = CACHE / "jobs"
 
-MAX_ZIP_BYTES = 10 * 1024 * 1024
-MAX_FILES = 200
-MAX_TOTAL_UNCOMPRESSED = 50 * 1024 * 1024
+MAX_ZIP_BYTES = 50 * 1024 * 1024
+MAX_FILES = 2000                      # source files actually unpacked; images and the like are skipped
+MAX_ENTRIES = 50_000
+MAX_TOTAL_UNCOMPRESSED = 100 * 1024 * 1024
 MAX_JOBS = 8
 ALLOWED_HOSTS = re.compile(r"^(127\.0\.0\.1|localhost)(:\d+)?$")
 
@@ -40,21 +41,28 @@ def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> int:
     """Extract a zip into dest. Limits are enforced from headers BEFORE writing, and the
     actually-written bytes are counted DURING writing with an immediate stop at the limit.
     Traversal and symlinks are rejected. Returns file count."""
-    infos = [i for i in zf.infolist() if not i.filename.endswith("/")]
+    entries = [i for i in zf.infolist() if not i.filename.endswith("/")]
+    if len(entries) > MAX_ENTRIES:
+        raise ValueError(f"too many entries (limit {MAX_ENTRIES})")
+    root = dest.resolve()
+    infos = []
+    for info in entries:                      # every entry is validated, only source files are written
+        if ((info.external_attr >> 16) & 0o170000) == 0o120000:
+            raise ValueError(f"symbolic link not allowed: {info.filename}")
+        target = (dest / info.filename).resolve()
+        if target == root or not target.is_relative_to(root):
+            raise ValueError(f"path escapes the target directory: {info.filename}")
+        parts = target.relative_to(root).parts
+        if target.suffix.lower() in READ_SUFFIXES and not set(parts[:-1]) & _DEPENDENCY_DIRS:
+            infos.append(info)
     if len(infos) > MAX_FILES:
-        raise ValueError(f"too many files (limit {MAX_FILES})")
+        raise ValueError(f"too many files (limit {MAX_FILES} source files)")
     declared = sum(max(i.file_size, 0) for i in infos)
     if declared > MAX_TOTAL_UNCOMPRESSED:
         raise ValueError(f"declared uncompressed size above the {MAX_TOTAL_UNCOMPRESSED // 1024 // 1024} MB limit")
     written, count = 0, 0
     for info in infos:
-        name = info.filename
-        mode = (info.external_attr >> 16) & 0o170000
-        if mode == 0o120000:
-            raise ValueError(f"symbolic link not allowed: {name}")
-        target = (dest / name).resolve()
-        if target == dest.resolve() or not target.is_relative_to(dest.resolve()):
-            raise ValueError(f"path escapes the target directory: {name}")
+        target = (dest / info.filename).resolve()
         target.parent.mkdir(parents=True, exist_ok=True)
         count += 1
         with zf.open(info) as src, open(target, "wb") as out:
@@ -82,9 +90,10 @@ class Job:
                 rp = pp.resolve()
                 self.hidden_prefixes.append(rp.as_posix() + "/")
                 try:  # extraction may also report the cwd-relative form of the same prefix
-                    self.hidden_prefixes.append(rp.relative_to(ROOT).as_posix() + "/")
+                    self.hidden_prefixes.append(rp.relative_to(Path.cwd().resolve()).as_posix() + "/")
                 except ValueError:
                     pass
+        self.hidden_prefixes.sort(key=len, reverse=True)      # the absolute form first, or a part of it is left behind
 
     def _strip(self, payload):
         if not self.hidden_prefixes:
@@ -201,9 +210,15 @@ def make_handler(token: str):
 
         def _body(self, limit: int) -> bytes:
             length = int(self.headers.get("Content-Length") or 0)
-            if length > limit:
+            if length < 0 or length > limit:
                 raise ValueError("request too large")
             return self.rfile.read(length)
+
+        def _payload(self) -> dict:
+            payload = json.loads(self._body(4096) or b"{}")
+            if not isinstance(payload, dict):
+                raise ValueError("a JSON object is expected")
+            return payload
 
         # ---------- GET ----------
         def do_GET(self):
@@ -265,24 +280,27 @@ def make_handler(token: str):
                     except zipfile.BadZipFile:
                         shutil.rmtree(src.parent, ignore_errors=True)
                         raise ValueError("not a zip file")
+                    except (OSError, RuntimeError, NotImplementedError, zlib.error):   # damaged, encrypted or clashing entries
+                        shutil.rmtree(src.parent, ignore_errors=True)
+                        raise ValueError("the zip could not be unpacked (damaged, encrypted or conflicting entries)")
                     except ValueError:
                         shutil.rmtree(src.parent, ignore_errors=True)
                         raise
                     job = STATE.start("uploaded project", [src], jid=jid)
                     return self._json(200, {"job": job.id})
                 if path == "/api/prove":
-                    payload = json.loads(self._body(4096) or b"{}")
+                    payload = self._payload()
                     return self._json(200, prove_constraint_effect(str(payload.get("label", "")),
                                                                    str(payload.get("property", ""))))
                 if path == "/api/recheck":
-                    payload = json.loads(self._body(4096) or b"{}")
+                    payload = self._payload()
                     job = STATE.get(str(payload.get("job", "")))
                     if not job or job.stage != "done":
                         return self._json(404, {"error": "no finished job"})
                     return self._json(200, _recheck(job, label=payload.get("label"),
                                                    property_=payload.get("property")))
                 if path == "/api/graph-query":
-                    payload = json.loads(self._body(4096) or b"{}")
+                    payload = self._payload()
                     job = STATE.get(str(payload.get("job", "")))
                     preset = str(payload.get("preset", ""))
                     if preset not in PRESET_QUERIES:
@@ -298,6 +316,8 @@ def make_handler(token: str):
                 return self._json(400, {"error": str(e)})
             except json.JSONDecodeError:
                 return self._json(400, {"error": "invalid json"})
+            except Exception as e:               # always answer; never drop the connection
+                return self._json(500, {"error": f"internal error: {type(e).__name__}"})
             return self._json(404, {"error": "not found"})
 
     return Handler

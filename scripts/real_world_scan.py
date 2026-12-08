@@ -25,7 +25,7 @@ DEFAULT_MANIFEST = ROOT / "docs" / "real-world.json"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 SUPPORTED_SUFFIXES = {".py", ".json", ".cypher", ".cql", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".tsx"}
-VALID_COVERAGE = {"COMPLETE", "NO_SUPPORTED_FILES", "NO_QUERIES_FOUND"}
+VALID_COVERAGE = {"COMPLETE", "PARTIAL", "NO_SUPPORTED_FILES", "NO_QUERIES_FOUND"}
 VALID_STATUSES = {"PLAN_BUILT", "REJECTED", "REVIEW_REQUIRED"}
 
 

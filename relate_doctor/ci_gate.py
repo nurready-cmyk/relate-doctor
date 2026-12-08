@@ -26,13 +26,15 @@ def _where(loc: dict) -> str:
 
 def verdict(rep: dict, fail_on: str) -> tuple[bool, str]:
     p = rep["planning"]
-    if rep["coverage"]["state"] != "COMPLETE":
+    partial = rep["coverage"]["state"] == "PARTIAL"
+    unread = f"; {len(rep['coverage']['unread_files'])} file(s) were NOT checked" if partial else ""
+    if rep["coverage"]["state"] not in ("COMPLETE", "PARTIAL"):
         return False, f"nothing was checked ({rep['coverage']['state']}): this is not a clean result"
     if p["REJECTED"]:
-        return False, f"{p['REJECTED']} rejected by the Relate planner"
+        return False, f"{p['REJECTED']} rejected by the Relate planner" + unread
     if fail_on == "review" and p["REVIEW_REQUIRED"]:
-        return False, f"{p['REVIEW_REQUIRED']} need manual review"
-    return True, "no rejected queries" + (f"; {p['REVIEW_REQUIRED']} still need manual review" if p["REVIEW_REQUIRED"] else "")
+        return False, f"{p['REVIEW_REQUIRED']} need manual review" + unread
+    return True, "no rejected queries" + (f"; {p['REVIEW_REQUIRED']} still need manual review" if p["REVIEW_REQUIRED"] else "") + unread
 
 
 def annotations(rep: dict) -> list[str]:

@@ -12,7 +12,11 @@ from .diagnose import evidence, doc_evidence, doc_evidence_by_code, doc_evidence
 from . import guarantees, hidden_risk
 
 ROOT = Path(__file__).resolve().parent.parent
-ADR_DIR = ROOT / "vendor" / "relate-docs" / "adr"
+# running from a clone, or installed with pip (then the data sits inside the package and ROOT is read-only ground)
+CHECKOUT = (ROOT / "vendor" / "relate-docs").is_dir()
+ADR_DIR = (ROOT / "vendor" / "relate-docs" if CHECKOUT else Path(__file__).parent / "knowledge") / "adr"
+DEMO_DIR = ROOT / "examples" / "shop_app" if CHECKOUT else Path(__file__).parent / "demo"
+CACHE = ROOT / ".cache" if CHECKOUT else Path.home() / ".cache" / "relate-doctor"
 LIMITATIONS = [
     "PLAN_BUILT means Relate's planner accepted the statement; it does not prove the query returns the same results as on Neo4j.",
     "Only static query strings are extracted; dynamic queries are reported as DYNAMIC_QUERY and not analysed.",
@@ -33,6 +37,11 @@ def gate_many(texts: list[str], timeout: int) -> list[dict]:
         return json.loads(p.stdout)
     except (subprocess.TimeoutExpired, RuntimeError, json.JSONDecodeError):
         return [{"status": REVIEW_REQUIRED, "error": None, "notifications": [], "warnings": ["GATE_UNAVAILABLE"], "plan_operators": []} for _ in texts]
+
+
+# the whole file was not read, as opposed to one query inside a readable file being dynamic
+UNREAD = ("UNSUPPORTED_SOURCE", "UNREADABLE_FILE", "OUTSIDE_PROJECT_LINK", "PYTHON_SYNTAX_ERROR", "JS_SYNTAX_ERROR",
+          "JS_PARSER_UNAVAILABLE", "INVALID_JSON")
 
 
 USER_DOCS = ("limitations.md", "reference/")
@@ -91,9 +100,9 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
     results = gate_many(keys, timeout)
     note("plan")
 
-    graph = build(ADR_DIR, store or str(ROOT / ".cache" / "relate_doctor.rl"), docs_dir=ADR_DIR.parent)
+    graph = build(ADR_DIR, store or str(CACHE / "relate_doctor.rl"), docs_dir=ADR_DIR.parent)
     note("graph")
-    items, fixes_proposed, fixes_verified = [], 0, 0
+    items = []
     for i, (text, res) in enumerate(zip(keys, results)):
         item = {"id": i + 1, "query": text, "locations": uniq[text], "status": res["status"], "warnings": res["warnings"],
                 "error": res["error"], "notifications": res["notifications"], "diagnosis": None, "remediation": None}
@@ -110,15 +119,15 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
                 "evidence": [{"adr": e["mentioned_in"], "title_overlap": e["overlap"], "later_decisions": [c for c in e["chain"] if c != e["mentioned_in"]],
                               "note": "SUPERSEDES edges may be partial; verify before treating as current"} for e in ev[:3]],
             }
-            fx = suggest(text, kind, lambda t: gate_many([t], 30)[0]["status"])
-            if fx:
-                fixes_proposed += 1
-                fixes_verified += fx["verification"] == PLAN_BUILT
-                item["remediation"] = fx
+            item["remediation"] = suggest(text, kind, lambda t: None)    # verified together below
         items.append(item)
+    proposed = [it["remediation"] for it in items if it["remediation"]]
+    for fx, res in zip(proposed, gate_many([fx["fixed_query"] for fx in proposed], timeout)):
+        fx["verification"] = res["status"]
+    fixes_proposed, fixes_verified = len(proposed), sum(fx["verification"] == PLAN_BUILT for fx in proposed)
     for f in dynamic:
         items.append({"id": len(items) + 1, "query": None, "locations": [{"file": f.file, "line": f.line}], "status": REVIEW_REQUIRED,
-                      "warnings": ["DYNAMIC_QUERY"], "error": None, "notifications": [], "diagnosis": {"reason": f.reason}, "remediation": None})
+                      "warnings": [(f.reason or "DYNAMIC_QUERY").split(":")[0]], "error": None, "notifications": [], "diagnosis": {"reason": f.reason}, "remediation": None})
     for item in items:
         item["blocker"] = blocker_name(item) if item["status"] == REJECTED else None
     add_project(graph, items)
@@ -156,12 +165,17 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
     migration_map["risk_graph_query"] = RISK_GRAPH_QUERY
     migration_map["guarantee_risks"] = other_risks
     migration_map["guarantee_risk_query"] = guarantees.GUARANTEE_QUERY
+    unread = sorted({f.file for f in dynamic if f.reason.startswith(UNREAD)})
     if ex["files"] == 0:
         coverage = {"state": "NO_SUPPORTED_FILES",
                     "note": "No supported source files (.py, .js, .ts, .json, .cypher, .cql) were found. This is NOT a clean result: nothing was checked."}
     elif not items:
         coverage = {"state": "NO_QUERIES_FOUND",
                     "note": "Supported files were scanned but no Cypher query was recognised. This is NOT a clean result: queries in other languages or built dynamically are not seen."}
+    elif unread:
+        coverage = {"state": "PARTIAL", "unread_files": unread,
+                    "note": f"{len(unread)} file(s) could not be read (unsupported language, broken syntax or a link outside the project). "
+                            "Queries in them were NOT checked."}
     else:
         coverage = {"state": "COMPLETE", "note": "Supported sources scanned: .py, JavaScript, TypeScript, .json, .cypher, .cql."}
     counts = collections.Counter(i["status"] for i in items)

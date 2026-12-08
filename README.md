@@ -51,6 +51,15 @@ Then, if you want depth: judge-runnable Cypher is in §8, the full report is `do
 
 ---
 
+## Who needs it — and who does not
+
+- **Needs it:** a team moving a Neo4j application to Relate that still carries Neo4j 4-era schema scripts, removed constructs or `apoc.*`/`gds.*` calls; an AI agent writing Cypher for Relate.
+- **Needs it less:** code already on current syntax. The planner check and the pull-request gate still apply, but do not expect lost guarantees: Relate accepted every current constraint form we tried.
+- **Not yet:** Java, Go, C#, Kotlin, Ruby, PHP and notebooks are not analysed. Files that talk to Neo4j are listed as **not checked** (coverage `PARTIAL`), never passed over silently.
+- **Honest shape:** a readiness check for a migration and a gate while it is under way, not a monitoring service.
+
+---
+
 ## 🚦 Use it as a pull-request gate (GitHub Actions)
 
 Add to a workflow; the job turns red on a rejected query or a hidden risk, with annotations on the exact lines. It is also red when nothing could be checked. `fail-on: review` makes queries needing review fail too.
@@ -121,12 +130,12 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 243 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 258 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §11 |
 
-Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 243 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
+Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 258 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
 ## Claims a judge can verify
 
@@ -137,7 +146,7 @@ Fit to the judging criteria (self-assessment, no scores): Relate and connected c
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 243 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 258 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -155,6 +164,14 @@ python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt     # relate-db==1.4.0
 ```
+
+Or install it as a command (from a clone: `pip install .`):
+
+```bash
+pip install git+https://github.com/nurready-cmyk/relate-doctor.git
+```
+
+then `relate-doctor ui` or `relate-doctor check <paths>`.
 
 Check the demo project (an online-shop app we wrote for demonstration — not a real project):
 
@@ -209,7 +226,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (243 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
+Tests (258 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -275,13 +292,13 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 243 tests |
+| `tests/` | 258 tests |
 
 Reproducible planner-only scans of four pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 
 ## 10. Known limitations
 
-- Only supported sources are scanned: Python, JavaScript, TypeScript, JSON and `.cypher`/`.cql` files. Java, Go and C# are not read yet. In JavaScript/TypeScript only strings passed directly to `.run`, `.query`, `.execute` or `.executeQuery` are planned (constants, `+` and `[…].join()` of constants are followed); anything else is reported for review, a file the parser cannot read completely is reported as a whole, and `node_modules`, `dist`, `build` and minified files are skipped. An empty scan is never reported as clean: a missing path is an error, a project with no supported files or no recognised queries is reported as incomplete coverage (exit code 11).
+- Only supported sources are scanned: Python, JavaScript, TypeScript, JSON and `.cypher`/`.cql` files. Java, Go, C#, other languages and notebooks are not read yet: a file that talks to Neo4j is reported as not checked and coverage becomes `PARTIAL`, as it does for unreadable files and links that leave the project. The web app unpacks only source files (up to 50 MB of zip and 2000 source files). In JavaScript/TypeScript only strings passed directly to `.run`, `.query`, `.execute` or `.executeQuery` are planned (constants, `+` and `[…].join()` of constants are followed); anything else is reported for review, a file the parser cannot read completely is reported as a whole, and `node_modules`, `dist`, `build` and minified files are skipped. An empty scan is never reported as clean: a missing path is an error, a project with no supported files or no recognised queries is reported as incomplete coverage (exit code 11).
 - The hidden-risk finding means: a rejected uniqueness declaration exists for a label and property, and an accepted query uses that same key. It does not prove the business logic depends on uniqueness; it marks a potential risk to review. Key usages the analysis cannot resolve are listed under review, not dropped.
 - The demo's rejected declaration is a Neo4j 4.x form that Neo4j 5 also removed, so the risk concerns projects that still carry such schema scripts. On `relate-db` 1.4.0 we also tried nine current-syntax constraint forms (single and composite uniqueness, node key, key, not-null, property type, relationship uniqueness); all were accepted. One exception: `OPTIONS {indexProvider: …}` is rejected.
 - `EXPLAIN` does not see errors that only appear at execution time; `PLAN_BUILT` never claims result equivalence with Neo4j.
