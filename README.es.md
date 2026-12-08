@@ -11,6 +11,20 @@ Proyecto creado por **Nurlan Dyussembayev** para el [Relate by Neo4j Hackathon 2
 
 ---
 
+## ⚡ En un vistazo
+
+| Qué puntúa el hackathon | Qué hace este proyecto | Compruébalo |
+|---|---|---|
+| **Relate y contexto conectado** | Las respuestas son caminos en un grafo Relate: *regla rechazada → propiedad → consultas que aún pasan*. Una comprobación consulta a consulta no lo ve | Cypher del §8, grafo de riesgo en la app |
+| **Funcionalidad** | CLI, app web local, parche de migración, GitHub Action, servidor MCP, página WebAssembly en vivo; 274 pruebas, CI en Linux, macOS y Windows | `.github/workflows/ci.yml` |
+| **Utilidad** | Un equipo que sale de Neo4j sabe qué se rompe, qué *deja de estar protegido sin avisar*, y recibe un parche | el ejemplo oficial de Neo4j, abajo |
+| **Documentación y reproducibilidad** | Tres idiomas, capturas reales, cada número se reproduce con un comando | §6, `docs/real-world.json` |
+| **Creatividad** | Comprueba no solo lo que el código dice, sino **lo que el código da por supuesto** | las dos secciones siguientes |
+
+**Capacidades de Relate usadas:** Python embebido (filtro del planificador con `EXPLAIN`, base en memoria y de un solo archivo, Cypher sobre el grafo del proyecto) y WebAssembly en el navegador. **Terceros:** `tree-sitter`. **Herramientas de IA:** Claude Code, Kiro, ChatGPT (§11). El producto no usa ningún LLM ni claves de API.
+
+---
+
 ## 🔎 Lo que encontró en un ejemplo oficial de Neo4j
 
 [`neo4j-movies-template`](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11) declara «`User.username` es único» con la sintaxis antigua. Relate rechaza esa línea. El [registro](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L11) sigue pasando la planificación: comprueba que el nombre esté libre y luego crea el usuario. Tras la migración, nada impediría que dos registros simultáneos tomaran el mismo nombre.
@@ -22,6 +36,14 @@ El mismo análisis halla la unicidad perdida de `User.id` y `Genre.id`, y una pr
 **Y además los corrige.** `python -m relate_doctor fix <the example's folder>` escribe un parche con las reescrituras que el planificador acepta y lo vuelve a comprobar en una copia temporal: rechazos 7 → 0, garantías perdidas 4 → 0. Se aplica con `git apply`. Un plan construido sigue sin demostrar los mismos resultados que en Neo4j.
 
 ![Parche de migración del ejemplo oficial: rechazos de 7 a 0, garantías perdidas de 4 a 0](docs/img/migration-patch.png)
+
+---
+
+## 🧩 Reglas que tu código da por supuestas y nadie declaró
+
+`MERGE (d:Document {fileName: $f})` significa «hay un solo documento con este nombre». Si ninguna restricción lo dice, la base de datos no lo promete, y [la documentación de Relate](vendor/relate-docs/limitations.md) indica que los escritores concurrentes solo se distinguen al confirmar para valores *con restricción*.
+
+Relate Doctor lista esas claves y una restricción comprobada por el planificador para cada una. Ejemplo: en `llm-graph-builder` de Neo4j Labs, [cuatro consultas obtienen o crean un `Document` por `fileName`](https://github.com/neo4j-labs/llm-graph-builder/blob/a728de68d8c75720081816d47b5900a84d93fdcf/backend/src/graphDB_dataAccess.py#L31), y el repositorio solo declara una restricción para `__Community__.id`. No hace falta migrar: vale para cualquier proyecto Cypher. *Es un consejo, no un error demostrado: la restricción puede crearse fuera del repositorio.* Nunca cambia los códigos de salida ni el filtro de CI.
 
 ---
 
@@ -45,6 +67,8 @@ Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe comp
 > | 🔬 **El planificador real de Relate revisa tus consultas de Neo4j** | Cada consulta la planifica el motor real (solo `EXPLAIN`, nunca se ejecuta), no una regex | `python -m relate_doctor check examples/shop_app` |
 > | 🕳️ **Riesgo oculto de migración** | Lo que no ve la revisión consulta por consulta: una declaración de unicidad, node key o propiedad obligatoria rechazada mientras las consultas que dependen de ella siguen pasando | Grafo de riesgo, §8 |
 > | 🔧 **Un parche de migración, no solo un informe** | Todas las reescrituras aceptadas por el planificador en un parche para `git apply`, comprobado de nuevo en una copia temporal; sus archivos nunca se modifican | `python -m relate_doctor fix <rutas>` |
+> | 🧩 **Reglas que nadie declaró** | Claves que el código obtiene o crea (`MERGE`) sin ninguna restricción de unicidad: útil incluso sin migrar | `[ADVICE]` en la CLI, pantalla de resultados |
+> | 🛡️ **Seguro con código ajeno** | El código del proyecto nunca se importa ni se ejecuta, las consultas solo se planifican; un archivo no leído o un análisis vacío nunca se dan por limpios | §10 |
 > | 🌐 **Relate en vivo en tu pestaña** | Relate (WebAssembly) construye en la página el grafo de claves de la demo y responde con Cypher real; cambia la declaración o pega tu consulta; nada sale de la página | `docs/demo/live.html` |
 > | ♻️ **Análisis reproducibles de repositorios públicos** | SHA exactos, JSON guardado, un comando para repetir | `docs/real-world.json` |
 > | ⚖️ **Evaluación honesta, con sus límites** | 8 casos controlados, 3 métodos comparados, y la aclaración de que ningún método prueba equivalencia de ejecución o semántica | `docs/evaluation.md` |
@@ -123,6 +147,7 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 - `python -m relate_doctor check <rutas>` — extracción (`.cypher`, `.json`, `.py` vía `ast`, JavaScript/TypeScript vía `tree-sitter`), deduplicación, EXPLAIN en un subproceso con tiempos límite, estados `PLAN_BUILT` / `REJECTED` / `REVIEW_REQUIRED`, advertencias separadas del estado, correcciones verificadas por el planificador, códigos de salida 0/10/11 para CI.
 - `python -m relate_doctor fix <ruta>` — un parche de migración con las reescrituras aceptadas por el planificador, comprobado de nuevo en una copia temporal; donde la consulta se arma por partes se lista para trabajo manual, nunca se adivina.
 - **Riesgo oculto de migración** — la función descrita arriba, con una corrección de restricción verificada por el planificador y una prueba a nivel de motor (en una base vacía en memoria: dos `CREATE` con el mismo valor tienen éxito sin la restricción; el segundo es rechazado con ella).
+- **Reglas no declaradas**: claves de `MERGE` de un solo nodo que ninguna restricción protege, respondidas con Cypher sobre el grafo (`(:Query)-[:GETS_OR_CREATES]->(:MergeKey)` sin `DECLARES_KEY`), con un `CREATE CONSTRAINT` comprobado por el planificador para valorar.
 - **Un grafo de conocimiento persistente en Relate** (`store/relate_doctor.rl`, un solo archivo): 674 nodos ADR, 172 secciones de documentación, 44 tipos de error, más el propio proyecto analizado (archivos, consultas, bloqueadores, restricciones, usos de claves).
 - **Un informe HTML autocontenido** (`docs/demo-report.html`, sin red ni bibliotecas): titular, la ruta del riesgo oculto (clicable), las 3 acciones prioritarias, el mapa de migración y todas las consultas.
 - **Un servidor MCP para agentes de IA** (`python -m relate_doctor serve-mcp`): herramientas `check_cypher` y `check_project_risks` por stdio. JSON-RPC 2.0 hecho a mano, sin dependencias — la misma decisión de ingeniería que tomó Relate para su propia superficie MCP («the tool surface is small enough that an external MCP SDK would only add dependency weight», `docs/api/mcp/description.md`, ADR-0232 §4). A diferencia del `relate serve --mcp` oficial (que **ejecuta** Cypher contra un almacén mediante `get_schema` / `read_cypher` / `write_cypher`), nuestro servidor nunca ejecuta consultas: las planifica e informa de riesgos. Son complementarios.
@@ -137,12 +162,12 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 269 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 274 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §11 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 269 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+El encaje con los criterios está resumido en **En un vistazo**, al principio (autoevaluación, sin puntuaciones).
 
 ## Afirmaciones que el juez puede verificar
 
@@ -153,7 +178,7 @@ Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Rel
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 269 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 274 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -233,7 +258,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (269 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
+Pruebas (274 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -250,7 +275,7 @@ La prueba sin conexión de las evidencias guardadas siempre se ejecuta. Una prue
 
 - **Modo:** `in memory` para las comprobaciones (`relate.Database(":memory:")` — una comprobación no debe cambiar nada persistente) y **single file** para el grafo de conocimiento (`store/relate_doctor.rl`; las comprobaciones construyen una copia temporal en `.cache/`, ignorada por git, por lo que `check` nunca modifica archivos rastreados).
 - **Por qué este modo:** el modelo embebido significa cero infraestructura para el juez: el almacén es un solo archivo en el repositorio, abierto directamente con `relate.connect`.
-- **Qué modela el grafo:** el proyecto del usuario — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`, `(:Query)-[:DECLARES]->(:Guarantee)<-[:RELIES_ON]-(:Query)`; el conocimiento oficial — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
+- **Qué modela el grafo:** el proyecto del usuario — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`, `(:Query)-[:DECLARES]->(:Guarantee)<-[:RELIES_ON]-(:Query)`, `(:Query)-[:GETS_OR_CREATES]->(:MergeKey)<-[:DECLARES_KEY]-(:Query)`; el conocimiento oficial — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
 - **Qué se usa de Relate:** `EXPLAIN` con planes estructurados y notificaciones vía la API de Python, campos de error del motor (`gql_status`, `kind`, `stage`), restricciones de unicidad (`FOR … REQUIRE … IS UNIQUE`, verificadas con el motor), un almacén persistente de un solo archivo y Cypher parametrizado con recorridos de longitud variable (`SUPERSEDES*0..`).
 
 ## 8. Cypher que el juez puede ejecutar
@@ -299,7 +324,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 269 pruebas |
+| `tests/` | 274 pruebas |
 
 Los análisis reproducibles, solo con el planificador, de cuatro repositorios públicos fijados están registrados en [el manifiesto de proyectos reales](docs/real-world.json), con sus URL, SHA exactos, comandos, versión de Relate y JSON compacto guardado. El script clona fuera de este proyecto, nunca importa ni ejecuta el código objetivo y solo envía las consultas extraídas mediante `EXPLAIN`. Los resultados se registran tal cual y no demuestran incompatibilidad de la aplicación.
 
@@ -314,6 +339,7 @@ Los análisis reproducibles, solo con el planificador, de cuatro repositorios p�
 - Las correcciones están verificadas solo por el planificador; la preservación del comportamiento no se comprueba.
 - En una base vacía, las advertencias dependientes del esquema (etiquetas desconocidas, índices ausentes) son ruidosas por naturaleza.
 - Los resultados sobre conjuntos pequeños de consultas (decenas) no son estadísticas sobre proyectos reales.
+- Reglas no declaradas: solo se lee un `MERGE` de un nodo con un mapa de propiedades literal, y solo se ven las restricciones escritas en los archivos leídos (no las creadas a mano en la base ni por un mapeador de objetos). Añadir una restricción sugerida falla si los datos ya tienen duplicados.
 
 ## 11. Declaración de uso de IA
 

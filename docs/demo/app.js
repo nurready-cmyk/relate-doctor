@@ -192,6 +192,16 @@ function renderResult(rep) {
     return li;
   }));
 
+  const undeclared = rep.migration_map.unprotected_keys || [];
+  $("undeclared").hidden = !undeclared.length;
+  $("undeclared-list").replaceChildren(...undeclared.map(r => {
+    const li = el("li"), where = r.queries[0];
+    li.append(el("b", `${r.label}.${r.properties.join(", ")}`),
+      el("span", ` — ${count(r.queries.length, "query", "queries")}, e.g. ${where.file}${where.line ? ":" + where.line : ""}`));
+    if (r.suggestion) li.append(el("code", r.suggestion.constraint, "other-fix"));
+    return li;
+  }));
+
   const fixable = rep.items.some(i => i.status === "REJECTED" && i.remediation && i.remediation.verification === "PLAN_BUILT")
     || [...rs, ...others].some(r => r.remediation && r.remediation.verification === "PLAN_BUILT");
   $("migrate-card").hidden = !fixable;

@@ -9,7 +9,7 @@ from .fixes import suggest
 from .graph import build
 from .migration_graph import RISK_GRAPH_QUERY, RISK_QUERY, add_project, add_risk_graph, ask, blocker_name, edges
 from .diagnose import evidence, doc_evidence, doc_evidence_by_code, doc_evidence_construct
-from . import guarantees, hidden_risk
+from . import guarantees, hidden_risk, unprotected
 
 ROOT = Path(__file__).resolve().parent.parent
 # running from a clone, or installed with pip (then the data sits inside the package and ROOT is read-only ground)
@@ -156,6 +156,12 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
     explained = {r["rejected_declaration"]["qid"] for r in other_risks}
     risk_analysis["review_required"] = [x for x in risk_analysis["review_required"]
                                         if x["qid"] not in explained or not x["reason"].startswith("constraint form")]
+    unprotected.add_graph(graph, unprotected.build_inputs(items))
+    undeclared = unprotected.keys_from_graph(graph)
+    proposals = [unprotected.suggest_constraint(r) for r in undeclared]
+    checked = iter(gate_many([p for p in proposals if p], timeout))
+    for r, fixed in zip(undeclared, proposals):
+        r["suggestion"] = None if fixed is None else {"constraint": fixed, "verification": next(checked)["status"]}
     note("risks")
     migration_map = ask(graph)
     migration_map["graph_edges"] = edges(graph)
@@ -165,6 +171,8 @@ def run_batch(paths: list[str], timeout: int = 120, store: str | None = None, pr
     migration_map["risk_graph_query"] = RISK_GRAPH_QUERY
     migration_map["guarantee_risks"] = other_risks
     migration_map["guarantee_risk_query"] = guarantees.GUARANTEE_QUERY
+    migration_map["unprotected_keys"] = undeclared
+    migration_map["unprotected_keys_query"] = unprotected.UNPROTECTED_QUERY
     unread = sorted({f.file for f in dynamic if f.reason.startswith(UNREAD)})
     if ex["files"] == 0:
         coverage = {"state": "NO_SUPPORTED_FILES",

@@ -5,6 +5,7 @@ import argparse, json, sys
 from .batch import run_batch
 from .guarantees import describe
 from .report_html import render_html
+from .unprotected import describe as describe_key
 
 
 def exit_code(rep: dict) -> int:
@@ -54,6 +55,18 @@ def render(rep: dict) -> str:
             out.append(f"   depends on it ({d['how']}): {d['file']}" + (f":{d['line']}" if d["line"] else ""))
         if r["remediation"]:
             out.append(f"   fix [{r['remediation']['verification']}]: {r['remediation']['fixed_constraint']}")
+        out.append("")
+    undeclared = m.get("unprotected_keys", [])
+    if undeclared:
+        out.append(f"[ADVICE] {len(undeclared)} get-or-create key(s) with no uniqueness constraint anywhere in the project")
+        for r in undeclared[:10]:
+            where = r["queries"][0]
+            out.append(f"   {describe_key(r)}  MERGE in {where['file']}" + (f":{where['line']}" if where["line"] else "")
+                       + (f" (+{len(r['queries']) - 1} more)" if len(r["queries"]) > 1 else ""))
+            if r["suggestion"]:
+                out.append(f"      declare [{r['suggestion']['verification']}]: {r['suggestion']['constraint']}")
+        if len(undeclared) > 10:
+            out.append(f"   ... and {len(undeclared) - 10} more (see --json)")
         out.append("")
     for r in m.get("hidden_risk_review_required", []):
         loc = r["locations"][0]

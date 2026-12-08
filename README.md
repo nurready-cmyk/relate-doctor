@@ -11,6 +11,20 @@ Project created by **Nurlan Dyussembayev** for the [Relate by Neo4j Hackathon 20
 
 ---
 
+## ⚡ At a glance
+
+| What the hackathon scores | What this project does | Check it |
+|---|---|---|
+| **Relate and connected context** | The answers are paths in a Relate graph: *rejected rule → property → queries that still pass*. A per-query check cannot see this | §8 Cypher, risk graph in the app |
+| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 274 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
+| **Usefulness** | A team moving from Neo4j learns what breaks, what *silently stops being protected*, and gets a patch | official Neo4j example below |
+| **Documentation and reproducibility** | Three languages, real screenshots, every number reproducible by one command | §6, `docs/real-world.json` |
+| **Creativity** | It checks not only what the code says, but **what the code assumes** | next two sections |
+
+**Relate capabilities used:** embedded Python (`EXPLAIN` planner gate, in-memory and single-file store, Cypher over the project graph) and WebAssembly in the browser. **Third-party:** `tree-sitter`. **AI tools:** Claude Code, Kiro, ChatGPT (§11). The product itself uses no LLM and no API keys.
+
+---
+
 ## 🔎 What it found in an official Neo4j example
 
 [`neo4j-movies-template`](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11) declares “`User.username` is unique” in the old syntax. Relate rejects that line. [Registration](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L11) still passes planning: it checks that the name is free, then creates the user. After the move, nothing would stop two parallel sign-ups from taking the same name.
@@ -22,6 +36,14 @@ The same scan finds lost uniqueness of `User.id` and `Genre.id`, and a lost mand
 **And it fixes them.** `python -m relate_doctor fix <the example's folder>` writes one patch of planner-accepted rewrites and re-checks it on a temporary copy: rejected 7 → 0, guarantees lost 4 → 0. Apply it with `git apply`. A built plan still does not prove the same results as on Neo4j.
 
 ![Migration patch for the official example: rejected 7 to 0, guarantees lost 4 to 0](docs/img/migration-patch.png)
+
+---
+
+## 🧩 Rules your code assumes, but nobody declared
+
+`MERGE (d:Document {fileName: $f})` means “there is one document with this name”. If no constraint says so, the database does not promise it — and [Relate's documentation](vendor/relate-docs/limitations.md) states that concurrent writers are only told apart at commit for *constrained* values.
+
+Relate Doctor lists such keys and a planner-checked constraint for each. Example: in Neo4j Labs' `llm-graph-builder`, [four queries get-or-create a `Document` by `fileName`](https://github.com/neo4j-labs/llm-graph-builder/blob/a728de68d8c75720081816d47b5900a84d93fdcf/backend/src/graphDB_dataAccess.py#L31), and the repository declares a constraint for `__Community__.id` only. This needs no migration: it applies to any Cypher project. *It is advice, not a proven bug: the constraint may be created outside the repository.* It never changes exit codes or the CI gate.
 
 ---
 
@@ -45,6 +67,8 @@ Then, if you want depth: judge-runnable Cypher is in §8, the full report is `do
 > | 🔬 **The real Relate planner checks your Neo4j queries** | Every query is planned by the actual engine (`EXPLAIN` only, never executed) — not guessed by a regex | `python -m relate_doctor check examples/shop_app` |
 > | 🕳️ **Hidden migration risk** | Finds what query-by-query checks cannot: a rejected uniqueness, node-key or mandatory-property declaration while queries relying on it still pass | Risk graph in the app, §8 |
 > | 🔧 **A migration patch, not just a report** | Every planner-accepted rewrite in one `git apply` patch, re-checked on a temporary copy; your files are never modified | `python -m relate_doctor fix <paths>` |
+> | 🧩 **Rules nobody declared** | Keys the code gets-or-creates (`MERGE`) with no uniqueness constraint anywhere — useful even without a migration | `[ADVICE]` in the CLI, the result screen |
+> | 🛡️ **Safe on code you do not trust** | Project code is never imported or run, queries are only planned; an unread file or an empty scan is never reported as clean | §10 |
 > | 🌐 **Live Relate in your browser tab** | The demo's key graph is built by Relate (WebAssembly) in the page and answered with real Cypher; change the declaration, or paste your own query — nothing leaves the page | `docs/demo/live.html` |
 > | ♻️ **Reproducible scans of real public repos** | Exact commit SHAs, saved JSON, one command to re-check | `docs/real-world.json` |
 > | ⚖️ **An honest evaluation, with its limits** | 8 controlled cases, 3 methods compared, and a plain statement that no method proves runtime or semantic equivalence | `docs/evaluation.md` |
@@ -123,6 +147,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 - `python -m relate_doctor check <paths>` — extraction (`.cypher`, `.json`, `.py` via `ast`, JavaScript/TypeScript via `tree-sitter`), dedupe, EXPLAIN gate in a subprocess with timeouts, statuses `PLAN_BUILT` / `REJECTED` / `REVIEW_REQUIRED`, warnings kept separate from status, planner-verified fixes, exit codes 0/10/11 for CI.
 - `python -m relate_doctor fix <path>` — a migration patch of planner-accepted rewrites, re-checked on a temporary copy; places where the query is assembled from parts are listed for manual work, never guessed.
 - **Hidden migration risk** — the feature described above, with a planner-verified constraint fix and an engine-level proof (in an empty in-memory database: two `CREATE`s with the same value succeed without the constraint; the second one is rejected with it).
+- **Undeclared rules** — single-node `MERGE` keys that no constraint protects, answered by Cypher over the graph (`(:Query)-[:GETS_OR_CREATES]->(:MergeKey)` with no `DECLARES_KEY`), with a planner-checked `CREATE CONSTRAINT` to consider.
 - **A persistent Relate knowledge graph** (`store/relate_doctor.rl`, one file): 674 ADR nodes, 172 documentation sections, 44 error kinds, plus the analysed project itself (files, queries, blockers, constraints, key usages).
 - **A self-contained HTML report** (`docs/demo-report.html`, no network, no libraries): headline, the hidden-risk path (clickable), top-3 actions, migration map, all queries.
 - **An MCP server for AI agents** (`python -m relate_doctor serve-mcp`): `check_cypher` and `check_project_risks` over stdio. Hand-rolled JSON-RPC 2.0 with zero dependencies — the same engineering choice Relate itself made for its own MCP surface (“the tool surface is small enough that an external MCP SDK would only add dependency weight”, `docs/api/mcp/description.md`, ADR-0232 §4). Unlike the official `relate serve --mcp` (which *runs* Cypher against a store via `get_schema` / `read_cypher` / `write_cypher`), our server never executes queries — it plans them and reports risks. The two are complementary.
@@ -137,12 +162,12 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 269 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 274 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §11 |
 
-Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 269 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
+Fit to the judging criteria is summarised in **At a glance** at the top (self-assessment, no scores).
 
 ## Claims a judge can verify
 
@@ -153,7 +178,7 @@ Fit to the judging criteria (self-assessment, no scores): Relate and connected c
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 269 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 274 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -233,7 +258,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (269 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
+Tests (274 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -250,7 +275,7 @@ The offline saved-evidence test always runs. One fresh public-repository rerun t
 
 - **Mode:** `in memory` for query checks (`relate.Database(":memory:")` — a check must not change anything persistent) and **single file** for the knowledge graph (`store/relate_doctor.rl`; checks build a temporary copy in the git-ignored `.cache/`, so `check` never modifies tracked files).
 - **Why this mode:** the embedded model means zero infrastructure for the judge — the store is one file in the repository, opened directly with `relate.connect`.
-- **What the graph models:** the user's project — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`, `(:Query)-[:DECLARES]->(:Guarantee)<-[:RELIES_ON]-(:Query)`; the official knowledge — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
+- **What the graph models:** the user's project — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`, `(:Query)-[:DECLARES]->(:Guarantee)<-[:RELIES_ON]-(:Query)`, `(:Query)-[:GETS_OR_CREATES]->(:MergeKey)<-[:DECLARES_KEY]-(:Query)`; the official knowledge — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
 - **What of Relate is used:** `EXPLAIN` with structured plans and notifications via the Python API, engine error fields (`gql_status`, `kind`, `stage`), uniqueness constraints (`FOR … REQUIRE … IS UNIQUE`, verified against the engine), a persistent single-file store, parameterized Cypher with variable-length traversals (`SUPERSEDES*0..`).
 
 ## 8. Cypher a judge can run
@@ -299,7 +324,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 269 tests |
+| `tests/` | 274 tests |
 
 Reproducible planner-only scans of four pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 
@@ -314,6 +339,7 @@ Reproducible planner-only scans of four pinned public repositories are recorded 
 - Fixes are verified by the planner only; behaviour preservation is not checked.
 - On an empty database, schema-dependent warnings (unknown labels, missing indexes) are noisy by nature.
 - Results on small query sets (tens of queries) are not statistics about real-world projects.
+- Undeclared rules: only a `MERGE` of one node with a literal property map is read, and only constraints written in the files that were read are seen (not those created by hand in the database or by an object mapper). Adding a suggested constraint fails if the data already holds duplicates.
 
 ## 11. AI usage disclosure
 

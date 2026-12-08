@@ -9,6 +9,7 @@ from pathlib import Path
 from .batch import run_batch
 from .cli import utf8_output
 from .guarantees import describe
+from .unprotected import describe as describe_key
 
 
 def _data(s: str) -> str:
@@ -69,6 +70,10 @@ def summary(rep: dict, ok: bool, why: str) -> str:
         lines.append(f"- **Hidden risk:** `{r['label']}.{r['property']}` has no accepted uniqueness declaration, but queries use it as a key.")
     for r in rep["migration_map"]["guarantee_risks"]:
         lines.append(f"- **Hidden risk:** {describe(r)} is declared in a rejected form, but passed queries rely on it.")
+    undeclared = rep["migration_map"]["unprotected_keys"]
+    if undeclared:
+        lines.append(f"- Advice: {len(undeclared)} get-or-create key(s) have no declared uniqueness constraint: "
+                     + ", ".join(f"`{describe_key(r)}`" for r in undeclared[:10]) + ". This does not fail the gate.")
     lines += ["", "Plan built means the planner accepted the query. It does not prove the same results as on Neo4j."]
     return "\n".join(lines) + "\n"
 

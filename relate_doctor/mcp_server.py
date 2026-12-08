@@ -77,6 +77,7 @@ def _tool_check_project_risks(path: str) -> dict:
         "hidden_risks": m["hidden_risks"],
         "guarantee_risks": m["guarantee_risks"],
         "review_required": m["hidden_risk_review_required"],
+        "unprotected_keys": m["unprotected_keys"],   # MERGE keys with no declared constraint: advice, not a blocker
         "graph_query": m["hidden_risk_query"],
         "graph_paths": m["hidden_risk_paths"],
         "note": "Risks are derived from EXPLAIN results and static key usage; REVIEW_REQUIRED covers what could not be established reliably.",
