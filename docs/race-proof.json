@@ -1,0 +1,37 @@
+{
+  "relate": "1.5.0",
+  "without_constraint": {
+    "two_open_transactions": {
+      "commits": [
+        "committed",
+        "committed"
+      ],
+      "nodes_named_kim": 2
+    },
+    "races": {
+      "keys": 1000,
+      "writers_per_key": 8,
+      "keys_with_duplicates": 656,
+      "nodes": 2389,
+      "rejected_writes": {}
+    }
+  },
+  "with_constraint": {
+    "two_open_transactions": {
+      "commits": [
+        "committed",
+        "42000"
+      ],
+      "nodes_named_kim": 1
+    },
+    "races": {
+      "keys": 1000,
+      "writers_per_key": 8,
+      "keys_with_duplicates": 0,
+      "nodes": 1000,
+      "rejected_writes": {
+        "42000": 1397
+      }
+    }
+  }
+}

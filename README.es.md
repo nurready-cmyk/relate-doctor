@@ -6,7 +6,7 @@
 
 Proyecto creado por **Nurlan Dyussembayev** para el [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (tema: «Context, Connected»).
 
-> Verificado con Python 3.11+ y `relate-db` 1.4.0.
+> Verificado con Python 3.11+ y `relate-db` 1.4.0. La tienda de demostración y el ejemplo oficial de abajo dan los mismos resultados con 1.5.0.
 
 
 ---
@@ -44,6 +44,21 @@ El mismo análisis halla la unicidad perdida de `User.id` y `Genre.id`, y una pr
 `MERGE (d:Document {fileName: $f})` significa «hay un solo documento con este nombre». Si ninguna restricción lo dice, la base de datos no lo promete, y [la documentación de Relate](vendor/relate-docs/limitations.md) indica que los escritores concurrentes solo se distinguen al confirmar para valores *con restricción*.
 
 Relate Doctor lista esas claves y una restricción comprobada por el planificador para cada una. Ejemplo: en `llm-graph-builder` de Neo4j Labs, [cuatro consultas obtienen o crean un `Document` por `fileName`](https://github.com/neo4j-labs/llm-graph-builder/blob/a728de68d8c75720081816d47b5900a84d93fdcf/backend/src/graphDB_dataAccess.py#L31), y el repositorio solo declara una restricción para `__Community__.id`. No hace falta migrar: vale para cualquier proyecto Cypher. *Es un consejo, no un error demostrado: la restricción puede crearse fuera del repositorio.* Nunca cambia los códigos de salida ni el filtro de CI.
+
+**Medimos lo que está en juego** en un servidor local Relate 1.5.0: 1000 nombres, 8 escrituras `MERGE` simultáneas para cada uno.
+
+| | Sin restricción | Con la restricción |
+|---|---|---|
+| Nombres que acabaron duplicados (cuatro ejecuciones) | **612–659 de 1000** | **0** |
+| Errores devueltos al escritor | ninguno: los duplicados son silenciosos | `write-write conflict`, se puede reintentar |
+| Dos transacciones solapadas, un nombre | 2 nodos | 1 nodo |
+
+Es el comportamiento esperado de una base de datos, no un defecto de Relate; por eso importa la declaración que falta. Las cifras varían con el tiempo de ejecución; una ejecución guardada está en `docs/race-proof.json`. Repítelo con el [servidor Relate](https://github.com/relatedb/relate/releases/tag/v1.5.0):
+
+```bash
+relate serve -d :memory: --http 17474 --auth none
+python scripts/race_proof.py
+```
 
 ---
 

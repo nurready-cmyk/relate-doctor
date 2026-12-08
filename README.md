@@ -6,7 +6,7 @@
 
 Project created by **Nurlan Dyussembayev** for the [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (theme: “Context, Connected”).
 
-> Verified on Python 3.11+ and `relate-db` 1.4.0.
+> Verified on Python 3.11+ and `relate-db` 1.4.0. The demo shop and the official example below give the same results on 1.5.0.
 
 
 ---
@@ -44,6 +44,21 @@ The same scan finds lost uniqueness of `User.id` and `Genre.id`, and a lost mand
 `MERGE (d:Document {fileName: $f})` means “there is one document with this name”. If no constraint says so, the database does not promise it — and [Relate's documentation](vendor/relate-docs/limitations.md) states that concurrent writers are only told apart at commit for *constrained* values.
 
 Relate Doctor lists such keys and a planner-checked constraint for each. Example: in Neo4j Labs' `llm-graph-builder`, [four queries get-or-create a `Document` by `fileName`](https://github.com/neo4j-labs/llm-graph-builder/blob/a728de68d8c75720081816d47b5900a84d93fdcf/backend/src/graphDB_dataAccess.py#L31), and the repository declares a constraint for `__Community__.id` only. This needs no migration: it applies to any Cypher project. *It is advice, not a proven bug: the constraint may be created outside the repository.* It never changes exit codes or the CI gate.
+
+**We tested what is at stake** on a local Relate 1.5.0 server: 1000 names, 8 simultaneous `MERGE` writes for each.
+
+| | No constraint | With the constraint |
+|---|---|---|
+| Names that ended up duplicated (four runs) | **612–659 of 1000** | **0** |
+| Errors returned to the writer | none — the duplicates are silent | `write-write conflict`, safe to retry |
+| Two overlapping transactions, one name | 2 nodes | 1 node |
+
+This is expected database behaviour, not a Relate defect; that is why the missing declaration matters. Counts vary with timing; one saved run is in `docs/race-proof.json`. Repeat it with the [Relate server](https://github.com/relatedb/relate/releases/tag/v1.5.0):
+
+```bash
+relate serve -d :memory: --http 17474 --auth none
+python scripts/race_proof.py
+```
 
 ---
 
