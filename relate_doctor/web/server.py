@@ -17,6 +17,7 @@ from ..batch import CACHE, DEMO_DIR as DEMO, ROOT, run_batch
 from ..extract import _DEPENDENCY_DIRS, READ_SUFFIXES
 from ..hidden_risk import prove_constraint_effect, suggest_fixed_constraint
 from ..report_html import render_html
+from ..migrate import build_patch
 
 STATIC = Path(__file__).with_name("static")
 JOBS_DIR = CACHE / "jobs"
@@ -299,6 +300,11 @@ def make_handler(token: str):
                         return self._json(404, {"error": "no finished job"})
                     return self._json(200, _recheck(job, label=payload.get("label"),
                                                    property_=payload.get("property")))
+                if path == "/api/migrate":
+                    job = STATE.get(str(self._payload().get("job", "")))
+                    if not job or job.stage != "done":
+                        return self._json(404, {"error": "no finished job"})
+                    return self._json(200, job._strip(build_patch(job.paths[0], report=job.report)))
                 if path == "/api/graph-query":
                     payload = self._payload()
                     job = STATE.get(str(payload.get("job", "")))

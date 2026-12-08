@@ -19,6 +19,10 @@ El mismo análisis halla la unicidad perdida de `User.id` y `Genre.id`, y una pr
 
 ![El mismo ejemplo oficial en la app local: 36 plan built, 7 rejected, 20 need review, cuatro garantías perdidas](docs/img/real-project.png)
 
+**Y además los corrige.** `python -m relate_doctor fix <the example's folder>` escribe un parche con las reescrituras que el planificador acepta y lo vuelve a comprobar en una copia temporal: rechazos 7 → 0, garantías perdidas 4 → 0. Se aplica con `git apply`. Un plan construido sigue sin demostrar los mismos resultados que en Neo4j.
+
+![Parche de migración del ejemplo oficial: rechazos de 7 a 0, garantías perdidas de 4 a 0](docs/img/migration-patch.png)
+
 ---
 
 ## Para el jurado — 60 segundos
@@ -26,6 +30,7 @@ El mismo análisis halla la unicidad perdida de `User.id` y `Genre.id`, y una pr
 1. **Ejecútalo:** `pip install -r requirements.txt`, luego `python -m relate_doctor ui` y pulsa **Try the demo shop**. O `python3 -m http.server -d docs/demo` y abre `http://localhost:8000/live.html`: Relate funciona en tu pestaña.
 2. **Lea el resultado:** 46 planes construidos / 10 rechazadas / 3 requieren revisión — y la tarjeta roja: la unicidad de `Order.id` no está establecida, mientras 4 consultas que usan esa clave pasan la planificación.
 3. **Vea la prueba:** grafo de riesgo → *Before / after* → **Prove it** (motor en vivo) → **Re-check with fix** (copia temporal; riesgos ocultos 1 → 0, rechazos 10 → 9).
+4. **Llévese la corrección:** en la pantalla de resultado, **Build the migration patch** (tienda de demo: rechazos 10 → 7, garantías perdidas 1 → 0; lo que no tiene reescritura automática queda listado).
 
 Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe completo es `docs/demo-report.html` y la tabla de afirmaciones sigue a §5.
 
@@ -39,6 +44,7 @@ Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe comp
 > |---|---|---|
 > | 🔬 **El planificador real de Relate revisa tus consultas de Neo4j** | Cada consulta la planifica el motor real (solo `EXPLAIN`, nunca se ejecuta), no una regex | `python -m relate_doctor check examples/shop_app` |
 > | 🕳️ **Riesgo oculto de migración** | Lo que no ve la revisión consulta por consulta: una declaración de unicidad, node key o propiedad obligatoria rechazada mientras las consultas que dependen de ella siguen pasando | Grafo de riesgo, §8 |
+> | 🔧 **Un parche de migración, no solo un informe** | Todas las reescrituras aceptadas por el planificador en un parche para `git apply`, comprobado de nuevo en una copia temporal; sus archivos nunca se modifican | `python -m relate_doctor fix <rutas>` |
 > | 🌐 **Relate en vivo en tu pestaña** | Relate (WebAssembly) construye en la página el grafo de claves de la demo y responde con Cypher real; cambia la declaración o pega tu consulta; nada sale de la página | `docs/demo/live.html` |
 > | ♻️ **Análisis reproducibles de repositorios públicos** | SHA exactos, JSON guardado, un comando para repetir | `docs/real-world.json` |
 > | ⚖️ **Evaluación honesta, con sus límites** | 8 casos controlados, 3 métodos comparados, y la aclaración de que ningún método prueba equivalencia de ejecución o semántica | `docs/evaluation.md` |
@@ -115,6 +121,7 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 ## 4. Qué hemos construido
 
 - `python -m relate_doctor check <rutas>` — extracción (`.cypher`, `.json`, `.py` vía `ast`, JavaScript/TypeScript vía `tree-sitter`), deduplicación, EXPLAIN en un subproceso con tiempos límite, estados `PLAN_BUILT` / `REJECTED` / `REVIEW_REQUIRED`, advertencias separadas del estado, correcciones verificadas por el planificador, códigos de salida 0/10/11 para CI.
+- `python -m relate_doctor fix <ruta>` — un parche de migración con las reescrituras aceptadas por el planificador, comprobado de nuevo en una copia temporal; donde la consulta se arma por partes se lista para trabajo manual, nunca se adivina.
 - **Riesgo oculto de migración** — la función descrita arriba, con una corrección de restricción verificada por el planificador y una prueba a nivel de motor (en una base vacía en memoria: dos `CREATE` con el mismo valor tienen éxito sin la restricción; el segundo es rechazado con ella).
 - **Un grafo de conocimiento persistente en Relate** (`store/relate_doctor.rl`, un solo archivo): 674 nodos ADR, 172 secciones de documentación, 44 tipos de error, más el propio proyecto analizado (archivos, consultas, bloqueadores, restricciones, usos de claves).
 - **Un informe HTML autocontenido** (`docs/demo-report.html`, sin red ni bibliotecas): titular, la ruta del riesgo oculto (clicable), las 3 acciones prioritarias, el mapa de migración y todas las consultas.
@@ -130,12 +137,12 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 261 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 269 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §11 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 261 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 269 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
 
 ## Afirmaciones que el juez puede verificar
 
@@ -146,7 +153,7 @@ Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Rel
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 261 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 269 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -226,7 +233,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (261 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
+Pruebas (269 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -292,7 +299,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 261 pruebas |
+| `tests/` | 269 pruebas |
 
 Los análisis reproducibles, solo con el planificador, de cuatro repositorios públicos fijados están registrados en [el manifiesto de proyectos reales](docs/real-world.json), con sus URL, SHA exactos, comandos, versión de Relate y JSON compacto guardado. El script clona fuera de este proyecto, nunca importa ni ejecuta el código objetivo y solo envía las consultas extraídas mediante `EXPLAIN`. Los resultados se registran tal cual y no demuestran incompatibilidad de la aplicación.
 

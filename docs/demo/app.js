@@ -27,6 +27,7 @@ const backend = REC ? {
     history: ["queued", "extract", "plan", "graph", "risks", "report", "done"], report: REC.report }),
   prove: async () => REC.prove,
   recheck: async () => REC.recheck,
+  migrate: async () => REC.migrate,
   graphQuery: async preset => REC.presetResults[preset],
   reportUrl: () => "report.html", planUrl: () => "plan.md",
 } : {
@@ -39,6 +40,7 @@ const backend = REC ? {
     body: JSON.stringify({ label, property }) }),
   recheck: async (job, label, property) => api("/api/recheck", { method: "POST",
     body: JSON.stringify({ job, label, property }) }),
+  migrate: async job => api("/api/migrate", { method: "POST", body: JSON.stringify({ job }) }),
   graphQuery: async (job, preset) => api("/api/graph-query", { method: "POST",
     body: JSON.stringify({ job, preset }) }),
   reportUrl: job => `/api/jobs/${job}/report.html`, planUrl: job => `/api/jobs/${job}/plan.md`,
@@ -189,6 +191,11 @@ function renderResult(rep) {
     if (r.remediation) li.append(el("code", r.remediation.fixed_constraint, "other-fix"));
     return li;
   }));
+
+  const fixable = rep.items.some(i => i.status === "REJECTED" && i.remediation && i.remediation.verification === "PLAN_BUILT")
+    || [...rs, ...others].some(r => r.remediation && r.remediation.verification === "PLAN_BUILT");
+  $("migrate-card").hidden = !fixable;
+  $("migrate-result").hidden = true; $("migrate-result").replaceChildren();
 
   const ol = $("todo-list"); ol.replaceChildren();
   computeTodos(rep).forEach(t => ol.append(el("li", t)));
@@ -589,11 +596,31 @@ $("btn-recheck").addEventListener("click", async () => {
   } catch (e) { box.replaceChildren(el("p", String(e.message || e), "error-text")); }
 });
 
-$("btn-patch").addEventListener("click", () => {
-  if (!state.patch) return;
-  const blob = new Blob([state.patch], { type: "text/plain" });
-  const a = el("a"); a.href = URL.createObjectURL(blob); a.download = "relate-doctor-fix.patch";
+function download(text, name) {
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+}
+$("btn-patch").addEventListener("click", () => { if (state.patch) download(state.patch, "relate-doctor-fix.patch"); });
+
+$("btn-migrate").addEventListener("click", async () => {
+  const box = $("migrate-result"); box.replaceChildren(el("p", "Rewriting a temporary copy and re-checking it…"));
+  box.hidden = false;
+  try {
+    const res = await backend.migrate(state.job || "recorded");
+    if (!res.patch) { box.replaceChildren(el("p", "No verified rewrite can be placed in these files automatically.")); return; }
+    const b = res.before, a = res.after;
+    const lines = [el("p", `Rejected: ${b.planning.REJECTED} → ${a.planning.REJECTED} · guarantees lost: ` +
+        `${b.lost_guarantees} → ${a.lost_guarantees}`, "risk-summary"),
+      el("p", `${count(res.applied.length, "rewrite", "rewrites")} in ${count(res.files.length, "file", "files")}. ` +
+        "Apply inside the project folder with: git apply relate-migration.patch. " + res.note, "loc")];
+    if (res.manual.length)
+      lines.push(el("p", "By hand: " + res.manual.map(m => `${m.file}:${m.line} (${m.reason})`).join("; "), "warn"));
+    const button = el("button", "Download patch", "secondary");
+    button.addEventListener("click", () => download(res.patch, "relate-migration.patch"));
+    lines.push(button, el("pre", res.patch));
+    box.replaceChildren(...lines);
+  } catch (e) { box.replaceChildren(el("p", String(e.message || e), "error-text")); }
 });
 
 /* ---------- queries table ---------- */

@@ -19,6 +19,10 @@ The same scan finds lost uniqueness of `User.id` and `Genre.id`, and a lost mand
 
 ![The same official example in the local app: 36 plan built, 7 rejected, 20 need review, four guarantees lost](docs/img/real-project.png)
 
+**And it fixes them.** `python -m relate_doctor fix <the example's folder>` writes one patch of planner-accepted rewrites and re-checks it on a temporary copy: rejected 7 → 0, guarantees lost 4 → 0. Apply it with `git apply`. A built plan still does not prove the same results as on Neo4j.
+
+![Migration patch for the official example: rejected 7 to 0, guarantees lost 4 to 0](docs/img/migration-patch.png)
+
 ---
 
 ## For judges — 60 seconds
@@ -26,6 +30,7 @@ The same scan finds lost uniqueness of `User.id` and `Genre.id`, and a lost mand
 1. **Run it:** `pip install -r requirements.txt`, then `python -m relate_doctor ui` and click **Try the demo shop**. Or `python3 -m http.server -d docs/demo` and open `http://localhost:8000/live.html`: Relate runs in your browser tab.
 2. **Read the result:** 46 plan built / 10 rejected / 3 need review — and the red card: uniqueness of `Order.id` is not established, while 4 queries using that key pass planning.
 3. **See the proof:** Risk graph → *Before / after* → **Prove it** (live engine) → **Re-check with fix** (temporary copy; hidden risks 1 → 0, rejections 10 → 9).
+4. **Take the fix:** on the result screen, **Build the migration patch** (demo shop: rejections 10 → 7, guarantees lost 1 → 0; what has no automatic rewrite stays listed).
 
 Then, if you want depth: judge-runnable Cypher is in §8, the full report is `docs/demo-report.html`, and the claims table is below §5.
 
@@ -39,6 +44,7 @@ Then, if you want depth: judge-runnable Cypher is in §8, the full report is `do
 > |---|---|---|
 > | 🔬 **The real Relate planner checks your Neo4j queries** | Every query is planned by the actual engine (`EXPLAIN` only, never executed) — not guessed by a regex | `python -m relate_doctor check examples/shop_app` |
 > | 🕳️ **Hidden migration risk** | Finds what query-by-query checks cannot: a rejected uniqueness, node-key or mandatory-property declaration while queries relying on it still pass | Risk graph in the app, §8 |
+> | 🔧 **A migration patch, not just a report** | Every planner-accepted rewrite in one `git apply` patch, re-checked on a temporary copy; your files are never modified | `python -m relate_doctor fix <paths>` |
 > | 🌐 **Live Relate in your browser tab** | The demo's key graph is built by Relate (WebAssembly) in the page and answered with real Cypher; change the declaration, or paste your own query — nothing leaves the page | `docs/demo/live.html` |
 > | ♻️ **Reproducible scans of real public repos** | Exact commit SHAs, saved JSON, one command to re-check | `docs/real-world.json` |
 > | ⚖️ **An honest evaluation, with its limits** | 8 controlled cases, 3 methods compared, and a plain statement that no method proves runtime or semantic equivalence | `docs/evaluation.md` |
@@ -115,6 +121,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 ## 4. What we built
 
 - `python -m relate_doctor check <paths>` — extraction (`.cypher`, `.json`, `.py` via `ast`, JavaScript/TypeScript via `tree-sitter`), dedupe, EXPLAIN gate in a subprocess with timeouts, statuses `PLAN_BUILT` / `REJECTED` / `REVIEW_REQUIRED`, warnings kept separate from status, planner-verified fixes, exit codes 0/10/11 for CI.
+- `python -m relate_doctor fix <path>` — a migration patch of planner-accepted rewrites, re-checked on a temporary copy; places where the query is assembled from parts are listed for manual work, never guessed.
 - **Hidden migration risk** — the feature described above, with a planner-verified constraint fix and an engine-level proof (in an empty in-memory database: two `CREATE`s with the same value succeed without the constraint; the second one is rejected with it).
 - **A persistent Relate knowledge graph** (`store/relate_doctor.rl`, one file): 674 ADR nodes, 172 documentation sections, 44 error kinds, plus the analysed project itself (files, queries, blockers, constraints, key usages).
 - **A self-contained HTML report** (`docs/demo-report.html`, no network, no libraries): headline, the hidden-risk path (clickable), top-3 actions, migration map, all queries.
@@ -130,12 +137,12 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 261 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 269 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §11 |
 
-Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 261 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
+Fit to the judging criteria (self-assessment, no scores): Relate and connected context — the graph is how the product answers its questions, not a decoration; functionality — 269 tests pin the behaviour, including the demo results; usefulness — a concrete user (a developer migrating Neo4j → Relate, or an AI agent writing Cypher for Relate); documentation — this file in three languages plus the demo report; creativity — the hidden-risk analysis across rejected declarations and passed queries.
 
 ## Claims a judge can verify
 
@@ -146,7 +153,7 @@ Fit to the judging criteria (self-assessment, no scores): Relate and connected c
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 261 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 269 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -226,7 +233,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (261 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
+Tests (269 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -292,7 +299,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 261 tests |
+| `tests/` | 269 tests |
 
 Reproducible planner-only scans of four pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 
