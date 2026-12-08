@@ -30,6 +30,8 @@ def verdict(rep: dict, fail_on: str) -> tuple[bool, str]:
     unread = f"; {len(rep['coverage']['unread_files'])} file(s) were NOT checked" if partial else ""
     if rep["coverage"]["state"] not in ("COMPLETE", "PARTIAL"):
         return False, f"nothing was checked ({rep['coverage']['state']}): this is not a clean result"
+    if not rep["extraction"]["static_found"]:       # only dynamic or unreadable: the planner saw nothing
+        return False, "nothing was checked (no query text could be read): this is not a clean result" + unread
     if p["REJECTED"]:
         return False, f"{p['REJECTED']} rejected by the Relate planner" + unread
     if fail_on == "review" and p["REVIEW_REQUIRED"]:

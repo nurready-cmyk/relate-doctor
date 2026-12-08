@@ -130,12 +130,12 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ⏳ aún no | el repositorio es privado hasta la publicación; los temas se configurarán al publicar |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.connect("store/relate_doctor.rl")` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 258 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 261 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §11 |
 
-Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 258 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
+Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Relate y contexto conectado — el grafo es la forma en que el producto responde a sus preguntas, no una decoración; funcionalidad — 261 pruebas fijan el comportamiento, incluidos los resultados de la demo; utilidad — un usuario concreto (un desarrollador que migra de Neo4j a Relate, o un agente de IA que escribe Cypher para Relate); documentación — este archivo en tres idiomas más el informe de demostración; creatividad — el análisis de riesgo oculto entre declaraciones rechazadas y consultas aceptadas.
 
 ## Afirmaciones que el juez puede verificar
 
@@ -146,7 +146,7 @@ Encaje con los criterios de evaluación (autoevaluación, sin puntuaciones): Rel
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 258 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 261 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -226,7 +226,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (258 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
+Pruebas (261 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -292,7 +292,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 258 pruebas |
+| `tests/` | 261 pruebas |
 
 Los análisis reproducibles, solo con el planificador, de cuatro repositorios públicos fijados están registrados en [el manifiesto de proyectos reales](docs/real-world.json), con sus URL, SHA exactos, comandos, versión de Relate y JSON compacto guardado. El script clona fuera de este proyecto, nunca importa ni ejecuta el código objetivo y solo envía las consultas extraídas mediante `EXPLAIN`. Los resultados se registran tal cual y no demuestran incompatibilidad de la aplicación.
 

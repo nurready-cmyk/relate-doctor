@@ -88,3 +88,13 @@ def test_package_install_lists_everything_requirements_does():
     pinned = [l for l in (root / "requirements.txt").read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")]
     assert project["project"]["dependencies"] == [l.split()[0] for l in pinned]
     assert {"relate_doctor.web", "relate_doctor.knowledge", "relate_doctor.demo"} <= set(project["tool"]["setuptools"]["packages"])
+
+
+@pytest.mark.parametrize("name,content", [
+    ("Repo.java", 'import org.neo4j.driver.Session;\nclass R { void f(Session s){ s.run("MATCH (n) RETURN n"); } }'),
+    ("app.py", "def f(session, q):\n    session.run(q)\n"),
+    ("broken.py", "def (:\n"),
+])
+def test_gate_stays_red_when_the_planner_saw_nothing(tmp_path, name, content):
+    ok, why = verdict(check(tmp_path, {name: content}), "rejected")
+    assert not ok and "nothing was checked" in why

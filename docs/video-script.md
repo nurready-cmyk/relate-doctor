@@ -45,7 +45,7 @@ Open `http://127.0.0.1:8620`. Nothing else runs — no accounts, no API keys.
 **On screen:** scroll to "Limits of this report" / the known limitations section of the README or report.
 
 **Voice-over / subtitles:**
-> "One honest limit to end with: a built plan proves the planner accepted the query — not that it returns the same results as Neo4j. 258 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — see what the planner rejects, before you migrate."
+> "One honest limit to end with: a built plan proves the planner accepted the query — not that it returns the same results as Neo4j. 261 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — see what the planner rejects, before you migrate."
 
 ---
 
@@ -70,5 +70,5 @@ The fix is planner-verified. Prove it runs live in an empty in-memory database, 
 
 5
 00:01:35,000 --> 00:01:50,000
-One honest limit: a built plan proves the planner accepted the query — not that results match Neo4j. 258 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — see what the planner rejects, before you migrate.
+One honest limit: a built plan proves the planner accepted the query — not that results match Neo4j. 261 tests, an MCP server for AI agents, three languages, one file store. Relate Doctor — see what the planner rejects, before you migrate.
 ```
