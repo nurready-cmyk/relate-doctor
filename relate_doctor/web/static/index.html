@@ -95,6 +95,18 @@
       <h3>⚠ Other guarantees lost</h3>
       <ul id="other-risk-list"></ul>
     </div>
+    <div id="undeclared" class="panel" hidden>
+      <h3>Rules your code assumes, but nobody declared</h3>
+      <p>The code gets-or-creates a node by these keys (<code>MERGE</code>), yet no uniqueness constraint for them is declared in the files that were read. Advice, not a blocker.</p>
+      <ul id="undeclared-list"></ul>
+    </div>
+
+    <div id="migrate-card" class="panel" hidden>
+      <h3>Fix what can be fixed</h3>
+      <p>One patch with every rewrite the Relate planner accepts, re-checked on a temporary copy. Your files are not modified.</p>
+      <button id="btn-migrate" class="primary">Build the migration patch</button>
+      <div id="migrate-result" hidden></div>
+    </div>
 
     <div class="panel">
       <h3>Fix first</h3>

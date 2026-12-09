@@ -278,6 +278,8 @@ pre, select, input[type="search"], .empty-card { border-radius: 2px; }
 @keyframes rise { from { transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .other-fix { display: block; margin: 4px 0 10px; overflow-wrap: anywhere; }
+#migrate-result { margin-top: 20px; }
+#migrate-result pre { overflow: auto; max-height: 420px; }
 
 .banner { background: #fff8e6; color: #5c4a00; border: 1px solid #ecd98b; border-radius: 10px;
   padding: 10px 14px; font-size: 14px; margin: 12px 16px 0; }

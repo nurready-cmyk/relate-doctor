@@ -58,7 +58,7 @@ def test_declared_size_rejected_before_writing(tmp_path, monkeypatch):
     """A 51 MB declared file must be rejected from headers alone, before a single write."""
     from relate_doctor.web import server
     monkeypatch.setattr(server, "MAX_TOTAL_UNCOMPRESSED", 1024)
-    zf = zipfile.ZipFile(io.BytesIO(_zip_bytes([("big.txt", "0" * 2048)])))
+    zf = zipfile.ZipFile(io.BytesIO(_zip_bytes([("big.cypher", "0" * 2048)])))
     with pytest.raises(ValueError, match="declared uncompressed size"):
         _safe_extract(zf, tmp_path)
     assert list(tmp_path.iterdir()) == []
@@ -72,7 +72,7 @@ def test_actual_written_bytes_stop_at_limit(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "MAX_TOTAL_UNCOMPRESSED", 1_000_000)
 
     class FakeEntry:
-        filename, file_size, external_attr = "big.bin", 10, 0
+        filename, file_size, external_attr = "big.cypher", 10, 0
 
     class FakeZip:
         def infolist(self):
@@ -86,7 +86,7 @@ def test_actual_written_bytes_stop_at_limit(tmp_path, monkeypatch):
 
 
 def test_too_many_files_rejected_from_headers(tmp_path):
-    zf = zipfile.ZipFile(io.BytesIO(_zip_bytes([(f"f{i}.txt", "x") for i in range(MAX_FILES + 1)])))
+    zf = zipfile.ZipFile(io.BytesIO(_zip_bytes([(f"f{i}.cypher", "x") for i in range(MAX_FILES + 1)])))
     with pytest.raises(ValueError, match="too many files"):
         _safe_extract(zf, tmp_path)
     assert list(tmp_path.iterdir()) == []

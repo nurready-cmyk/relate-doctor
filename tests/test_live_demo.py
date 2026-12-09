@@ -45,7 +45,9 @@ def test_wasm_engine_reproduces_the_recorded_run():
              "CREATE CONSTRAINT n IF NOT EXISTS FOR (u:User) REQUIRE u.email IS UNIQUE",
              "CREATE CONSTRAINT FOR (o:Order) REQUIRE (o.a, o.b) IS UNIQUE",
              "/* CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE */ RETURN 1",
-             "RETURN 'CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE'"]
+             "RETURN 'CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE'",
+             "CREATE CONSTRAINT `order-id` FOR (o:`Order`) REQUIRE o.`id` IS UNIQUE",
+             "CREATE CONSTRAINT $name FOR (o:Order) REQUIRE o.id IS UNIQUE"]
     out = subprocess.run(["node", str(ROOT / "tests" / "live_core_driver.mjs"), json.dumps(texts)],
                          capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr

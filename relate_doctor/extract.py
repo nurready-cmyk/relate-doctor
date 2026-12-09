@@ -228,6 +228,13 @@ _JS_OUTPUT_DIRS = {"dist", "build", ".next", "coverage"}
 # editor and compiler settings: JSON with comments, never saved queries
 _CONFIG_JSON = re.compile(r"^((ts|js)config.*|\.eslintrc|devcontainer)\.json$", re.I)
 _UI_COMPONENTS = {".vue", ".svelte"}
+# languages we cannot read yet: a file that talks to Neo4j is reported, never silently ignored
+_UNREAD_LANGUAGES = _UI_COMPONENTS | {".java", ".kt", ".kts", ".scala", ".groovy", ".clj", ".go", ".cs", ".rb", ".php",
+                                      ".rs", ".ex", ".exs", ".swift", ".dart", ".ipynb"}
+_USES_NEO4J = re.compile(r"\.run\s*\(|executeQuery|ExecuteQuery|@Query\b|\b(MATCH|MERGE)\s*\(")
+_QUOTED_CYPHER = re.compile(r"""["'`](?:\s|\\n)*(?:OPTIONAL\s+MATCH|MATCH|MERGE|CREATE)\s*\(""")
+SUPPORTED_SUFFIXES = {".cypher", ".cql", ".json", ".py"} | set(js_extract.SUFFIXES)
+READ_SUFFIXES = SUPPORTED_SUFFIXES | _UNREAD_LANGUAGES
 
 
 def _skip(path: Path, root: Path) -> bool:
@@ -242,7 +249,7 @@ def _skip(path: Path, root: Path) -> bool:
 
 def _rel(f: Path) -> str:
     try:
-        return f.resolve().relative_to(Path.cwd().resolve()).as_posix()
+        return (f.parent.resolve() / f.name).relative_to(Path.cwd().resolve()).as_posix()   # a link keeps its own name
     except ValueError:
         return f.as_posix()
 
@@ -252,28 +259,45 @@ def _is_junk(f: Path) -> bool:
     return f.name.startswith("._") or f.name == ".DS_Store" or "__MACOSX" in f.parts
 
 
+def _read(f: Path) -> tuple[list[Found], int, int]:
+    """(found, skipped_non_cypher, counted_as_scanned) for one file."""
+    suf = f.suffix.lower()
+    if suf in (".cypher", ".cql"):
+        return from_cypher(f), 0, 1
+    if suf == ".json":
+        return from_json(f), 0, 1
+    if suf == ".py":
+        return (*from_python(f), 1)
+    if suf in js_extract.SUFFIXES:
+        return (*from_js(f), 1)
+    if suf in _UNREAD_LANGUAGES:
+        src = f.read_text(encoding="utf-8-sig", errors="replace")
+        if ("neo4j" in src.lower() and _USES_NEO4J.search(src)) or _QUOTED_CYPHER.search(src):
+            return [Found(None, str(f), 1, "unread", "UNSUPPORTED_SOURCE:" + suf)], 0, 1
+    return [], 0, 0
+
+
 def extract(paths: list[str]) -> dict:
     files, found, skipped = 0, [], 0
     for p in paths:
         root = Path(p)
         if not root.exists():
             raise FileNotFoundError(f"path does not exist: {p}")
-        cand = [root] if root.is_file() else sorted(x for x in root.rglob("*")
-                                                    if x.is_file() and not _skip(x, root) and not _is_junk(x))
+        cand = [root] if root.is_file() else sorted(
+            x for x in root.rglob("*") if (x.is_file() or x.is_symlink()) and not _skip(x, root) and not _is_junk(x))
         for f in cand:
-            suf = f.suffix.lower()
-            if suf in (".cypher", ".cql"):
-                found += from_cypher(f); files += 1
-            elif suf == ".json":
-                found += from_json(f); files += 1
-            elif suf == ".py":
-                r, s = from_python(f); found += r; skipped += s; files += 1
-            elif suf in _UI_COMPONENTS:
-                src = f.read_text(encoding="utf-8-sig", errors="replace")
-                if "executeQuery" in src or ("neo4j" in src.lower() and ".run(" in src):
-                    found.append(Found(None, str(f), 1, "component", "UNSUPPORTED_SOURCE:" + suf)); files += 1
-            elif suf in js_extract.SUFFIXES:
-                r, s = from_js(f); found += r; skipped += s; files += 1
+            # a link that leaves the project must not pull outside files into the report
+            if root.is_dir() and f.is_symlink() and not f.resolve().is_relative_to(root.resolve()):
+                if f.is_dir() or f.suffix.lower() in READ_SUFFIXES:
+                    found.append(Found(None, str(f), 1, "link", "OUTSIDE_PROJECT_LINK")); files += 1
+                continue
+            if not f.is_file():
+                continue
+            try:
+                r, s, n = _read(f)
+            except (RecursionError, MemoryError, ValueError, OSError) as e:   # one odd file never stops the check
+                r, s, n = [Found(None, str(f), 1, "unread", f"UNREADABLE_FILE:{type(e).__name__}")], 0, 1
+            found += r; skipped += s; files += n
     found.sort(key=lambda x: (x.file.split("#")[0], x.line or 0, x.file))
     for x in found:
         x.file = _rel(Path(x.file.split("#")[0])) + ("#" + x.file.split("#")[1] if "#" in x.file else "")

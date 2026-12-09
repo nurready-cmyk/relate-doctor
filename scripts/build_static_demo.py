@@ -17,6 +17,7 @@ from relate_doctor.hidden_risk import analyze, prove_constraint_effect  # noqa: 
 from relate_doctor.report_html import render_html  # noqa: E402
 from relate_doctor.web import server as web  # noqa: E402
 from relate_doctor.migration_graph import QUESTIONS  # noqa: E402
+from relate_doctor.migrate import build_patch  # noqa: E402
 import relate  # noqa: E402
 
 OUT = ROOT / "docs" / "demo"
@@ -40,6 +41,7 @@ def build() -> dict:
     presets = {name: {"query": q, "rows": [dict(r) for r in db.execute(q)]} for name, q in QUESTIONS.items()}
     return {"presetsMeta": web.PRESET_QUERIES, "report": report, "prove": prove,
             "recheck": recheck, "presetResults": presets,
+            "migrate": build_patch(ROOT / "examples" / "shop_app", report=report),
             # which query uses which key: the live page rebuilds the key graph from this
             "riskInputs": analyze(report["items"])["graph"]}
 

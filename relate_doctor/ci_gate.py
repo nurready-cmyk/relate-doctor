@@ -9,6 +9,7 @@ from pathlib import Path
 from .batch import run_batch
 from .cli import utf8_output
 from .guarantees import describe
+from .unprotected import describe as describe_key
 
 
 def _data(s: str) -> str:
@@ -26,13 +27,17 @@ def _where(loc: dict) -> str:
 
 def verdict(rep: dict, fail_on: str) -> tuple[bool, str]:
     p = rep["planning"]
-    if rep["coverage"]["state"] != "COMPLETE":
+    partial = rep["coverage"]["state"] == "PARTIAL"
+    unread = f"; {len(rep['coverage']['unread_files'])} file(s) were NOT checked" if partial else ""
+    if rep["coverage"]["state"] not in ("COMPLETE", "PARTIAL"):
         return False, f"nothing was checked ({rep['coverage']['state']}): this is not a clean result"
+    if not rep["extraction"]["static_found"]:       # only dynamic or unreadable: the planner saw nothing
+        return False, "nothing was checked (no query text could be read): this is not a clean result" + unread
     if p["REJECTED"]:
-        return False, f"{p['REJECTED']} rejected by the Relate planner"
+        return False, f"{p['REJECTED']} rejected by the Relate planner" + unread
     if fail_on == "review" and p["REVIEW_REQUIRED"]:
-        return False, f"{p['REVIEW_REQUIRED']} need manual review"
-    return True, "no rejected queries" + (f"; {p['REVIEW_REQUIRED']} still need manual review" if p["REVIEW_REQUIRED"] else "")
+        return False, f"{p['REVIEW_REQUIRED']} need manual review" + unread
+    return True, "no rejected queries" + (f"; {p['REVIEW_REQUIRED']} still need manual review" if p["REVIEW_REQUIRED"] else "") + unread
 
 
 def annotations(rep: dict) -> list[str]:
@@ -65,6 +70,10 @@ def summary(rep: dict, ok: bool, why: str) -> str:
         lines.append(f"- **Hidden risk:** `{r['label']}.{r['property']}` has no accepted uniqueness declaration, but queries use it as a key.")
     for r in rep["migration_map"]["guarantee_risks"]:
         lines.append(f"- **Hidden risk:** {describe(r)} is declared in a rejected form, but passed queries rely on it.")
+    undeclared = rep["migration_map"]["unprotected_keys"]
+    if undeclared:
+        lines.append(f"- Advice: {len(undeclared)} get-or-create key(s) have no declared uniqueness constraint: "
+                     + ", ".join(f"`{describe_key(r)}`" for r in undeclared[:10]) + ". This does not fail the gate.")
     lines += ["", "Plan built means the planner accepted the query. It does not prove the same results as on Neo4j."]
     return "\n".join(lines) + "\n"
 

@@ -27,6 +27,7 @@ const backend = REC ? {
     history: ["queued", "extract", "plan", "graph", "risks", "report", "done"], report: REC.report }),
   prove: async () => REC.prove,
   recheck: async () => REC.recheck,
+  migrate: async () => REC.migrate,
   graphQuery: async preset => REC.presetResults[preset],
   reportUrl: () => "report.html", planUrl: () => "plan.md",
 } : {
@@ -39,6 +40,7 @@ const backend = REC ? {
     body: JSON.stringify({ label, property }) }),
   recheck: async (job, label, property) => api("/api/recheck", { method: "POST",
     body: JSON.stringify({ job, label, property }) }),
+  migrate: async job => api("/api/migrate", { method: "POST", body: JSON.stringify({ job }) }),
   graphQuery: async (job, preset) => api("/api/graph-query", { method: "POST",
     body: JSON.stringify({ job, preset }) }),
   reportUrl: job => `/api/jobs/${job}/report.html`, planUrl: job => `/api/jobs/${job}/plan.md`,
@@ -147,7 +149,10 @@ const currentRisk = rep => risks(rep)[Math.min(state.riskIndex, risks(rep).lengt
 
 function headline(rep) {
   const p = rep.planning, nRisks = risks(rep).length, x = rep.extraction;
-  if (rep.coverage && rep.coverage.state !== "COMPLETE") return "Nothing was checked — this is not a clean result.";
+  const partial = rep.coverage && rep.coverage.state === "PARTIAL";
+  if (rep.coverage && !partial && rep.coverage.state !== "COMPLETE") return "Nothing was checked — this is not a clean result.";
+  if (partial && (x.static_found === 0 || (!p.REJECTED && !risks(rep).length && !otherRisks(rep).length)))
+    return "Part of the project was not checked — this is not a clean result.";
   if (x.static_found === 0) return "No static Cypher queries found; dynamic ones need review.";
   const nOther = otherRisks(rep).length, lost = nRisks + nOther;
   if (!p.REJECTED && !p.REVIEW_REQUIRED && !lost) return "All clear at planning level.";
@@ -186,6 +191,21 @@ function renderResult(rep) {
     if (r.remediation) li.append(el("code", r.remediation.fixed_constraint, "other-fix"));
     return li;
   }));
+
+  const undeclared = rep.migration_map.unprotected_keys || [];
+  $("undeclared").hidden = !undeclared.length;
+  $("undeclared-list").replaceChildren(...undeclared.map(r => {
+    const li = el("li"), where = r.queries[0];
+    li.append(el("b", `${r.label}.${r.properties.join(", ")}`),
+      el("span", ` — ${count(r.queries.length, "query", "queries")}, e.g. ${where.file}${where.line ? ":" + where.line : ""}`));
+    if (r.suggestion) li.append(el("code", r.suggestion.constraint, "other-fix"));
+    return li;
+  }));
+
+  const fixable = rep.items.some(i => i.status === "REJECTED" && i.remediation && i.remediation.verification === "PLAN_BUILT")
+    || [...rs, ...others].some(r => r.remediation && r.remediation.verification === "PLAN_BUILT");
+  $("migrate-card").hidden = !fixable;
+  $("migrate-result").hidden = true; $("migrate-result").replaceChildren();
 
   const ol = $("todo-list"); ol.replaceChildren();
   computeTodos(rep).forEach(t => ol.append(el("li", t)));
@@ -235,8 +255,12 @@ function computeTodos(rep) {
     .sort((a, b) => b.queries - a.queries || a.blocker.localeCompare(b.blocker));
   if (noFix[0]) todos.push(`Replace "${noFix[0].blocker}" — ${count(noFix[0].queries, "query", "queries")} in ` +
     `${count(noFix[0].files, "file", "files")}; no automatic rewrite, see the linked documentation`);
-  if (rep.extraction.dynamic_unresolved)
-    todos.push(`Review ${count(rep.extraction.dynamic_unresolved, "dynamic query manually — the tool cannot see its text", "dynamic queries manually — the tool cannot see their text")}`);
+  const unread = (rep.coverage && rep.coverage.unread_files) || [];
+  if (unread.length)
+    todos.unshift(`Check by hand ${count(unread.length, "file that was", "files that were")} NOT read: ${unread.slice(0, 5).join(", ")}${unread.length > 5 ? ", …" : ""}`);
+  const dynamic = rep.items.filter(i => i.warnings.includes("DYNAMIC_QUERY")).length;
+  if (dynamic)
+    todos.push(`Review ${count(dynamic, "dynamic query manually — the tool cannot see its text", "dynamic queries manually — the tool cannot see their text")}`);
   return todos.slice(0, 3);
 }
 
@@ -582,11 +606,31 @@ $("btn-recheck").addEventListener("click", async () => {
   } catch (e) { box.replaceChildren(el("p", String(e.message || e), "error-text")); }
 });
 
-$("btn-patch").addEventListener("click", () => {
-  if (!state.patch) return;
-  const blob = new Blob([state.patch], { type: "text/plain" });
-  const a = el("a"); a.href = URL.createObjectURL(blob); a.download = "relate-doctor-fix.patch";
+function download(text, name) {
+  const blob = new Blob([text], { type: "text/plain" });
+  const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+}
+$("btn-patch").addEventListener("click", () => { if (state.patch) download(state.patch, "relate-doctor-fix.patch"); });
+
+$("btn-migrate").addEventListener("click", async () => {
+  const box = $("migrate-result"); box.replaceChildren(el("p", "Rewriting a temporary copy and re-checking it…"));
+  box.hidden = false;
+  try {
+    const res = await backend.migrate(state.job || "recorded");
+    if (!res.patch) { box.replaceChildren(el("p", "No verified rewrite can be placed in these files automatically.")); return; }
+    const b = res.before, a = res.after;
+    const lines = [el("p", `Rejected: ${b.planning.REJECTED} → ${a.planning.REJECTED} · guarantees lost: ` +
+        `${b.lost_guarantees} → ${a.lost_guarantees}`, "risk-summary"),
+      el("p", `${count(res.applied.length, "rewrite", "rewrites")} in ${count(res.files.length, "file", "files")}. ` +
+        "Apply inside the project folder with: git apply relate-migration.patch. " + res.note, "loc")];
+    if (res.manual.length)
+      lines.push(el("p", "By hand: " + res.manual.map(m => `${m.file}:${m.line} (${m.reason})`).join("; "), "warn"));
+    const button = el("button", "Download patch", "secondary");
+    button.addEventListener("click", () => download(res.patch, "relate-migration.patch"));
+    lines.push(button, el("pre", res.patch));
+    box.replaceChildren(...lines);
+  } catch (e) { box.replaceChildren(el("p", String(e.message || e), "error-text")); }
 });
 
 /* ---------- queries table ---------- */

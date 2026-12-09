@@ -5,6 +5,7 @@ import argparse, json, sys
 from .batch import run_batch
 from .guarantees import describe
 from .report_html import render_html
+from .unprotected import describe as describe_key
 
 
 def exit_code(rep: dict) -> int:
@@ -55,6 +56,18 @@ def render(rep: dict) -> str:
         if r["remediation"]:
             out.append(f"   fix [{r['remediation']['verification']}]: {r['remediation']['fixed_constraint']}")
         out.append("")
+    undeclared = m.get("unprotected_keys", [])
+    if undeclared:
+        out.append(f"[ADVICE] {len(undeclared)} get-or-create key(s) with no uniqueness constraint anywhere in the project")
+        for r in undeclared[:10]:
+            where = r["queries"][0]
+            out.append(f"   {describe_key(r)}  MERGE in {where['file']}" + (f":{where['line']}" if where["line"] else "")
+                       + (f" (+{len(r['queries']) - 1} more)" if len(r["queries"]) > 1 else ""))
+            if r["suggestion"]:
+                out.append(f"      declare [{r['suggestion']['verification']}]: {r['suggestion']['constraint']}")
+        if len(undeclared) > 10:
+            out.append(f"   ... and {len(undeclared) - 10} more (see --json)")
+        out.append("")
     for r in m.get("hidden_risk_review_required", []):
         loc = r["locations"][0]
         out.append(f"[REVIEW_REQUIRED] {loc['file']}: {r['reason']}")
@@ -84,6 +97,29 @@ def utf8_output() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
 
 
+def _fix(path: str, out: str) -> int:
+    from .migrate import build_patch
+    try:
+        res = build_patch(path)
+    except Exception as e:
+        print(f"relate-doctor error: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    b, a = res["before"], res["after"]
+    if not res["patch"]:
+        print("Nothing to fix automatically: no planner-verified rewrite applies to this project.")
+    else:
+        with open(out, "w", encoding="utf-8", newline="") as fh:
+            fh.write(res["patch"])
+        print(f"Patch written to {out}: {len(res['applied'])} rewrites in {len(res['files'])} file(s). Your files are unchanged.")
+        print(f"Re-checked on a temporary copy: rejected {b['planning']['REJECTED']} -> {a['planning']['REJECTED']}, "
+              f"lost guarantees {b['lost_guarantees']} -> {a['lost_guarantees']}")
+        print(f"Apply it inside the project folder: git apply {out}")
+    for m in res["manual"]:
+        print(f"  by hand: {m['file']}:{m['line']} — {m['reason']}")
+    print(res["note"])
+    return 0
+
+
 def main(argv=None) -> int:
     utf8_output()
     ap = argparse.ArgumentParser(prog="relate-doctor")
@@ -93,6 +129,8 @@ def main(argv=None) -> int:
     c.add_argument("--store", help="путь к файлу графа Relate (по умолчанию .cache/relate_doctor.rl, не отслеживается git)")
     bs = sub.add_parser("build-store", help="пересобрать файл графа знаний (по умолчанию store/relate_doctor.rl)")
     bs.add_argument("--store", default=None)
+    fx = sub.add_parser("fix", help="write a patch of planner-verified rewrites (your files are not modified)")
+    fx.add_argument("path"); fx.add_argument("--out", default="relate-migration.patch")
     sub.add_parser("serve-mcp", help="MCP stdio server for AI agents (check_cypher, check_project_risks)")
     ui = sub.add_parser("ui", help="local web application (127.0.0.1 only)")
     ui.add_argument("--port", type=int, default=8620)
@@ -105,15 +143,17 @@ def main(argv=None) -> int:
         from .mcp_server import serve
         serve()
         return 0
+    if a.cmd == "fix":
+        return _fix(a.path, a.out)
     if a.cmd == "build-store":
         from pathlib import Path
-        from .batch import ADR_DIR, ROOT
+        from .batch import CACHE, CHECKOUT, DEMO_DIR, ROOT
         from .graph import build
-        target = a.store or str(ROOT / "store" / "relate_doctor.rl")
+        target = a.store or str((ROOT / "store" if CHECKOUT else CACHE) / "relate_doctor.rl")
         import os
         from .batch import run_batch as _run
         os.chdir(ROOT)                      # keep stored file paths relative
-        _run(["examples/shop_app"], store=target)   # knowledge graph + demo project's migration map
+        _run([DEMO_DIR.relative_to(ROOT).as_posix()], store=target)   # knowledge graph + demo project's migration map
         print(f"graph store written to {target} (knowledge graph + migration map of examples/shop_app)")
         return 0
     try:

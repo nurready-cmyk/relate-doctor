@@ -21,20 +21,23 @@ import relate
 AT_RISK, REVIEW_REQUIRED = "AT_RISK", "REVIEW_REQUIRED"
 
 _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_QUOTED_NAME = re.compile(r"`[A-Za-z_][A-Za-z0-9_]*`(?!`)")
+_CNAME = r"(?:\s+(?P<{}>\$?[A-Za-z_]\w*|`[^`]*`))?"          # constraint name: plain, parameter or quoted
+_LABELS = r"(?P<labels>[A-Za-z_]\w*(?:\s*[:&]\s*[A-Za-z_]\w*)*)"   # (n:A:B) and (n:A&B)
 
 # --- uniqueness constraint declarations (single property only) ---
 _OLD_DECL = re.compile(
-    r"\bCREATE\s+CONSTRAINT(?:\s+(?P<oname>[A-Za-z_][\w]*))?\s+ON\s*\(\s*(?P<ov>[A-Za-z_]\w*)\s*:\s*(?P<olabel>[A-Za-z_]`?[\w`]*)\s*\)\s*"
+    r"\bCREATE\s+CONSTRAINT" + _CNAME.format("oname") + r"\s+ON\s*\(\s*(?P<ov>[A-Za-z_]\w*)\s*:\s*(?P<olabel>[A-Za-z_]`?[\w`]*)\s*\)\s*"
     r"ASSERT\s*(?:\(\s*)?\b(?P=ov)\s*\.\s*(?P<oprop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b", re.I)
 _NEW_DECL = re.compile(
-    r"\bCREATE\s+CONSTRAINT(?:\s+(?P<nname>[A-Za-z_][\w]*))?(?:\s+IF\s+NOT\s+EXISTS)?\s+FOR\s*\(\s*(?P<nv>[A-Za-z_]\w*)\s*:\s*(?P<nlabel>[A-Za-z_]`?[\w`]*)\s*\)\s*"
+    r"\bCREATE\s+CONSTRAINT" + _CNAME.format("nname") + r"(?:\s+IF\s+NOT\s+EXISTS)?\s+FOR\s*\(\s*(?P<nv>[A-Za-z_]\w*)\s*:\s*(?P<nlabel>[A-Za-z_]`?[\w`]*)\s*\)\s*"
     r"REQUIRE\s*(?:\(\s*)?\b(?P=nv)\s*\.\s*(?P<nprop>[A-Za-z_]`?[\w`]*)(?:\s*\))?\s+IS\s+UNIQUE\b", re.I)
 # a constraint-like command we deliberately do not parse (composite key, node key, existence...)
 _ANY_CONSTRAINT = re.compile(r"\bCREATE\s+CONSTRAINT\b", re.I)
 
 # --- key usages ---
-_NODE_PROPS = re.compile(r"\(\s*(?P<var>[A-Za-z_]\w*)?\s*:\s*(?P<label>[A-Za-z_]`?[\w`]*)\s*\{(?P<props>[^}]*)\}")
-_NODE_BARE = re.compile(r"\(\s*(?P<var>[A-Za-z_]\w*)?\s*:\s*(?P<label>[A-Za-z_]`?[\w`]*)\s*\)")
+_NODE_PROPS = re.compile(r"\(\s*(?P<var>[A-Za-z_]\w*)?\s*:\s*" + _LABELS + r"\s*\{")
+_NODE_BARE = re.compile(r"\(\s*(?P<var>[A-Za-z_]\w*)?\s*:\s*" + _LABELS + r"\s*(?:\)|(?=WHERE\b))", re.I)
 _PROP_KEY = re.compile(r"(?P<prop>[A-Za-z_]`?[\w`]*)\s*:")
 _CLAUSE = re.compile(r"\b(MATCH|MERGE|CREATE|OPTIONAL\s+MATCH)\b", re.I)
 _WHERE_SET = re.compile(r"\b(WHERE|SET)\b", re.I)
@@ -60,6 +63,10 @@ def _sanitize(text: str) -> str:
                 quote = None
             else:
                 out[i] = " "
+        elif c == "`" and (simple := _QUOTED_NAME.match(text, i)):
+            out[i] = out[simple.end() - 1] = " "      # `User` is the same name as User: unquote, keep it
+            i = simple.end()
+            continue
         elif c in "'\"`":
             quote = c
         elif text.startswith("//", i):
@@ -109,6 +116,25 @@ def _clause_at(masked: str, pos: int) -> str:
     return how
 
 
+def _split_labels(text: str) -> tuple:
+    return tuple(sorted({part.strip() for part in re.split(r"[:&]", text)}))
+
+
+def top_level_map(masked: str, start: int) -> str:
+    """Text of the map that opens just before `start`, with nested maps and lists blanked, so only
+    its own keys are read."""
+    out, depth = [], 0
+    for c in masked[start:]:
+        if depth == 0 and c == "}":
+            break
+        if c in "{[(":
+            depth += 1
+        elif c in "}])":
+            depth -= 1
+        out.append(c if depth == 0 else " ")
+    return "".join(out)
+
+
 def find_key_usages(query: str) -> tuple[list[dict], list[str]]:
     """Return (usages, unresolved_reasons).
 
@@ -116,29 +142,29 @@ def find_key_usages(query: str) -> tuple[list[dict], list[str]]:
     Only (label, property) pairs; a label alone is never a usage."""
     masked = _sanitize(query)
     usages, unresolved = [], []
-    bindings: dict[str, set[str]] = {}
+    bindings: dict[str, set[tuple]] = {}      # variable -> the label sets it was written with
     for m in _NODE_PROPS.finditer(masked):
-        var, label = m.group("var"), _clean(m.group("label"))
+        var, labels = m.group("var"), _split_labels(m.group("labels"))
         if var:
-            bindings.setdefault(var, set()).add(label)
+            bindings.setdefault(var, set()).add(labels)
         how = _clause_at(masked, m.start())
-        for pk in _PROP_KEY.finditer(m.group("props")):
-            usages.append({"label": label, "property": _clean(pk.group("prop")), "how": how})
+        for pk in _PROP_KEY.finditer(top_level_map(masked, m.end())):
+            usages.extend({"label": label, "property": _clean(pk.group("prop")), "how": how} for label in labels)
     for m in _NODE_BARE.finditer(masked):   # `(v:Label)` without a props map still binds v
         if m.group("var"):
-            bindings.setdefault(m.group("var"), set()).add(_clean(m.group("label")))
+            bindings.setdefault(m.group("var"), set()).add(_split_labels(m.group("labels")))
     clause_bounds = [m for m in _ANY_CLAUSE.finditer(masked)]
     for ws in _WHERE_SET.finditer(masked):
         seg_end = next((m.start() for m in clause_bounds if m.start() >= ws.end()), len(masked))
         for vp in _VAR_PROP.finditer(masked, ws.end(), seg_end):
             var, prop = vp.group("var"), _clean(vp.group("prop"))
-            labels = bindings.get(var)
-            if labels is None:
+            written = bindings.get(var)
+            if written is None:
                 continue  # unbound variable (CSV row, map, alias...): do not guess
-            if len(labels) != 1:
+            if len(written) != 1:
                 unresolved.append(f"AMBIGUOUS_VARIABLE:{var}")
                 continue
-            usages.append({"label": next(iter(labels)), "property": prop, "how": ws.group(1).upper()})
+            usages.extend({"label": label, "property": prop, "how": ws.group(1).upper()} for label in next(iter(written)))
     uniq, seen = [], set()
     for u in usages:
         key = (u["label"], u["property"], u["how"])

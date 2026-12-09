@@ -68,3 +68,8 @@ jobs:
         with:
           path: examples/gate_pass
           fail-on: review
+      - name: Installed with pip, it works outside the clone
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pkg" && "$RUNNER_TEMP/pkg/bin/pip" install -q .
+          cd "$RUNNER_TEMP" && "$RUNNER_TEMP/pkg/bin/relate-doctor" build-store
+          "$RUNNER_TEMP/pkg/bin/python" -c "import relate_doctor.web.server as s, relate_doctor.batch as b; assert b.ADR_DIR.is_dir() and s.DEMO.is_dir() and (s.STATIC / 'index.html').is_file()"

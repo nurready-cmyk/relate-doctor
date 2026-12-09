@@ -278,3 +278,5 @@ pre, select, input[type="search"], .empty-card { border-radius: 2px; }
 @keyframes rise { from { transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .other-fix { display: block; margin: 4px 0 10px; overflow-wrap: anywhere; }
+#migrate-result { margin-top: 20px; }
+#migrate-result pre { overflow: auto; max-height: 420px; }
