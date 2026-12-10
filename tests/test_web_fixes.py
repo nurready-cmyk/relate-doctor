@@ -210,3 +210,18 @@ def test_recheck_unknown_risk_is_honest(two_risk):
     _wait_job(server, jid)
     out = _post(server, "/api/recheck", {"job": jid, "label": "Nope", "property": "none"})
     assert out["applied"] is False and "Nope.none" in out["reason"]
+
+
+def test_action_plan_numbers_every_step_once():
+    from relate_doctor.web.server import _plan_md
+    risk = lambda p: {"label": "User", "property": p, "rejected_declaration": {"locations": [{"file": "s.cql"}]},
+                      "dependent_queries": [{"qid": 1}, {"qid": 1}]}
+    report = {"planning": {"PLAN_BUILT": 1, "REJECTED": 2, "REVIEW_REQUIRED": 0}, "migration_map": {
+        "hidden_risks": [risk("id"), risk("username")],
+        "guarantee_risks": [{"kind": "MANDATORY_PROPERTY", "label": "RATED", "properties": ["rating"],
+                             "rejected_declaration": {"file": "s.cql"}, "dependent_queries": []}],
+        "top_blockers": [{"blocker": "Neo4j 4.x constraint syntax", "queries": 7, "files": 1}],
+        "unprotected_keys": [{"label": "Document", "properties": ["fileName"], "suggestion": None}]}}
+    text = _plan_md(report)
+    assert [l.split(".")[0] for l in text.splitlines() if l.startswith("## ")] == ["## 1", "## 2", "## 3", "## 4", "## 5"]
+    assert "Dependent queries: 1" in text and "Document.fileName" in text

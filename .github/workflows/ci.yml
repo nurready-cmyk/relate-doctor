@@ -53,7 +53,11 @@ jobs:
 
   # The published action, run for real: it must block the demo shop and let the clean example through.
   gate:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -63,12 +67,14 @@ jobs:
         with:
           path: examples/shop_app
       - name: The demo shop must be blocked
+        shell: bash
         run: test "${{ steps.blocked.outcome }}" = "failure"
       - uses: ./
         with:
           path: examples/gate_pass
           fail-on: review
       - name: Installed with pip, it works outside the clone
+        if: runner.os == 'Linux'
         run: |
           python3 -m venv "$RUNNER_TEMP/pkg" && "$RUNNER_TEMP/pkg/bin/pip" install -q .
           cd "$RUNNER_TEMP" && "$RUNNER_TEMP/pkg/bin/relate-doctor" build-store

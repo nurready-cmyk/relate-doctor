@@ -280,3 +280,7 @@ pre, select, input[type="search"], .empty-card { border-radius: 2px; }
 .other-fix { display: block; margin: 4px 0 10px; overflow-wrap: anywhere; }
 #migrate-result { margin-top: 20px; }
 #migrate-result pre { overflow: auto; max-height: 420px; }
+
+/* long unbroken code must wrap on a phone; the brand link looks like the brand, not a link */
+code { overflow-wrap: anywhere; min-width: 0; }
+a.brand { color: inherit; text-decoration: none; }

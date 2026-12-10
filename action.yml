@@ -14,10 +14,15 @@ runs:
       with:
         python-version: "3.11"
     - shell: bash
-      run: python -m venv "$RUNNER_TEMP/relate-doctor" && "$RUNNER_TEMP/relate-doctor/bin/python" -m pip install -q -r "$GITHUB_ACTION_PATH/requirements.txt"
+      run: |
+        python -m venv "$RUNNER_TEMP/relate-doctor"
+        PY="$RUNNER_TEMP/relate-doctor/bin/python"
+        [ -x "$PY" ] || PY="$RUNNER_TEMP/relate-doctor/Scripts/python.exe"   # Windows runners
+        "$PY" -m pip install -q -r "$GITHUB_ACTION_PATH/requirements.txt"
+        echo "RD_PYTHON=$PY" >> "$GITHUB_ENV"
     - shell: bash
       env:
         PYTHONPATH: ${{ github.action_path }}
         RD_PATH: ${{ inputs.path }}
         RD_FAIL_ON: ${{ inputs.fail-on }}
-      run: '"$RUNNER_TEMP/relate-doctor/bin/python" -P -m relate_doctor.ci_gate --fail-on "$RD_FAIL_ON" -- "$RD_PATH"'
+      run: '"$RD_PYTHON" -P -m relate_doctor.ci_gate --fail-on "$RD_FAIL_ON" -- "$RD_PATH"'

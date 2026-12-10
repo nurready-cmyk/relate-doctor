@@ -2,30 +2,44 @@
 
 # Relate Doctor
 
-**Will your Neo4j queries survive the move to Relate? The real Relate planner checks every one — and finds what no query-by-query check can: queries that still pass while the schema rule they rely on is gone.**
+## Two people sign up as `alex`. Both get in.
 
-Project created by **Nurlan Dyussembayev** for the [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (theme: “Context, Connected”).
+No error. No warning. Every query passed its check.
+
+All it takes is **one schema line that does not survive the move from Neo4j to Relate**. The database cannot create the rule, the code that relied on it still runs, and nobody is told. We found exactly such a line in **an official Neo4j example**.
+
+**Relate Doctor finds it before your users do, shows you why as a path in a graph, and writes the fix.**
+
+[![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
+![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
+![License](https://img.shields.io/badge/license-MIT-1c1a17)
+
+| **4** | **600+ of 1000** | **7 → 0** |
+|:---:|:---:|:---:|
+| guarantees silently lost in an official Neo4j example | names duplicated in our race test without a constraint, with zero errors | rejected statements in that example after one generated patch |
+
+![The whole story in one picture: the rejected rule, the property it protected, and the queries that still use it](docs/img/hook-graph.png)
+
+### ▶ See it yourself in 60 seconds
+
+```bash
+git clone https://github.com/nurready-cmyk/relate-doctor.git
+cd relate-doctor
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m relate_doctor ui
+```
+
+Then click **Try the demo shop**. No account, no API key, nothing leaves your computer.
+
+Created by **Nurlan Dyussembayev** for the [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (theme: “Context, Connected”).
 
 > Verified on Python 3.11+ and `relate-db` 1.4.0. The demo shop and the official example below give the same results on 1.5.0.
 
-
 ---
 
-## ⚡ At a glance
-
-| What the hackathon scores | What this project does | Check it |
-|---|---|---|
-| **Relate and connected context** | The answers are paths in a Relate graph: *rejected rule → property → queries that still pass*. A per-query check cannot see this | §8 Cypher, risk graph in the app |
-| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 274 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
-| **Usefulness** | A team moving from Neo4j learns what breaks, what *silently stops being protected*, and gets a patch | official Neo4j example below |
-| **Documentation and reproducibility** | Three languages, real screenshots, every number reproducible by one command | §6, `docs/real-world.json` |
-| **Creativity** | It checks not only what the code says, but **what the code assumes** | next two sections |
-
-**Relate capabilities used:** embedded Python (`EXPLAIN` planner gate, in-memory and single-file store, Cypher over the project graph) and WebAssembly in the browser. **Third-party:** `tree-sitter`. **AI tools:** Claude Code, Kiro, ChatGPT (§11). The product itself uses no LLM and no API keys.
-
----
-
-## 🔎 What it found in an official Neo4j example
+## 🎬 Act 1 — The line that disappears
 
 [`neo4j-movies-template`](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11) declares “`User.username` is unique” in the old syntax. Relate rejects that line. [Registration](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L11) still passes planning: it checks that the name is free, then creates the user. After the move, nothing would stop two parallel sign-ups from taking the same name.
 
@@ -33,17 +47,9 @@ The same scan finds lost uniqueness of `User.id` and `Genre.id`, and a lost mand
 
 ![The same official example in the local app: 36 plan built, 7 rejected, 20 need review, four guarantees lost](docs/img/real-project.png)
 
-**And it fixes them.** `python -m relate_doctor fix <the example's folder>` writes one patch of planner-accepted rewrites and re-checks it on a temporary copy: rejected 7 → 0, guarantees lost 4 → 0. Apply it with `git apply`. A built plan still does not prove the same results as on Neo4j.
-
-![Migration patch for the official example: rejected 7 to 0, guarantees lost 4 to 0](docs/img/migration-patch.png)
-
 ---
 
-## 🧩 Rules your code assumes, but nobody declared
-
-`MERGE (d:Document {fileName: $f})` means “there is one document with this name”. If no constraint says so, the database does not promise it — and [Relate's documentation](vendor/relate-docs/limitations.md) states that concurrent writers are only told apart at commit for *constrained* values.
-
-Relate Doctor lists such keys and a planner-checked constraint for each. Example: in Neo4j Labs' `llm-graph-builder`, [four queries get-or-create a `Document` by `fileName`](https://github.com/neo4j-labs/llm-graph-builder/blob/a728de68d8c75720081816d47b5900a84d93fdcf/backend/src/graphDB_dataAccess.py#L31), and the repository declares a constraint for `__Community__.id` only. This needs no migration: it applies to any Cypher project. *It is advice, not a proven bug: the constraint may be created outside the repository.* It never changes exit codes or the CI gate.
+## 💥 Act 2 — What it costs
 
 **We tested what is at stake** on a local Relate 1.5.0 server: 1000 names, 8 simultaneous `MERGE` writes for each.
 
@@ -59,6 +65,36 @@ This is expected database behaviour, not a Relate defect; that is why the missin
 relate serve -d :memory: --http 17474 --auth none
 python scripts/race_proof.py
 ```
+
+---
+
+## 🔧 Act 3 — The fix, written for you
+
+**And it fixes them.** `python -m relate_doctor fix <the example's folder>` writes one patch of planner-accepted rewrites and re-checks it on a temporary copy: rejected 7 → 0, guarantees lost 4 → 0. Apply it with `git apply`. A built plan still does not prove the same results as on Neo4j.
+
+![Migration patch for the official example: rejected 7 to 0, guarantees lost 4 to 0](docs/img/migration-patch.png)
+
+---
+
+## 🧩 Plot twist — you do not even need to migrate
+
+`MERGE (d:Document {fileName: $f})` means “there is one document with this name”. If no constraint says so, the database does not promise it — and [Relate's documentation](vendor/relate-docs/limitations.md) states that concurrent writers are only told apart at commit for *constrained* values.
+
+Relate Doctor lists such keys and a planner-checked constraint for each. Example: in Neo4j Labs' `llm-graph-builder`, [four queries get-or-create a `Document` by `fileName`](https://github.com/neo4j-labs/llm-graph-builder/blob/a728de68d8c75720081816d47b5900a84d93fdcf/backend/src/graphDB_dataAccess.py#L31), and the repository declares a constraint for `__Community__.id` only. This needs no migration: it applies to any Cypher project. *It is advice, not a proven bug: the constraint may be created outside the repository.* It never changes exit codes or the CI gate.
+
+---
+
+## ⚡ At a glance
+
+| What the hackathon scores | What this project does | Check it |
+|---|---|---|
+| **Relate and connected context** | The answers are paths in a Relate graph: *rejected rule → property → queries that still pass*. A per-query check cannot see this | §8 Cypher, risk graph in the app |
+| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 275 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
+| **Usefulness** | A team moving from Neo4j learns what breaks, what *silently stops being protected*, and gets a patch | official Neo4j example below |
+| **Documentation and reproducibility** | Three languages, real screenshots, every number reproducible by one command | §6, `docs/real-world.json` |
+| **Creativity** | It checks not only what the code says, but **what the code assumes** | next two sections |
+
+**Relate capabilities used:** embedded Python (`EXPLAIN` planner gate, in-memory and single-file store, Cypher over the project graph) and WebAssembly in the browser. **Third-party:** `tree-sitter`. **AI tools:** Claude Code, Kiro, ChatGPT (§11). The product itself uses no LLM and no API keys.
 
 ---
 
@@ -89,6 +125,20 @@ Then, if you want depth: judge-runnable Cypher is in §8, the full report is `do
 > | ⚖️ **An honest evaluation, with its limits** | 8 controlled cases, 3 methods compared, and a plain statement that no method proves runtime or semantic equivalence | `docs/evaluation.md` |
 >
 > *In our survey of public repositories for this hackathon (early December 2026) we found no other project that checks existing Neo4j application queries against the Relate planner. This is a snapshot of what we could see, not a claim about every submission.*
+
+---
+
+## 🤝 Why this matters for Relate — and what comes next
+
+The first thing a Neo4j team does with Relate is bring its existing code. If that move silently drops a rule, the new database gets the blame for something it never did. Relate Doctor turns that moment into a list, a picture and a patch: it lowers the risk of saying yes to Relate.
+
+What I would build next, ideally together with the Relate team:
+
+1. **A first-party migration step** — the same check as a `relate` subcommand, so nobody has to find a separate tool.
+2. **More languages** — Java, Go and C# applications, where much of the Neo4j code lives.
+3. **A comparison with the running database** — read the constraints that really exist in Neo4j, not only those written in the repository.
+
+If this is useful to you, I would love to work on it with you.
 
 ---
 
@@ -175,9 +225,9 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Requirement | Status | Where to verify |
 |---|---|---|
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
-| Public repository with the `relate` topic | ⏳ not yet | repository is private until publication; topics will be set at publication |
-| Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.connect("store/relate_doctor.rl")` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 274 tests pass |
+| Public repository with the `relate` topic | ✅ done | public, topics `relate` and `relate-neo4j-hackathon` |
+| Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.Database("store/relate_doctor.rl", read_only=True)` |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 275 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §11 |
@@ -193,7 +243,7 @@ Fit to the judging criteria is summarised in **At a glance** at the top (self-as
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 274 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 275 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -273,7 +323,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (274 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
+Tests (275 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -284,18 +334,18 @@ The offline saved-evidence test always runs. One fresh public-repository rerun t
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` installs the pinned dependencies, runs the test suite, and runs the demo project check. The workflow explicitly fails unless that check returns the documented exit code `10` (rejections present). No badge is shown while the repository is private.
+`.github/workflows/ci.yml` installs the pinned dependencies, runs the test suite, and runs the demo project check. The workflow explicitly fails unless that check returns the documented exit code `10` (rejections present). The CI badge at the top shows the latest run.
 
 ## 7. How it uses Relate
 
 - **Mode:** `in memory` for query checks (`relate.Database(":memory:")` — a check must not change anything persistent) and **single file** for the knowledge graph (`store/relate_doctor.rl`; checks build a temporary copy in the git-ignored `.cache/`, so `check` never modifies tracked files).
-- **Why this mode:** the embedded model means zero infrastructure for the judge — the store is one file in the repository, opened directly with `relate.connect`.
+- **Why this mode:** the embedded model means zero infrastructure for the judge — the store is one file in the repository, opened directly with `relate.Database`.
 - **What the graph models:** the user's project — `(:File)-[:CONTAINS]->(:Query)-[:BLOCKED_BY]->(:Blocker)-[:RAISES]->(:ErrorKind)`, `(:Query)-[:DECLARES]->(:Constraint)-[:ON]->(:Property)`, `(:Query)-[:USES_KEY {how, line}]->(:Property)`, `(:Query)-[:DECLARES]->(:Guarantee)<-[:RELIES_ON]-(:Query)`, `(:Query)-[:GETS_OR_CREATES]->(:MergeKey)<-[:DECLARES_KEY]-(:Query)`; the official knowledge — `(:Blocker)-[:DOCUMENTED_IN]->(:DocSection)-[:CITES]->(:Adr)`, `(:Adr)-[:SUPERSEDES|REFERENCES]->(:Adr)`, `(:DocSection)-[:NAMES|NAMES_CONSTRUCT]->(:ErrorKind)`.
 - **What of Relate is used:** `EXPLAIN` with structured plans and notifications via the Python API, engine error fields (`gql_status`, `kind`, `stage`), uniqueness constraints (`FOR … REQUIRE … IS UNIQUE`, verified against the engine), a persistent single-file store, parameterized Cypher with variable-length traversals (`SUPERSEDES*0..`).
 
 ## 8. Cypher a judge can run
 
-Open the store: `relate.connect("store/relate_doctor.rl")` (or the CLI).
+Open the store: `relate.Database("store/relate_doctor.rl", read_only=True)` (or the CLI).
 
 The hidden-risk query — the heart of the project:
 
@@ -339,7 +389,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 274 tests |
+| `tests/` | 275 tests |
 
 Reproducible planner-only scans of four pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 

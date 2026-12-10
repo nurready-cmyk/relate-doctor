@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from ..guarantees import describe
+from ..unprotected import describe as describe_key
 from ..batch import CACHE, DEMO_DIR as DEMO, ROOT, run_batch
 from ..extract import _DEPENDENCY_DIRS, READ_SUFFIXES
 from ..hidden_risk import prove_constraint_effect, suggest_fixed_constraint
@@ -331,25 +332,32 @@ def make_handler(token: str):
 
 def _plan_md(report: dict) -> str:
     p, m = report["planning"], report["migration_map"]
-    out = ["# Relate Doctor — action plan", "",
-           f"Plan built: {p['PLAN_BUILT']} · rejected: {p['REJECTED']} · review required: {p['REVIEW_REQUIRED']}", ""]
+    steps: list[tuple[str, list[str]]] = []                 # (title, lines), numbered once at the end
     for r in m.get("hidden_risks", []):
-        out += [f"## 1. Establish uniqueness of {r['label']}.{r['property']} (hidden risk)", "",
-                f"Rejected declaration: `{r['rejected_declaration']['locations'][0]['file']}`",
-                f"Dependent queries: {len(r['dependent_queries'])}",
-                f"Suggested fix (planner-verified): `{r['remediation']['fixed_constraint']}`" if r.get("remediation") else "", ""]
+        body = [f"Rejected declaration: `{r['rejected_declaration']['locations'][0]['file']}`",
+                f"Dependent queries: {len({d['qid'] for d in r['dependent_queries']})}"]
+        if r.get("remediation"):
+            body.append(f"Suggested fix (planner-verified): `{r['remediation']['fixed_constraint']}`")
+        steps.append((f"Establish uniqueness of {r['label']}.{r['property']} (hidden risk)", body))
     for r in m.get("guarantee_risks", []):
-        out += [f"## Restore {describe(r)} (hidden risk)", "",
-                f"Rejected declaration: `{r['rejected_declaration']['file']}`",
-                f"Dependent queries: {len({d['qid'] for d in r['dependent_queries']})}",
-                f"Suggested fix: `{r['remediation']['fixed_constraint']}`" if r.get("remediation") else "", ""]
-    n = 2
+        body = [f"Rejected declaration: `{r['rejected_declaration']['file']}`",
+                f"Dependent queries: {len({d['qid'] for d in r['dependent_queries']})}"]
+        if r.get("remediation"):
+            body.append(f"Suggested fix: `{r['remediation']['fixed_constraint']}`")
+        steps.append((f"Restore {describe(r)} (hidden risk)", body))
     for b in m.get("top_blockers", []):
         queries = "query" if b["queries"] == 1 else "queries"
         files = "file" if b["files"] == 1 else "files"
-        out.append(f"## {n}. {b['blocker']} — {b['queries']} {queries} in {b['files']} {files}")
-        out.append("")
-        n += 1
+        steps.append((f"{b['blocker']} — {b['queries']} {queries} in {b['files']} {files}", []))
+    for r in m.get("unprotected_keys", []):
+        body = [f"The code gets-or-creates by this key, no constraint is declared. Advice, not a blocker."]
+        if r.get("suggestion"):
+            body.append(f"Consider: `{r['suggestion']['constraint']}`")
+        steps.append((f"Consider declaring {describe_key(r)} unique", body))
+    out = ["# Relate Doctor — action plan", "",
+           f"Plan built: {p['PLAN_BUILT']} · rejected: {p['REJECTED']} · review required: {p['REVIEW_REQUIRED']}", ""]
+    for n, (title, body) in enumerate(steps, 1):
+        out += [f"## {n}. {title}", ""] + ([*body, ""] if body else [])
     return "\n".join(out)
 
 
