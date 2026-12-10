@@ -122,15 +122,25 @@ def _fix(path: str, out: str) -> int:
 
 def main(argv=None) -> int:
     utf8_output()
-    ap = argparse.ArgumentParser(prog="relate-doctor")
+    ap = argparse.ArgumentParser(
+        prog="relate-doctor",
+        description="Find what breaks or silently stops being guaranteed when Cypher moves from Neo4j to Relate. "
+                    "Queries are only planned with EXPLAIN, never executed.",
+        epilog="Exit codes for check: 0 all plans built, 10 rejections present, "
+               "11 reviews needed or incomplete coverage (never reported as clean), 1 tool error.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="assess Cypher queries against Relate")
-    c.add_argument("paths", nargs="+"); c.add_argument("--json", action="store_true"); c.add_argument("--out"); c.add_argument("--html", help="записать самодостаточный HTML-отчёт в этот файл"); c.add_argument("--timeout", type=int, default=120)
-    c.add_argument("--store", help="путь к файлу графа Relate (по умолчанию .cache/relate_doctor.rl, не отслеживается git)")
-    bs = sub.add_parser("build-store", help="пересобрать файл графа знаний (по умолчанию store/relate_doctor.rl)")
-    bs.add_argument("--store", default=None)
+    c.add_argument("paths", nargs="+", help="project folders or files to check")
+    c.add_argument("--json", action="store_true", help="print the full report as JSON")
+    c.add_argument("--out", help="write the JSON report to this file")
+    c.add_argument("--html", help="write a self-contained HTML report to this file")
+    c.add_argument("--timeout", type=int, default=120, help="seconds allowed for the planner (default 120)")
+    c.add_argument("--store", help="Relate graph file to write (default .cache/relate_doctor.rl, not tracked by git)")
+    bs = sub.add_parser("build-store", help="rebuild the knowledge graph file (default store/relate_doctor.rl)")
+    bs.add_argument("--store", default=None, help="where to write the store")
     fx = sub.add_parser("fix", help="write a patch of planner-verified rewrites (your files are not modified)")
-    fx.add_argument("path"); fx.add_argument("--out", default="relate-migration.patch")
+    fx.add_argument("path", help="project folder")
+    fx.add_argument("--out", default="relate-migration.patch", help="patch file to write (default relate-migration.patch)")
     sub.add_parser("serve-mcp", help="MCP stdio server for AI agents (check_cypher, check_project_risks)")
     ui = sub.add_parser("ui", help="local web application (127.0.0.1 only)")
     ui.add_argument("--port", type=int, default=8620)

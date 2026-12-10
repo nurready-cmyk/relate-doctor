@@ -37,7 +37,10 @@ def fresh(tmp_path_factory):
 
 
 def test_recorded_report_matches_fresh_run(fresh):
-    assert _recorded()["report"] == fresh["report"]
+    recorded, now = json.loads(json.dumps(_recorded()["report"])), json.loads(json.dumps(fresh["report"]))
+    assert recorded["tool"].pop("relate_version") == "1.4.0"   # the recording is made on the pinned engine
+    now["tool"].pop("relate_version")                          # a newer engine must give the same report
+    assert recorded == now
 
 
 def test_recorded_proof_matches_fresh_run(fresh):

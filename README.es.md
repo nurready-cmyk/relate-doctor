@@ -37,7 +37,7 @@ Luego pulsa **Try the demo shop**. Sin cuenta, sin clave de API, nada sale de tu
 
 Creado por **Nurlan Dyussembayev** para el [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (tema: «Context, Connected»).
 
-> Verificado con Python 3.11+ y `relate-db` 1.4.0. La tienda de demostración y el ejemplo oficial de abajo dan los mismos resultados con 1.5.0.
+> Verificado con Python 3.11+ y `relate-db` 1.4.0. Comprobado de nuevo con **Relate 1.6.0** (publicado el 8 de diciembre de 2026): la tienda de demostración, el ejemplo oficial, el parche (7 → 0, 4 → 0) y el consejo para `llm-graph-builder` dan los mismos resultados, consulta por consulta. También con 1.5.0.
 
 ---
 
@@ -53,7 +53,7 @@ El mismo análisis halla la unicidad perdida de `User.id` y `Genre.id`, y una pr
 
 ## 💥 Acto 2 — Lo que cuesta
 
-**Medimos lo que está en juego** en un servidor local Relate 1.5.0: 1000 nombres, 8 escrituras `MERGE` simultáneas para cada uno.
+**Medimos lo que está en juego** en servidores locales Relate 1.5.0 y 1.6.0: 1000 nombres, 8 escrituras `MERGE` simultáneas para cada uno.
 
 | | Sin restricción | Con la restricción |
 |---|---|---|
@@ -254,6 +254,8 @@ El encaje con los criterios está resumido en **En un vistazo**, al principio (a
 - **¿Qué NO comprueba la herramienta?** La equivalencia de resultados con Neo4j (EXPLAIN planifica, nunca ejecuta), el contenido de las consultas dinámicas, las consultas ocultas tras constructores u OGM y las garantías de las que ninguna consulta visible depende. El riesgo oculto cubre unicidad (simple y compuesta), node keys y propiedades obligatorias.
 - **¿En qué se diferencia de ejecutar EXPLAIN uno mismo?** Por consulta, en nada: el motor juzga. El valor está en el análisis entre artefactos (declaraciones de esquema frente a consultas), los enlaces a la documentación oficial, las correcciones verificadas por el planificador y el empaquetado (informe HTML, servidor MCP, aplicación web).
 - **¿Necesita un LLM o claves de API?** No. El producto no usa modelos de lenguaje.
+- **¿Hace falta iniciar sesión?** No. Se ejecuta en tu equipo; la aplicación web solo escucha en `127.0.0.1` y protege sus acciones con un token por sesión. La página del navegador no envía nada a ningún sitio.
+- **En Relate 1.6, `relate pull` copia las restricciones de unicidad desde un Neo4j 5.x en vivo. ¿Sigue haciendo falta?** Sí, para el esquema que vive en el código: scripts de configuración que la aplicación ejecuta sobre un almacén nuevo, fixtures de prueba, entornos nuevos y proyectos que aún usan la sintaxis 4.x. `pull` copia lo que la base en vivo ya impone; Relate Doctor comprueba lo que declara tu repositorio y de lo que dependen tus consultas.
 
 ## 6. Instalación y ejecución
 
@@ -337,7 +339,7 @@ La prueba sin conexión de las evidencias guardadas siempre se ejecuta. Una prue
 
 ### Integración continua
 
-`.github/workflows/ci.yml` instala las dependencias fijadas, ejecuta las pruebas y comprueba el proyecto de demostración. El flujo falla explícitamente si esa comprobación no devuelve el código documentado `10` (hay rechazos). La insignia de CI al principio muestra la última ejecución.
+`.github/workflows/ci.yml` instala las dependencias fijadas, ejecuta las pruebas y comprueba el proyecto de demostración. El flujo falla explícitamente si esa comprobación no devuelve el código documentado `10` (hay rechazos). La insignia de CI al principio muestra la última ejecución. Un segundo trabajo ejecuta las mismas pruebas cada día con el `relate-db` más reciente de PyPI, para detectar una versión de Relate que cambie un veredicto antes de que la encuentre un usuario.
 
 ## 7. Cómo usa Relate
 
@@ -371,6 +373,7 @@ Decisiones corroboradas por dos caminos independientes:
 
 ```cypher
 MATCH (a:Adr)<-[:CITES]-(:DocSection)<-[:DOCUMENTED_IN]-(b:Blocker)-[:RAISES]->(e:ErrorKind)<-[:MENTIONS]-(a)
+WITH a, b ORDER BY b.name
 RETURN a.name AS adr, collect(DISTINCT b.name) AS blockers
 ```
 

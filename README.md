@@ -37,7 +37,7 @@ Then click **Try the demo shop**. No account, no API key, nothing leaves your co
 
 Created by **Nurlan Dyussembayev** for the [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (theme: “Context, Connected”).
 
-> Verified on Python 3.11+ and `relate-db` 1.4.0. The demo shop and the official example below give the same results on 1.5.0.
+> Verified on Python 3.11+ and `relate-db` 1.4.0. Re-checked on **Relate 1.6.0** (released 8 December 2026): the demo shop, the official example, the patch (7 → 0, 4 → 0) and the advice for `llm-graph-builder` give the same results, query by query. 1.5.0 too.
 
 ---
 
@@ -53,7 +53,7 @@ The same scan finds lost uniqueness of `User.id` and `Genre.id`, and a lost mand
 
 ## 💥 Act 2 — What it costs
 
-**We tested what is at stake** on a local Relate 1.5.0 server: 1000 names, 8 simultaneous `MERGE` writes for each.
+**We tested what is at stake** on local Relate 1.5.0 and 1.6.0 servers: 1000 names, 8 simultaneous `MERGE` writes for each.
 
 | | No constraint | With the constraint |
 |---|---|---|
@@ -254,6 +254,8 @@ Fit to the judging criteria is summarised in **At a glance** at the top (self-as
 - **What does the tool NOT check?** Result equivalence with Neo4j (EXPLAIN plans, never executes), the content of dynamic queries, queries hidden behind query builders or OGMs, and guarantees no visible query relies on. The hidden-risk check covers uniqueness (single and composite), node keys and mandatory properties.
 - **How is this different from running EXPLAIN yourself?** Per query, it isn't — the engine does the judging. The value is the cross-artifact analysis (schema declarations vs. queries), links to official documentation, planner-verified fixes, and the packaging (HTML report, MCP server, web app).
 - **Does it need an LLM or API keys?** No. The product uses no language models.
+- **Does it need a login?** No. It runs on your machine; the web app listens on `127.0.0.1` only and protects its actions with a per-session token. The browser page sends nothing anywhere.
+- **Relate 1.6 `relate pull` copies uniqueness constraints from a live Neo4j 5.x. Is this still needed?** Yes, for the schema that lives in code: setup scripts the application runs on a fresh store, test fixtures, new environments, and projects still on 4.x syntax. `pull` copies what the live database already enforces; Relate Doctor checks what your repository declares and what your queries rely on.
 
 ## 6. Setup and run
 
@@ -337,7 +339,7 @@ The offline saved-evidence test always runs. One fresh public-repository rerun t
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` installs the pinned dependencies, runs the test suite, and runs the demo project check. The workflow explicitly fails unless that check returns the documented exit code `10` (rejections present). The CI badge at the top shows the latest run.
+`.github/workflows/ci.yml` installs the pinned dependencies, runs the test suite, and runs the demo project check. The workflow explicitly fails unless that check returns the documented exit code `10` (rejections present). The CI badge at the top shows the latest run. A second job runs the same suite every day on the newest `relate-db` from PyPI, so a Relate release that changes a verdict is caught before a user meets it.
 
 ## 7. How it uses Relate
 
@@ -371,6 +373,7 @@ Decisions corroborated by two independent paths:
 
 ```cypher
 MATCH (a:Adr)<-[:CITES]-(:DocSection)<-[:DOCUMENTED_IN]-(b:Blocker)-[:RAISES]->(e:ErrorKind)<-[:MENTIONS]-(a)
+WITH a, b ORDER BY b.name
 RETURN a.name AS adr, collect(DISTINCT b.name) AS blockers
 ```
 

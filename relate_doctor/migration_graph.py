@@ -116,6 +116,7 @@ ORDER BY files_without_other_rejections DESC, files_affected DESC, blocker""",
     # cites the ADR, and the ADR itself names the same error. A closed loop in the graph.
     "corroborated_decisions": """MATCH (a:Adr)<-[:CITES]-(:DocSection)<-[:DOCUMENTED_IN]-(b:Blocker)-[:RAISES]->(e:ErrorKind)<-[:MENTIONS]-(a)
 MATCH (b)<-[:BLOCKED_BY]-(q:Query)
+WITH a, b, q ORDER BY b.name
 RETURN a.name AS adr, count(DISTINCT q) AS queries, collect(DISTINCT b.name) AS blockers
 ORDER BY queries DESC, adr LIMIT 5""",
     # Which files have neither rejected nor review-required queries?
