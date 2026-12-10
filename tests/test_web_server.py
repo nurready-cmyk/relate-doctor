@@ -231,3 +231,25 @@ def test_jobs_do_not_touch_tracked_files(demo_job):
     out = subprocess.run(["git", "status", "--short", "--", "examples", "store", "vendor"],
                          cwd=ROOT, capture_output=True, text=True).stdout
     assert out == "", out
+
+
+def test_codespace_address_is_the_only_extra_host():
+    from relate_doctor.web.server import codespace_host, make_handler
+    env = {"CODESPACE_NAME": "judge-abc123", "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "app.github.dev"}
+    assert codespace_host(8620, env) == "judge-abc123-8620.app.github.dev"
+    assert codespace_host(8620, {}) is None
+    assert codespace_host(8620, {"CODESPACE_NAME": "x/../y", "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN": "app.github.dev"}) is None
+    import http.client, threading
+    from http.server import ThreadingHTTPServer
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(TOKEN, "judge-abc123-8620.app.github.dev"))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        def status(host):
+            c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)
+            c.request("GET", "/api/config", headers={"Host": host})
+            return c.getresponse().status
+        assert status("judge-abc123-8620.app.github.dev") == 200
+        assert status("evil-8620.app.github.dev") == 403
+        assert status("attacker.example") == 403
+    finally:
+        srv.shutdown()

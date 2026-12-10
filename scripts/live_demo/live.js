@@ -1,5 +1,5 @@
 import init, { RelateDb } from "./wasm/relate.js";
-import { planQuery, replanRecorded, buildRiskGraph } from "./live-core.js";
+import { planQuery, replanRecorded, buildRiskGraph, checkOwn } from "./live-core.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -97,6 +97,98 @@ function askGraph(rec) {
   catch (e) { $("risk-out").replaceChildren(el("p", "The graph could not be built: " + (e && e.message ? e.message : e) + " This is not a clean result.", "risk-sum")); }
 }
 
+const OWN_EXAMPLES = [
+  ["Old schema, sign-up queries", `// schema.cql
+CREATE CONSTRAINT ON (u:User) ASSERT u.username IS UNIQUE;
+CREATE CONSTRAINT movie_id FOR (m:Movie) REQUIRE m.id IS UNIQUE;
+
+// queries the application runs
+MATCH (u:User {username: $username}) RETURN u;
+CREATE (u:User {id: $id, username: $username, password: $hash}) RETURN u;
+MATCH (m:Movie {id: $id}) RETURN m;
+MATCH (u:User) WHERE exists(u.email) RETURN u;`],
+  ["Modern schema", `CREATE CONSTRAINT user_username IF NOT EXISTS FOR (u:User) REQUIRE u.username IS UNIQUE;
+MATCH (u:User {username: $username}) RETURN u;
+CREATE (u:User {id: $id, username: $username}) RETURN u;`],
+];
+
+const short = (t, n = 160) => { const s = String(t).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+const at = l => `${l.file}:${l.line}`;
+
+function renderOwn(res) {
+  const out = $("own-out"), parts = [];
+  const total = res.items.length;
+  if (!total) { out.replaceChildren(el("p", "Nothing to check: no Cypher statement was found. This is not a clean result.", "risk-sum state-not_analysed")); return; }
+  const counts = el("div", undefined, "own-counts");
+  [["PLAN_BUILT", "plan built"], ["REJECTED", "rejected"], ["REVIEW_REQUIRED", "need review"]].forEach(([k, label]) => {
+    const s = el("span"); s.append(badge(String(res.counts[k])), el("span", " " + label)); counts.append(s);
+  });
+  parts.push(counts);
+  if (res.risks.length) {
+    res.risks.forEach(r => {
+      const qids = [...new Set(r.rows.map(x => x.qid))];
+      const d = el("div", undefined, "own-risk");
+      d.append(el("p", `AT RISK: ${r.label}.${r.property}. The uniqueness declaration at ${r.rows[0].decl_file}:${declLine(res, r.rows[0].decl_qid)} is rejected, yet ${qids.length} ${qids.length === 1 ? "query that uses" : "queries that use"} this key still ${qids.length === 1 ? "builds" : "build"} a plan. After the move, nothing stops duplicate values.`, "risk-sum"));
+      d.append(picture(r));
+      if (r.fix) {
+        d.append(el("p", "Replace it with (planned by Relate just now: " + r.fixVerdict.status + "):", "fineprint"), el("pre", r.fix, "own-fix"));
+      }
+      const det = el("details");
+      det.append(el("summary", `Show the Cypher and its ${r.rows.length} rows`), el("pre", res.cypher), table(r.rows));
+      d.append(det);
+      parts.push(d);
+    });
+  } else {
+    const msg = res.counts.REJECTED || res.review.length
+      ? "No lost uniqueness found by this check. Rejected statements and reviews are listed below."
+      : `No lost uniqueness found, and all ${total} statements build a plan. A plan does not prove the same results as on Neo4j.`;
+    parts.push(el("p", msg, "risk-sum"));
+  }
+  const rejected = res.items.filter(i => i.status === "REJECTED");
+  if (rejected.length) {
+    parts.push(el("h3", `Rejected by the planner (${rejected.length})`));
+    const ul = el("ul", undefined, "own-list");
+    rejected.forEach(i => { const li = el("li"); li.append(el("code", at(i.locations[0]) + " "), el("span", short(i.query, 90)), el("p", short(i.message, 220), "fineprint")); ul.append(li); });
+    parts.push(ul);
+  }
+  const review = [...res.items.filter(i => i.status === "REVIEW_REQUIRED").map(i => ({ locations: i.locations, reason: i.message })), ...res.review];
+  if (review.length) {
+    parts.push(el("h3", `Needs review (${review.length})`));
+    const ul = el("ul", undefined, "own-list");
+    review.forEach(r => { const li = el("li"); li.append(el("code", at(r.locations[0]) + " "), el("span", short(r.reason, 200))); ul.append(li); });
+    parts.push(ul);
+  }
+  res.notes.forEach(n => parts.push(el("p", n, "risk-sum state-not_analysed")));
+  out.replaceChildren(...parts);
+}
+
+function declLine(res, qid) { const it = res.items.find(i => i.id === qid); return it ? it.locations[0].line : "?"; }
+
+async function ownFiles() {
+  const files = [...($("own-files").files || [])];
+  const typed = $("own").value;
+  const list = typed.trim() ? [{ name: "pasted", text: typed }] : [], skipped = [];
+  for (const f of files) {
+    if (!/\.(cypher|cql|txt)$/i.test(f.name)) { skipped.push(`${f.name} was not read: only .cypher, .cql and .txt files are read here.`); continue; }
+    if (f.size > 1024 * 1024) { skipped.push(`${f.name} was not read: larger than 1 MB.`); continue; }
+    list.push({ name: f.name, text: await f.text() });
+  }
+  return { list, skipped };
+}
+
+async function runOwn(rec) {
+  const btn = $("btn-own"); btn.disabled = true; btn.textContent = "Checking…";
+  await new Promise(r => setTimeout(r, 30));   // let the button repaint before the engine works
+  try {
+    const { list, skipped } = await ownFiles();
+    const res = checkOwn(RelateDb, list, rec.report.migration_map.risk_graph_query);
+    res.notes.push(...skipped);
+    renderOwn(res);
+  }
+  catch (e) { $("own-out").replaceChildren(el("p", "The check could not finish: " + (e && e.message ? e.message : e) + " This is not a clean result.", "risk-sum state-not_analysed")); }
+  finally { btn.disabled = false; btn.textContent = "Check"; }
+}
+
 function renderAll(res) {
   $("all-summary").textContent = `${res.same} of ${res.total} queries get the same planner verdict as in the recorded run.` + (res.same === res.total ? "" : ` ${res.total - res.same} differ — listed below.`);
   const diffs = res.rows.filter(r => !r.same);
@@ -129,7 +221,14 @@ async function main() {
   $("btn-plan").addEventListener("click", () => showVerdict(planQuery(RelateDb, $("q").value)));
   $("btn-risk").addEventListener("click", () => askGraph(rec));
   $("btn-all").addEventListener("click", () => renderAll(replanRecorded(RelateDb, rec)));
-  ["btn-plan", "btn-risk", "btn-all"].forEach(id => { $(id).disabled = id !== "btn-plan" && !rec; });
+  $("btn-own").addEventListener("click", () => runOwn(rec));
+  $("own-files").addEventListener("change", () => { if ($("own-files").files.length) runOwn(rec); });
+  OWN_EXAMPLES.forEach(([name, text]) => {
+    const b = el("button", name, "secondary live-ex"); b.type = "button";
+    b.addEventListener("click", () => { $("own").value = text; $("own-files").value = ""; runOwn(rec); });
+    $("own-examples").append(b);
+  });
+  ["btn-plan", "btn-risk", "btn-all", "btn-own"].forEach(id => { $(id).disabled = id !== "btn-plan" && !rec; });
   $("btn-plan").disabled = false;
   if (!rec) return;
   const qid = rec.report.migration_map.hidden_risks[0].rejected_declaration.qid;

@@ -12,7 +12,7 @@ PINNED = [
     "python -m relate_doctor serve-mcp",
     "python -m relate_doctor build-store",
     "relate-db==1.4.0",
-    "674", "172", "275", "docs/race-proof.json",
+    "674", "172", "277", "docs/race-proof.json",
     "CREATE CONSTRAINT order_id IF NOT EXISTS FOR (n:Order) REQUIRE n.id IS UNIQUE",
     "schema.cypher:4", "orders.py:6", "orders.py:17", "orders.py:30", "orders.py:51",
     "relate.Database(\"store/relate_doctor.rl\", read_only=True)",

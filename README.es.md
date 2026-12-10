@@ -10,7 +10,9 @@ Basta con **una línea del esquema que no sobrevive al paso de Neo4j a Relate**.
 
 **Relate Doctor la encuentra antes que tus usuarios, te enseña por qué como un camino en un grafo y escribe la solución.**
 
-### 👉 [**Pruébalo ahora en tu navegador**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html): Relate real, sin instalar · [Recorre la aplicación](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (ejecución grabada)
+### 👉 [**Pruébalo ahora en tu navegador**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html): Relate real, sin instalar. Pega tu propio esquema y tus consultas, o [recorre la aplicación](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (ejecución grabada).
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor): la aplicación completa en la nube, nada en tu equipo; sube tu proyecto como zip.
 
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
@@ -33,7 +35,7 @@ pip install -r requirements.txt
 python -m relate_doctor ui
 ```
 
-Luego pulsa **Try the demo shop**. Sin cuenta, sin clave de API, nada sale de tu equipo.
+Luego pulsa **Try the demo shop**. Sin cuenta, sin clave de API, nada sale de tu equipo. ¿Sin terminal a mano? [Ábrelo en un GitHub Codespace](https://codespaces.new/nurready-cmyk/relate-doctor): instala todo y arranca la aplicación.
 
 Creado por **Nurlan Dyussembayev** para el [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (tema: «Context, Connected»).
 
@@ -91,7 +93,7 @@ Relate Doctor lista esas claves y una restricción comprobada por el planificado
 | Qué puntúa el hackathon | Qué hace este proyecto | Compruébalo |
 |---|---|---|
 | **Relate y contexto conectado** | Las respuestas son caminos en un grafo Relate: *regla rechazada → propiedad → consultas que aún pasan*. Una comprobación consulta a consulta no lo ve | Cypher del §8, grafo de riesgo en la app |
-| **Funcionalidad** | CLI, app web local, parche de migración, GitHub Action, servidor MCP, página WebAssembly en vivo; 275 pruebas, CI en Linux, macOS y Windows | `.github/workflows/ci.yml` |
+| **Funcionalidad** | CLI, app web local, parche de migración, GitHub Action, servidor MCP, página WebAssembly en vivo; 277 pruebas, CI en Linux, macOS y Windows | `.github/workflows/ci.yml` |
 | **Utilidad** | Un equipo que sale de Neo4j sabe qué se rompe, qué *deja de estar protegido sin avisar*, y recibe un parche | el ejemplo oficial de Neo4j, abajo |
 | **Documentación y reproducibilidad** | Tres idiomas, capturas reales, cada número se reproduce con un comando | §6, `docs/real-world.json` |
 | **Creatividad** | Comprueba no solo lo que el código dice, sino **lo que el código da por supuesto** | las dos secciones siguientes |
@@ -102,7 +104,7 @@ Relate Doctor lista esas claves y una restricción comprobada por el planificado
 
 ## Para el jurado — 60 segundos
 
-1. **Ejecútalo:** `pip install -r requirements.txt`, luego `python -m relate_doctor ui` y pulsa **Try the demo shop**. O `python3 -m http.server -d docs/demo` y abre `http://localhost:8000/live.html`: Relate funciona en tu pestaña.
+1. **Ejecútalo:** sin instalar nada: la [página en vivo](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) muestra el hallazgo y comprueba tu propio Cypher; el [Codespace](https://codespaces.new/nurready-cmyk/relate-doctor) ejecuta la aplicación completa. En local: `pip install -r requirements.txt`, luego `python -m relate_doctor ui` y pulsa **Try the demo shop**. O `python3 -m http.server -d docs/demo` y abre `http://localhost:8000/live.html`: Relate funciona en tu pestaña.
 2. **Lea el resultado:** 46 planes construidos / 10 rechazadas / 3 requieren revisión — y la tarjeta roja: la unicidad de `Order.id` no está establecida, mientras 4 consultas que usan esa clave pasan la planificación.
 3. **Vea la prueba:** grafo de riesgo → *Before / after* → **Prove it** (motor en vivo) → **Re-check with fix** (copia temporal; riesgos ocultos 1 → 0, rechazos 10 → 9).
 4. **Llévese la corrección:** en la pantalla de resultado, **Build the migration patch** (tienda de demo: rechazos 10 → 7, garantías perdidas 1 → 0; lo que no tiene reescritura automática queda listado).
@@ -229,7 +231,7 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ✅ hecho | público, temas `relate` y `relate-neo4j-hackathon` |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.Database("store/relate_doctor.rl", read_only=True)` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 275 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 277 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Enlace a una demo que funciona | ✅ hecho | [página en vivo](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate ejecutándose en tu navegador |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
@@ -246,7 +248,7 @@ El encaje con los criterios está resumido en **En un vistazo**, al principio (a
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 275 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 277 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -328,7 +330,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (275 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
+Pruebas (277 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -395,7 +397,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 275 pruebas |
+| `tests/` | 277 pruebas |
 
 Los análisis reproducibles, solo con el planificador, de cuatro repositorios públicos fijados están registrados en [el manifiesto de proyectos reales](docs/real-world.json), con sus URL, SHA exactos, comandos, versión de Relate y JSON compacto guardado. El script clona fuera de este proyecto, nunca importa ni ejecuta el código objetivo y solo envía las consultas extraídas mediante `EXPLAIN`. Los resultados se registran tal cual y no demuestran incompatibilidad de la aplicación.
 

@@ -10,7 +10,9 @@
 
 **Relate Doctor находит её раньше ваших пользователей, показывает причину как путь в графе и сам пишет исправление.**
 
-### 👉 [**Попробуйте прямо в браузере**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — настоящий Relate, без установки · [Пройдитесь по приложению](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (записанный запуск)
+### 👉 [**Попробуйте прямо в браузере**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — настоящий Relate, без установки. Вставьте свою схему и запросы или [пройдитесь по приложению](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (записанный запуск).
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — полное приложение в облаке, на вашем компьютере ничего не нужно: загрузите проект zip-архивом.
 
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
@@ -33,7 +35,7 @@ pip install -r requirements.txt
 python -m relate_doctor ui
 ```
 
-Затем нажмите **Try the demo shop**. Без аккаунта и ключей API, ничего не уходит с вашего компьютера.
+Затем нажмите **Try the demo shop**. Без аккаунта и ключей API, ничего не уходит с вашего компьютера. Нет терминала под рукой? [Откройте в GitHub Codespace](https://codespaces.new/nurready-cmyk/relate-doctor): он всё установит и запустит приложение.
 
 Автор — **Nurlan Dyussembayev**, проект для хакатона [Relate by Neo4j Hackathon 2026](https://relate.devpost.com/) (тема «Context, Connected»).
 
@@ -91,7 +93,7 @@ Relate Doctor перечисляет такие ключи и для каждо�
 | Что оценивает хакатон | Что делает проект | Проверить |
 |---|---|---|
 | **Relate и связанный контекст** | Ответы — это пути в графе Relate: *отклонённое правило → свойство → запросы, которые всё ещё проходят*. Проверка по одному запросу этого не видит | Cypher в §8, граф риска в приложении |
-| **Работоспособность** | Командная строка, локальное веб-приложение, патч миграции, GitHub Action, MCP-сервер, живая страница на WebAssembly; 275 тестов, CI на Linux, macOS и Windows | `.github/workflows/ci.yml` |
+| **Работоспособность** | Командная строка, локальное веб-приложение, патч миграции, GitHub Action, MCP-сервер, живая страница на WebAssembly; 277 тестов, CI на Linux, macOS и Windows | `.github/workflows/ci.yml` |
 | **Полезность** | Команда, уходящая с Neo4j, узнаёт, что сломается и что *молча перестанет защищаться*, и получает патч | официальный пример Neo4j ниже |
 | **Документация и воспроизводимость** | Три языка, настоящие скриншоты, каждое число повторяется одной командой | §6, `docs/real-world.json` |
 | **Оригинальность** | Проверяется не только то, что в коде написано, но и **то, на что код рассчитывает** | два следующих раздела |
@@ -102,7 +104,7 @@ Relate Doctor перечисляет такие ключи и для каждо�
 
 ## Для жюри — 60 секунд
 
-1. **Запустите:** `pip install -r requirements.txt`, затем `python -m relate_doctor ui` и нажмите **Try the demo shop**. Или `python3 -m http.server -d docs/demo` и откройте `http://localhost:8000/live.html`: Relate работает прямо во вкладке.
+1. **Запустите:** без установки — [живая страница](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) показывает находку и проверяет ваш собственный Cypher; [Codespace](https://codespaces.new/nurready-cmyk/relate-doctor) запускает полное приложение. Локально: `pip install -r requirements.txt`, затем `python -m relate_doctor ui` и нажмите **Try the demo shop**. Или `python3 -m http.server -d docs/demo` и откройте `http://localhost:8000/live.html`: Relate работает прямо во вкладке.
 2. **Прочитайте итог:** 46 план построен / 10 отклонены / 3 требуют проверки — и красная карточка: уникальность `Order.id` не установлена, а 4 запроса, использующих этот ключ, проверку проходят.
 3. **Посмотрите доказательство:** граф риска → *Before / after* → **Prove it** (живой движок) → **Re-check with fix** (временная копия; скрытые риски 1 → 0, отказы 10 → 9).
 4. **Заберите исправление:** на экране результата — **Build the migration patch** (демо-магазин: отказы 10 → 7, потерянные гарантии 1 → 0; то, что не переписывается автоматически, остаётся в списке).
@@ -229,7 +231,7 @@ Relate Doctor проверяет поддерживаемые статическ
 | Осмысленное использование Relate | ✅ выполнено | EXPLAIN, постоянное хранилище графа, Cypher по графу — §6–§8 |
 | Публичный репозиторий с темой `relate` | ✅ выполнено | открыт, темы `relate` и `relate-neo4j-hackathon` |
 | Постоянное хранилище, которое судья может открыть | ✅ выполнено | `store/relate_doctor.rl` — открыть через `relate.Database("store/relate_doctor.rl", read_only=True)` |
-| Работающий код с реально запущенным Relate | ✅ выполнено | `pip install -r requirements.txt`, затем §6; 275 тестов проходят |
+| Работающий код с реально запущенным Relate | ✅ выполнено | `pip install -r requirements.txt`, затем §6; 277 тестов проходят |
 | README с установкой | ✅ выполнено | этот файл, §6 |
 | Ссылка на работающее демо | ✅ выполнено | [живая страница](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate работает прямо в браузере |
 | Демо-видео 1–2 минуты | ⏳ ещё не сделано | сценарий: `docs/video-script.md` |
@@ -246,7 +248,7 @@ Relate Doctor проверяет поддерживаемые статическ
 | Исправление проверено планировщиком и доказано движком | кнопка **Prove it** в UI или `pytest tests/test_hidden_risk.py` |
 | Повторная проверка на копии убирает риск (1 → 0, отказы 10 → 9) | кнопка **Re-check with fix** в UI или `pytest tests/test_web_server.py` |
 | Записанное демо не подстроено | `pytest tests/test_static_demo.py` — сравнивает со свежим запуском |
-| 275 тестов проходят | `pip install -r requirements-dev.txt && pytest` |
+| 277 тестов проходят | `pip install -r requirements-dev.txt && pytest` |
 
 ## Вопросы, которые может задать судья
 
@@ -328,7 +330,7 @@ MCP-сервер (блок настройки для MCP-клиента):
 python -m relate_doctor build-store
 ```
 
-Тесты (275 проходят при наличии Node.js и `jsdom`, нужных для браузерных тестов; без них эти тесты помечаются как пропущенные):
+Тесты (277 проходят при наличии Node.js и `jsdom`, нужных для браузерных тестов; без них эти тесты помечаются как пропущенные):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -395,7 +397,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | HTML-отчёт демо-проекта — открывается без установки |
 | `docs/demo/` | веб-демо без установки (откройте `index.html`) |
 | `relate_doctor/` | исходный код |
-| `tests/` | 275 тестов |
+| `tests/` | 277 тестов |
 
 Воспроизводимые проверки четырёх закреплённых публичных репозиториев только через планировщик записаны в [манифесте реальных проектов](docs/real-world.json): там есть URL, точные SHA коммитов, команды, версия Relate и компактные сохранённые JSON. Скрипт клонирует репозитории вне проекта, не импортирует и не запускает чужой код, а извлечённые запросы отправляет только через `EXPLAIN`. Результаты записаны как есть и не доказывают несовместимость приложения.
 

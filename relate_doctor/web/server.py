@@ -166,7 +166,22 @@ def _public_job(job: Job) -> dict:
         return out
 
 
-def make_handler(token: str):
+def codespace_host(port: int, env=None) -> str | None:
+    """In a GitHub Codespace the browser reaches the app through a private forwarded address
+    (only the codespace owner can open it). Return that one exact host, or None elsewhere."""
+    import os
+    env = os.environ if env is None else env
+    name, domain = env.get("CODESPACE_NAME", ""), env.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "")
+    ok = re.compile(r"^[A-Za-z0-9-]+$")
+    if ok.match(name) and re.match(r"^[A-Za-z0-9.-]+$", domain):
+        return f"{name}-{port}.{domain}"
+    return None
+
+
+def make_handler(token: str, extra_host: str | None = None):
+    def allowed(host: str) -> bool:
+        return bool(ALLOWED_HOSTS.match(host)) or (extra_host is not None and host == extra_host)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "RelateDoctor/0.1"
         protocol_version = "HTTP/1.1"
@@ -192,14 +207,14 @@ def make_handler(token: str):
             self._send(code, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
         def _host_ok(self) -> bool:
-            return bool(ALLOWED_HOSTS.match(self.headers.get("Host", "")))
+            return allowed(self.headers.get("Host", ""))
 
         def _origin_ok(self) -> bool:
             origin = self.headers.get("Origin")
             if not origin:
                 return True  # curl / non-browser clients carry no Origin
             m = re.match(r"^https?://([^/]+)$", origin)
-            return bool(m and ALLOWED_HOSTS.match(m.group(1)))
+            return bool(m and allowed(m.group(1)))
 
         def _token_ok(self) -> bool:
             cookie = self.headers.get("Cookie", "")
@@ -411,9 +426,12 @@ def _recheck(job: Job, label: str | None = None, property_: str | None = None) -
 
 def main(port: int = 8620) -> None:
     token = secrets.token_urlsafe(24)
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(token))
+    forwarded = codespace_host(port)
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(token, forwarded))
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print(f"Relate Doctor UI: {url}")
+    if forwarded:
+        print(f"In this Codespace open: https://{forwarded}  (private to you)")
     print("Your code stays on this computer. Queries are planned, never executed.")
     try:
         server.serve_forever()

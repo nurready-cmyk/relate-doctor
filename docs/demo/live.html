@@ -32,8 +32,22 @@
     <p class="fineprint">Which query uses which key was extracted from the demo shop by the Python tool. Planner verdicts, the graph and the Cypher answer are computed here. Your text is only planned with <code>EXPLAIN</code> and stored in the graph as a value; it is never executed.</p>
   </section>
 
+  <section class="live-card" aria-labelledby="h-own">
+    <h2 id="h-own">2. Check your own schema and queries</h2>
+    <p class="fineprint">Paste the schema script and the queries your application runs, or choose <code>.cypher</code> / <code>.cql</code> files. Statements are separated by <code>;</code>. Each one is only planned with <code>EXPLAIN</code> by Relate in this tab, then a Relate graph is asked the same Cypher question as the command-line tool: which uniqueness declaration was rejected while accepted queries still use its key. Nothing is uploaded.</p>
+    <div class="live-examples" id="own-examples" role="group" aria-label="Examples to check"></div>
+    <label for="own" class="fineprint">Cypher statements</label>
+    <textarea id="own" rows="9" spellcheck="false" autocomplete="off" placeholder="CREATE CONSTRAINT ON (u:User) ASSERT u.username IS UNIQUE;&#10;MATCH (u:User {username: $name}) RETURN u;"></textarea>
+    <div class="cta-row own-row">
+      <button id="btn-own" class="primary" disabled>Check</button>
+      <label class="fineprint own-files">or choose files <input id="own-files" type="file" multiple accept=".cypher,.cql,.txt"></label>
+    </div>
+    <div id="own-out" aria-live="polite"></div>
+    <p class="fineprint">Here: single-property uniqueness, the most common lost guarantee. The full tool also reads Python, JavaScript and TypeScript code, and checks node keys, composite keys and mandatory properties: <a href="https://codespaces.new/nurready-cmyk/relate-doctor">open it in a GitHub Codespace</a> (nothing to install) or run it locally.</p>
+  </section>
+
   <section class="live-card" aria-labelledby="h-try">
-    <h2 id="h-try">2. Try any Cypher</h2>
+    <h2 id="h-try">3. Try any Cypher</h2>
     <div class="live-examples" id="examples" role="group" aria-label="Examples"></div>
     <label for="q" class="fineprint">One Cypher statement</label>
     <textarea id="q" rows="4" spellcheck="false" autocomplete="off"></textarea>
@@ -46,7 +60,7 @@
   </section>
 
   <section class="live-card" aria-labelledby="h-all">
-    <h2 id="h-all">3. Re-plan the whole recorded demo</h2>
+    <h2 id="h-all">4. Re-plan the whole recorded demo</h2>
     <p class="fineprint">Every static query of the demo shop is planned again, live, and compared with the recorded run (Python, Relate <span id="rec-version">1.4.0</span>). Any difference is shown, not hidden.</p>
     <div class="cta-row"><button id="btn-all" class="secondary" disabled>Re-plan all queries</button></div>
     <p id="all-summary" class="all-summary" aria-live="polite"></p>
