@@ -10,6 +10,8 @@ Basta con **una línea del esquema que no sobrevive al paso de Neo4j a Relate**.
 
 **Relate Doctor la encuentra antes que tus usuarios, te enseña por qué como un camino en un grafo y escribe la solución.**
 
+### 👉 [**Pruébalo ahora en tu navegador**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html): Relate real, sin instalar · [Recorre la aplicación](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (ejecución grabada)
+
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
 ![License](https://img.shields.io/badge/license-MIT-1c1a17)
@@ -229,6 +231,7 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.Database("store/relate_doctor.rl", read_only=True)` |
 | Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 275 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
+| Enlace a una demo que funciona | ✅ hecho | [página en vivo](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate ejecutándose en tu navegador |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §11 |
 

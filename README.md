@@ -10,6 +10,8 @@ All it takes is **one schema line that does not survive the move from Neo4j to R
 
 **Relate Doctor finds it before your users do, shows you why as a path in a graph, and writes the fix.**
 
+### 👉 [**Try it now in your browser**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — real Relate, no install · [Walk through the app](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (recorded run)
+
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
 ![License](https://img.shields.io/badge/license-MIT-1c1a17)
@@ -229,6 +231,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.Database("store/relate_doctor.rl", read_only=True)` |
 | Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 275 tests pass |
 | README with setup | ✅ done | this file, §6 |
+| Working demo link | ✅ done | [live page](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate running in your browser |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §11 |
 

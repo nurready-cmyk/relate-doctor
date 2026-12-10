@@ -10,6 +10,8 @@
 
 **Relate Doctor находит её раньше ваших пользователей, показывает причину как путь в графе и сам пишет исправление.**
 
+### 👉 [**Попробуйте прямо в браузере**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — настоящий Relate, без установки · [Пройдитесь по приложению](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (записанный запуск)
+
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
 ![License](https://img.shields.io/badge/license-MIT-1c1a17)
@@ -229,6 +231,7 @@ Relate Doctor проверяет поддерживаемые статическ
 | Постоянное хранилище, которое судья может открыть | ✅ выполнено | `store/relate_doctor.rl` — открыть через `relate.Database("store/relate_doctor.rl", read_only=True)` |
 | Работающий код с реально запущенным Relate | ✅ выполнено | `pip install -r requirements.txt`, затем §6; 275 тестов проходят |
 | README с установкой | ✅ выполнено | этот файл, §6 |
+| Ссылка на работающее демо | ✅ выполнено | [живая страница](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate работает прямо в браузере |
 | Демо-видео 1–2 минуты | ⏳ ещё не сделано | сценарий: `docs/video-script.md` |
 | Раскрытие использования ИИ | ✅ выполнено | §11 |
 
