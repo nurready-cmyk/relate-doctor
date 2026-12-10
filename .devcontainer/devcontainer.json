@@ -1,9 +1,9 @@
 {
   "name": "Relate Doctor",
-  "image": "mcr.microsoft.com/devcontainers/python:3.11",
-  "postCreateCommand": "python -m pip install -q -r requirements.txt",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "updateContentCommand": "python3 -m pip install -q --user -r requirements.txt",
   "postAttachCommand": {
-    "ui": "python -m relate_doctor ui"
+    "ui": "python3 -m relate_doctor ui"
   },
   "forwardPorts": [8620],
   "portsAttributes": {

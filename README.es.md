@@ -12,7 +12,7 @@ Basta con **una línea del esquema que no sobrevive al paso de Neo4j a Relate**.
 
 ### 👉 [**Pruébalo ahora en tu navegador**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html): Relate real, sin instalar. Pega tu propio esquema y tus consultas, o [recorre la aplicación](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (ejecución grabada).
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor): la aplicación completa en la nube, nada en tu equipo; sube tu proyecto como zip.
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor): la aplicación completa en la nube, nada en tu equipo; sube tu proyecto como zip. La página en vivo abre en segundos; un Codespace tarda uno o dos minutos en arrancar.
 
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)

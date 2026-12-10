@@ -12,7 +12,7 @@ All it takes is **one schema line that does not survive the move from Neo4j to R
 
 ### 👉 [**Try it now in your browser**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — real Relate, no install. Paste your own schema and queries, or [walk through the app](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (recorded run).
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — the full app in the cloud, nothing on your computer: upload your project as a zip.
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — the full app in the cloud, nothing on your computer: upload your project as a zip. The live page opens in seconds; a Codespace takes a minute or two to start.
 
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)

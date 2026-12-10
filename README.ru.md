@@ -12,7 +12,7 @@
 
 ### 👉 [**Попробуйте прямо в браузере**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — настоящий Relate, без установки. Вставьте свою схему и запросы или [пройдитесь по приложению](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (записанный запуск).
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — полное приложение в облаке, на вашем компьютере ничего не нужно: загрузите проект zip-архивом.
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — полное приложение в облаке, на вашем компьютере ничего не нужно: загрузите проект zip-архивом. Живая страница открывается за секунды; Codespace запускается минуту-две.
 
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)

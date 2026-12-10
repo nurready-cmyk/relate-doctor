@@ -199,11 +199,27 @@ function renderAll(res) {
   }));
 }
 
+// Download the engine with visible progress: on a first visit it is the only slow part of the page.
+async function fetchEngine(status) {
+  const url = new URL("./wasm/relate_bg.wasm", import.meta.url);
+  const res = await fetch(url);
+  if (!res.ok || !res.body) return url;
+  const reader = res.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    status.textContent = `Loading the Relate engine into this tab: ${(got / 1048576).toFixed(1)} of 7.0 MB. Only on the first visit; the browser keeps it.`;
+  }
+  return new Blob(parts, { type: "application/wasm" }).arrayBuffer();
+}
+
 async function main() {
   const status = $("engine-status");
   if (location.protocol === "file:") { $("file-warning").hidden = false; status.textContent = "Engine not loaded (file:// page)."; return; }
   try {
-    await init();
+    await init({ module_or_path: await fetchEngine(status) });
   } catch (e) {
     status.textContent = "The WebAssembly engine could not be loaded in this browser: " + (e && e.message ? e.message : e);
     return;
