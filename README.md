@@ -10,6 +10,8 @@ All it takes is **one schema line that does not survive the move from Neo4j to R
 
 **Relate Doctor finds it before your users do, shows you why as a path in a graph, and writes the fix.**
 
+### ▶️ [**Watch the demo video**](https://youtu.be/n7CBdwqDrr0)
+
 ### 👉 [**Try it now in your browser**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — real Relate, no install. **Paste a link to any public GitHub repository** (or your own Cypher) and get its risks in seconds, or [walk through the app](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (recorded run).
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — the full app in the cloud, nothing on your computer: upload your project as a zip. The live page opens in seconds; a Codespace takes a minute or two to start.
@@ -236,7 +238,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 290 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Working demo link | ✅ done | [live page](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate running in your browser |
-| Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
+| Demo video 1–2 minutes | ✅ [https://youtu.be/n7CBdwqDrr0](https://youtu.be/n7CBdwqDrr0) | script: `docs/video-script.md` |
 | AI usage disclosure | ✅ done | §11 |
 
 Fit to the judging criteria is summarised in **At a glance** at the top (self-assessment, no scores).

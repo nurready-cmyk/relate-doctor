@@ -10,6 +10,8 @@
 
 **Relate Doctor находит её раньше ваших пользователей, показывает причину как путь в графе и сам пишет исправление.**
 
+### ▶️ [**Смотреть демо-видео**](https://youtu.be/n7CBdwqDrr0)
+
 ### 👉 [**Попробуйте прямо в браузере**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — настоящий Relate, без установки. **Вставьте ссылку на любой открытый репозиторий GitHub** (или свой Cypher) и получите его риски за секунды, или [пройдитесь по приложению](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (записанный запуск).
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — полное приложение в облаке, на вашем компьютере ничего не нужно: загрузите проект zip-архивом. Живая страница открывается за секунды; Codespace запускается минуту-две.
@@ -236,7 +238,7 @@ Relate Doctor проверяет поддерживаемые статическ
 | Работающий код с реально запущенным Relate | ✅ выполнено | `pip install -r requirements.txt`, затем §6; 290 тестов проходят |
 | README с установкой | ✅ выполнено | этот файл, §6 |
 | Ссылка на работающее демо | ✅ выполнено | [живая страница](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate работает прямо в браузере |
-| Демо-видео 1–2 минуты | ⏳ ещё не сделано | сценарий: `docs/video-script.md` |
+| Демо-видео 1–2 минуты | ✅ [https://youtu.be/n7CBdwqDrr0](https://youtu.be/n7CBdwqDrr0) | сценарий: `docs/video-script.md` |
 | Раскрытие использования ИИ | ✅ выполнено | §11 |
 
 Соответствие критериям сведено в таблицу **Коротко** в начале (самооценка, без баллов).
