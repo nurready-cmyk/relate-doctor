@@ -92,6 +92,26 @@ Relate Doctor lista esas claves y una restricción comprobada por el planificado
 
 ---
 
+## ⭐ Por qué Relate Doctor es diferente — y qué sale mal sin él
+
+Todo equipo de Neo4j que mira Relate se hace una pregunta: **«¿Sobrevivirá mi código a la migración y seguirá protegiendo mis datos?»** Cada fila es un riesgo que ese equipo lleva a la migración, y cómo Relate Doctor lo cierra.
+
+| Sin él… | Relate Doctor | Compruébalo |
+|---|---|---|
+| 🔬 Una consulta que parece correcta a una expresión regular o a una revisión de código es rechazada por Relate, y te enteras en producción | **El planificador real de Relate revisa cada consulta.** Las consultas solo se planifican (`EXPLAIN`), nunca se ejecutan | `python -m relate_doctor check examples/shop_app` |
+| 🕳️ Cada consulta pasa su propia revisión, la regla del esquema que las sostenía desaparece y los duplicados llegan en silencio: cientos de 1000 en nuestra prueba de carrera, sin ningún error | **El riesgo oculto de migración como un camino en un grafo de Relate:** regla rechazada → la propiedad que protegía → cada consulta que aún depende de ella | Grafo de riesgos en la app, §8 |
+| 🔧 Un informe solo significa días de reescritura a mano y nuevos errores en ella | **Un parche de migración, no solo un informe:** todas las reescrituras aceptadas por el planificador en un parche `git apply`, comprobado de nuevo en una copia temporal (ejemplo oficial de Neo4j: rechazadas 7 → 0, garantías perdidas 4 → 0); tus archivos nunca se modifican | `python -m relate_doctor fix <rutas>` |
+| 🤖 Un agente de IA «arregla» una consulta de modo que protege otra propiedad, o cambia su lógica en silencio, y nadie se da cuenta | **La IA propone, Relate verifica:** un servidor MCP donde decide el planificador de Relate; una reescritura que cambia la garantía o la lógica no se aprueba | [MCP para agentes de IA](#mcp-ai-agents) |
+| 🧩 Una clave que el código obtiene o crea con `MERGE` no tiene ninguna regla de unicidad, así que escrituras paralelas pueden duplicarla, con migración o sin ella | **Reglas que nadie declaró:** cada clave así, con una restricción comprobada por el planificador | `[ADVICE]` en la CLI, pantalla de resultados |
+| 🌐 Una herramienta que exige instalación, cuenta o clave nunca se prueba | **Pega un enlace a cualquier repositorio público de GitHub** y Relate real (WebAssembly) lo revisa en tu pestaña en segundos | [página en vivo](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) |
+| 🚦 Una revisión única antes de migrar deja pasar el siguiente commit arriesgado al día siguiente | **Una barrera en los pull requests:** una GitHub Action se pone en rojo ante una consulta rechazada o un riesgo oculto, con notas en las líneas exactas, y también cuando no se pudo revisar nada | [GitHub Actions](#-úsalo-como-barrera-en-los-pull-requests-github-actions) |
+| 🛡️ Una herramienta que ejecuta el código del proyecto es un riesgo con código en el que no confías, y un análisis vacío presentado como «limpio» da falsa seguridad | **Segura por diseño:** el código del proyecto nunca se importa ni se ejecuta; un archivo no leído o un análisis vacío nunca se presenta como limpio | §10 |
+| ⚖️ Nadie confía en cifras que no puede volver a comprobar | **Reproducible y honesta:** SHA exactos de commits, JSON guardados, un comando por afirmación y límites claros (ningún método prueba los mismos resultados que en Neo4j) | `docs/real-world.json`, `docs/evaluation.md` |
+
+**Una sola herramienta cierra todos estos riesgos, desde el primer análisis hasta el último pull request.**
+
+---
+
 ## ⚡ En un vistazo
 
 | Qué puntúa el hackathon | Qué hace este proyecto | Compruébalo |
@@ -100,7 +120,7 @@ Relate Doctor lista esas claves y una restricción comprobada por el planificado
 | **Funcionalidad** | CLI, app web local, parche de migración, GitHub Action, servidor MCP, página WebAssembly en vivo; 290 pruebas, CI en Linux, macOS y Windows | `.github/workflows/ci.yml` |
 | **Utilidad** | Un equipo que sale de Neo4j sabe qué se rompe, qué *deja de estar protegido sin avisar*, y recibe un parche | el ejemplo oficial de Neo4j, abajo |
 | **Documentación y reproducibilidad** | Tres idiomas, capturas reales, cada número se reproduce con un comando | §6, `docs/real-world.json` |
-| **Creatividad** | Comprueba no solo lo que el código dice, sino **lo que el código da por supuesto** | las dos secciones siguientes |
+| **Creatividad** | Comprueba no solo lo que el código dice, sino **lo que el código da por supuesto** | «Giro final» y «Por qué Relate Doctor es diferente», arriba |
 
 **Capacidades de Relate usadas:** Python embebido (filtro del planificador con `EXPLAIN`, base en memoria y de un solo archivo, Cypher sobre el grafo del proyecto) y WebAssembly en el navegador. **Terceros:** `tree-sitter`. **Herramientas de IA:** Claude Code, Kiro, ChatGPT (§11). El producto no usa ningún LLM ni claves de API.
 
@@ -114,25 +134,6 @@ Relate Doctor lista esas claves y una restricción comprobada por el planificado
 4. **Llévese la corrección:** en la pantalla de resultado, **Build the migration patch** (tienda de demo: rechazos 10 → 7, garantías perdidas 1 → 0; lo que no tiene reescritura automática queda listado).
 
 Luego, si quiere profundidad: el Cypher ejecutable está en §8, el informe completo es `docs/demo-report.html` y la tabla de afirmaciones sigue a §5.
-
----
-
-## ⭐ Por qué Relate Doctor es diferente
-
-> **La mayoría de los proyectos construyen algo *sobre* Relate. Relate Doctor responde la pregunta que se hará todo equipo de Neo4j: _«¿Sobrevivirán mis consultas actuales a la migración?»_**
->
-> | | Qué obtienes | Dónde verlo |
-> |---|---|---|
-> | 🔬 **El planificador real de Relate revisa tus consultas de Neo4j** | Cada consulta la planifica el motor real (solo `EXPLAIN`, nunca se ejecuta), no una regex | `python -m relate_doctor check examples/shop_app` |
-> | 🕳️ **Riesgo oculto de migración** | Lo que no ve la revisión consulta por consulta: una declaración de unicidad, node key o propiedad obligatoria rechazada mientras las consultas que dependen de ella siguen pasando | Grafo de riesgo, §8 |
-> | 🔧 **Un parche de migración, no solo un informe** | Todas las reescrituras aceptadas por el planificador en un parche para `git apply`, comprobado de nuevo en una copia temporal; sus archivos nunca se modifican | `python -m relate_doctor fix <rutas>` |
-> | 🧩 **Reglas que nadie declaró** | Claves que el código obtiene o crea (`MERGE`) sin ninguna restricción de unicidad: útil incluso sin migrar | `[ADVICE]` en la CLI, pantalla de resultados |
-> | 🛡️ **Seguro con código ajeno** | El código del proyecto nunca se importa ni se ejecuta, las consultas solo se planifican; un archivo no leído o un análisis vacío nunca se dan por limpios | §10 |
-> | 🌐 **Relate en vivo en tu pestaña** | Relate (WebAssembly) construye en la página el grafo de claves de la demo y responde con Cypher real; cambia la declaración o pega tu consulta; nada sale de la página | `docs/demo/live.html` |
-> | ♻️ **Análisis reproducibles de repositorios públicos** | SHA exactos, JSON guardado, un comando para repetir | `docs/real-world.json` |
-> | ⚖️ **Evaluación honesta, con sus límites** | 8 casos controlados, 3 métodos comparados, y la aclaración de que ningún método prueba equivalencia de ejecución o semántica | `docs/evaluation.md` |
->
-> *En nuestro sondeo de repositorios públicos del hackathon (principios de diciembre de 2026) no encontramos otro proyecto que compruebe consultas de aplicaciones Neo4j existentes con el planificador de Relate. Es una instantánea de lo que pudimos ver, no una afirmación sobre todos los envíos.*
 
 ---
 

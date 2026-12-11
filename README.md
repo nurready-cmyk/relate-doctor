@@ -92,6 +92,26 @@ Relate Doctor lists such keys and a planner-checked constraint for each. Example
 
 ---
 
+## ⭐ Why Relate Doctor is different — and what goes wrong without it
+
+Every Neo4j team that looks at Relate asks one question: **“Will my existing code survive the move, and will it still protect my data?”** Each row below is a risk that team carries into the move, and how Relate Doctor closes it.
+
+| Without it… | Relate Doctor | See it |
+|---|---|---|
+| 🔬 A query that looks fine to a regex or a code review is rejected by Relate, and you find out in production | **The real Relate planner checks every query.** Queries are only planned (`EXPLAIN`), never executed | `python -m relate_doctor check examples/shop_app` |
+| 🕳️ Every query passes its own check, the schema rule behind them is gone, and duplicates arrive silently: hundreds of 1000 in our race test, with zero errors | **Hidden migration risk as one path in a Relate graph:** rejected rule → the property it protected → every query still relying on it | Risk graph in the app, §8 |
+| 🔧 A report alone means days of rewriting by hand, and new mistakes in the rewrite | **A migration patch, not just a report:** every planner-accepted rewrite in one `git apply` patch, re-checked on a temporary copy (official Neo4j example: rejected 7 → 0, guarantees lost 4 → 0); your files are never modified | `python -m relate_doctor fix <paths>` |
+| 🤖 An AI agent “fixes” a query so that it protects a different property, or quietly changes its logic, and nobody notices | **AI proposes, Relate verifies:** an MCP server where the Relate planner decides; a rewrite that changes the guarantee or the logic is not approved | [MCP for AI agents](#mcp-ai-agents) |
+| 🧩 A key the code gets-or-creates with `MERGE` has no uniqueness rule at all, so parallel writes can duplicate it, migration or not | **Rules nobody declared:** each such key, with a planner-checked constraint to add | `[ADVICE]` in the CLI, the result screen |
+| 🌐 A tool that needs an install, an account or a key is never tried | **Paste a link to any public GitHub repository** and real Relate (WebAssembly) checks it in your browser tab in seconds | [live page](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) |
+| 🚦 A one-time check before the move lets the next risky commit slip in the day after | **A pull-request gate:** a GitHub Action turns red on a rejected query or a hidden risk, with notes on the exact lines, and also when nothing could be checked | [GitHub Actions](#-use-it-as-a-pull-request-gate-github-actions) |
+| 🛡️ A tool that runs project code is a risk on code you do not trust, and an empty scan reported as “clean” gives false confidence | **Safe by design:** project code is never imported or run; an unread file or an empty scan is never reported as clean | §10 |
+| ⚖️ Numbers nobody can re-check are not trusted | **Reproducible and honest:** exact commit SHAs, saved JSON, one command per claim, and plain limits (no method proves the same results as on Neo4j) | `docs/real-world.json`, `docs/evaluation.md` |
+
+**One tool closes all of these risks, from the first scan to the last pull request.**
+
+---
+
 ## ⚡ At a glance
 
 | What the hackathon scores | What this project does | Check it |
@@ -100,7 +120,7 @@ Relate Doctor lists such keys and a planner-checked constraint for each. Example
 | **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 290 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
 | **Usefulness** | A team moving from Neo4j learns what breaks, what *silently stops being protected*, and gets a patch | official Neo4j example below |
 | **Documentation and reproducibility** | Three languages, real screenshots, every number reproducible by one command | §6, `docs/real-world.json` |
-| **Creativity** | It checks not only what the code says, but **what the code assumes** | next two sections |
+| **Creativity** | It checks not only what the code says, but **what the code assumes** | Plot twist and “Why Relate Doctor is different” above |
 
 **Relate capabilities used:** embedded Python (`EXPLAIN` planner gate, in-memory and single-file store, Cypher over the project graph) and WebAssembly in the browser. **Third-party:** `tree-sitter`. **AI tools:** Claude Code, Kiro, ChatGPT (§11). The product itself uses no LLM and no API keys.
 
@@ -114,25 +134,6 @@ Relate Doctor lists such keys and a planner-checked constraint for each. Example
 4. **Take the fix:** on the result screen, **Build the migration patch** (demo shop: rejections 10 → 7, guarantees lost 1 → 0; what has no automatic rewrite stays listed).
 
 Then, if you want depth: judge-runnable Cypher is in §8, the full report is `docs/demo-report.html`, and the claims table is below §5.
-
----
-
-## ⭐ Why Relate Doctor is different
-
-> **Most hackathon projects build something *on* Relate. Relate Doctor answers a question every Neo4j team will ask: _“Will my existing queries survive the move?”_**
->
-> | | What you get | Where to see it |
-> |---|---|---|
-> | 🔬 **The real Relate planner checks your Neo4j queries** | Every query is planned by the actual engine (`EXPLAIN` only, never executed) — not guessed by a regex | `python -m relate_doctor check examples/shop_app` |
-> | 🕳️ **Hidden migration risk** | Finds what query-by-query checks cannot: a rejected uniqueness, node-key or mandatory-property declaration while queries relying on it still pass | Risk graph in the app, §8 |
-> | 🔧 **A migration patch, not just a report** | Every planner-accepted rewrite in one `git apply` patch, re-checked on a temporary copy; your files are never modified | `python -m relate_doctor fix <paths>` |
-> | 🧩 **Rules nobody declared** | Keys the code gets-or-creates (`MERGE`) with no uniqueness constraint anywhere — useful even without a migration | `[ADVICE]` in the CLI, the result screen |
-> | 🛡️ **Safe on code you do not trust** | Project code is never imported or run, queries are only planned; an unread file or an empty scan is never reported as clean | §10 |
-> | 🌐 **Live Relate in your browser tab** | The demo's key graph is built by Relate (WebAssembly) in the page and answered with real Cypher; change the declaration, or paste your own query — nothing leaves the page | `docs/demo/live.html` |
-> | ♻️ **Reproducible scans of real public repos** | Exact commit SHAs, saved JSON, one command to re-check | `docs/real-world.json` |
-> | ⚖️ **An honest evaluation, with its limits** | 8 controlled cases, 3 methods compared, and a plain statement that no method proves runtime or semantic equivalence | `docs/evaluation.md` |
->
-> *In our survey of public repositories for this hackathon (early December 2026) we found no other project that checks existing Neo4j application queries against the Relate planner. This is a snapshot of what we could see, not a claim about every submission.*
 
 ---
 
