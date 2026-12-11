@@ -10,7 +10,7 @@ All it takes is **one schema line that does not survive the move from Neo4j to R
 
 **Relate Doctor finds it before your users do, shows you why as a path in a graph, and writes the fix.**
 
-### 👉 [**Try it now in your browser**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — real Relate, no install. Paste your own schema and queries, or [walk through the app](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (recorded run).
+### 👉 [**Try it now in your browser**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) — real Relate, no install. **Paste a link to any public GitHub repository** (or your own Cypher) and get its risks in seconds, or [walk through the app](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (recorded run).
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — the full app in the cloud, nothing on your computer: upload your project as a zip. The live page opens in seconds; a Codespace takes a minute or two to start.
 
@@ -93,7 +93,7 @@ Relate Doctor lists such keys and a planner-checked constraint for each. Example
 | What the hackathon scores | What this project does | Check it |
 |---|---|---|
 | **Relate and connected context** | The answers are paths in a Relate graph: *rejected rule → property → queries that still pass*. A per-query check cannot see this | §8 Cypher, risk graph in the app |
-| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 277 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
+| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 278 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
 | **Usefulness** | A team moving from Neo4j learns what breaks, what *silently stops being protected*, and gets a patch | official Neo4j example below |
 | **Documentation and reproducibility** | Three languages, real screenshots, every number reproducible by one command | §6, `docs/real-world.json` |
 | **Creativity** | It checks not only what the code says, but **what the code assumes** | next two sections |
@@ -104,7 +104,7 @@ Relate Doctor lists such keys and a planner-checked constraint for each. Example
 
 ## For judges — 60 seconds
 
-1. **Run it:** nothing to install — the [live page](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) shows the finding and checks your own Cypher; the [Codespace](https://codespaces.new/nurready-cmyk/relate-doctor) runs the full app. Locally: `pip install -r requirements.txt`, then `python -m relate_doctor ui` and click **Try the demo shop**. Or `python3 -m http.server -d docs/demo` and open `http://localhost:8000/live.html`: Relate runs in your browser tab.
+1. **Run it:** nothing to install — the [live page](https://nurready-cmyk.github.io/relate-doctor/demo/live.html) shows the finding and checks any public GitHub repository (one click for the official Neo4j example); the [Codespace](https://codespaces.new/nurready-cmyk/relate-doctor) runs the full app. Locally: `pip install -r requirements.txt`, then `python -m relate_doctor ui` and click **Try the demo shop**. Or `python3 -m http.server -d docs/demo` and open `http://localhost:8000/live.html`: Relate runs in your browser tab.
 2. **Read the result:** 46 plan built / 10 rejected / 3 need review — and the red card: uniqueness of `Order.id` is not established, while 4 queries using that key pass planning.
 3. **See the proof:** Risk graph → *Before / after* → **Prove it** (live engine) → **Re-check with fix** (temporary copy; hidden risks 1 → 0, rejections 10 → 9).
 4. **Take the fix:** on the result screen, **Build the migration patch** (demo shop: rejections 10 → 7, guarantees lost 1 → 0; what has no automatic rewrite stays listed).
@@ -231,7 +231,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ✅ done | public, topics `relate` and `relate-neo4j-hackathon` |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.Database("store/relate_doctor.rl", read_only=True)` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 277 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 278 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Working demo link | ✅ done | [live page](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate running in your browser |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
@@ -248,7 +248,7 @@ Fit to the judging criteria is summarised in **At a glance** at the top (self-as
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 277 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 278 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -330,7 +330,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (277 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
+Tests (278 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -397,7 +397,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 277 tests |
+| `tests/` | 278 tests |
 
 Reproducible planner-only scans of four pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 

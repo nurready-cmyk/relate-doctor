@@ -200,22 +200,159 @@ export function splitStatements(text) {
   return out;
 }
 
-export const OWN_LIMITS = { statements: 300, bytes: 1024 * 1024 };
+export const OWN_LIMITS = { statements: 400, bytes: 6 * 1024 * 1024 };
+
+// ---------- queries inside code: a quick browser reader (the CLI uses Python ast and tree-sitter) ----------
+const CYPHER_START = /^\s*(?:\/\/[^\n]*\n\s*)*(MATCH|OPTIONAL|CREATE|MERGE|CALL|RETURN|UNWIND|WITH|SHOW|LOAD|DROP|FOREACH|USE|EXPLAIN|PROFILE|CYPHER|SET|REMOVE|DELETE|DETACH|FINISH)\b/i;
+const SQL_ONLY = /^\s*(CREATE\s+(OR\s+REPLACE\s+)?((TEMP|TEMPORARY|UNIQUE)\s+)?(TABLE|VIEW|SEQUENCE|EXTENSION|SCHEMA|TRIGGER|TYPE)\b|CREATE\s+(UNIQUE\s+)?INDEX\s+(IF\s+NOT\s+EXISTS\s+)?[\w"]+\s+ON\s+[\w".]+\s*\(|DROP\s+(TABLE|VIEW|SEQUENCE|SCHEMA)\b|DELETE\s+FROM\b|SHOW\s+TABLES\b|WITH\s+(RECURSIVE\s+)?\w+\s+AS\s*\()/i;
+export const looksLikeCypher = t => CYPHER_START.test(t) && !SQL_ONLY.test(t);
+
+export const CODE_SUFFIXES = { ".py": "py", ".js": "js", ".mjs": "js", ".cjs": "js", ".jsx": "js", ".ts": "js", ".tsx": "js" };
+export const CYPHER_SUFFIXES = [".cypher", ".cql", ".txt"];
+export const kindOf = name => {
+  const n = name.toLowerCase(), dot = n.lastIndexOf("."), suf = dot < 0 ? "" : n.slice(dot);
+  if (n === "pasted" || CYPHER_SUFFIXES.includes(suf)) return "cypher";
+  if (/[.-]min\.js$/.test(n)) return null;
+  if (suf === ".json") return /(^|\/)(((ts|js)config[^/]*|\.eslintrc|devcontainer|package(-lock)?)\.json)$/.test(n) || /(^|\/)(\.vscode|\.devcontainer)\//.test(n) ? null : "json";
+  return CODE_SUFFIXES[suf] || null;
+};
+
+const UNESCAPE = { n: "\n", t: "\t", r: "\r", "'": "'", '"': '"', "`": "`", "\\": "\\" };
+
+// String literals of a Python or JavaScript/TypeScript file, with their line. A literal that is
+// glued to other code (+, %, .format, ${...}, f-string, implicit concatenation) is "dynamic":
+// its final text is not known here, so it is counted for review and never planned.
+export function codeLiterals(src, kind) {
+  const raw = [], n = src.length;
+  let i = 0, line = 1;
+  const lineAt = (from, to) => { for (let k = from; k < to; k++) if (src[k] === "\n") line++; };
+  while (i < n) {
+    const c = src[i];
+    if (kind === "py" && c === "#") { const j = src.indexOf("\n", i); i = j < 0 ? n : j; continue; }
+    if (kind === "js" && src.startsWith("//", i)) { const j = src.indexOf("\n", i); i = j < 0 ? n : j; continue; }
+    if (kind === "js" && src.startsWith("/*", i)) { const j = src.indexOf("*/", i + 2), e = j < 0 ? n : j + 2; lineAt(i, e); i = e; continue; }
+    let prefix = "";
+    const from = i;
+    if (kind === "py" && /[rRbBuUfF]/.test(c) && !/\w/.test(src[i - 1] || "")) {
+      const m = /^[rRbBuUfF]{1,2}(?=['"])/.exec(src.slice(i, i + 3));
+      if (m) { prefix = m[0].toLowerCase(); i += m[0].length; }
+    }
+    const q = src[i];
+    if (q === "'" || q === '"' || (kind === "js" && q === "`")) {
+      const triple = kind === "py" && src.startsWith(q.repeat(3), i);
+      const close = triple ? q.repeat(3) : q, start = i, startLine = line;
+      let j = i + close.length, text = "", dynamic = false;
+      const isRaw = prefix.includes("r");
+      while (j < n && !src.startsWith(close, j)) {
+        const ch = src[j];
+        if (ch === "\\" && j + 1 < n) { text += isRaw ? ch + src[j + 1] : (UNESCAPE[src[j + 1]] ?? src[j + 1]); j += 2; continue; }
+        if (q === "`" && src.startsWith("${", j)) dynamic = true;
+        if (!triple && q !== "`" && ch === "\n") break;
+        text += ch; j++;
+      }
+      if (j >= n || !src.startsWith(close, j)) { lineAt(start, j); i = j; continue; }   // unterminated: not a string
+      const end = j + close.length;
+      lineAt(start, end);
+      if (prefix.includes("f") && text.includes("{")) dynamic = true;
+      raw.push({ text, line: startLine, dynamic, from, end, bytes: prefix.includes("b") });
+      i = end;
+      continue;
+    }
+    if (c === "\n") line++;
+    i++;
+  }
+  // constant pieces glued together ("a" "b" in Python, 'a' + 'b' in both) are one string, as in the CLI
+  const out = [];
+  for (const r of raw) {
+    const prev = out[out.length - 1];
+    const gap = prev ? src.slice(prev.end, r.from) : null;
+    if (prev && !prev.bytes && !r.bytes && (/^\s*\+\s*$/.test(gap) || (kind === "py" && /^\s*$/.test(gap)) || (kind === "py" && /^\s*\\?\s*$/.test(gap)))) {
+      prev.text += r.text; prev.dynamic = prev.dynamic || r.dynamic; prev.end = r.end;
+    } else out.push({ ...r });
+  }
+  return out.filter(r => !r.bytes).map(r => {
+    const before = src.slice(Math.max(0, r.from - 60), r.from).replace(/\s+$/, "");
+    const after = src.slice(r.end, r.end + 40).replace(/^\s+/, "");
+    const glued = /\+$/.test(before) || /^(\+|%(?!=)|\.format\s*\(|\.replace\s*\()/.test(after);
+    return { text: r.text, line: r.line, dynamic: r.dynamic || glued, before };
+  });
+}
+
+// Like the CLI, a literal counts as a query only when it reaches a driver call: passed directly to
+// .run/.query/.execute (Python also execute_query, executemany), held by a name that is passed to one,
+// or given as {text|query|cypher|statement: "..."}. Any other string is never planned.
+const CALL = String.raw`(?:\.|\b)(?:run|query|execute|executeQuery|execute_query|executemany)\s*\(\s*`;
+const DIRECT = new RegExp(CALL + "(?:(?:textwrap\\.)?dedent\\(\\s*)?$");
+const OBJECT_KEY = /\b(?:text|query|cypher|statement)\s*:\s*$/;
+const ASSIGNED = /\b([A-Za-z_$][\w$]*)\s*(?::\s*[\w\[\], .]+)?=\s*(?:(?:textwrap\.)?dedent\(\s*)?$/;
+
+function fromJson(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { return []; }
+  const items = Array.isArray(data) ? data : (data && Array.isArray(data.queries) ? data.queries : []);
+  const out = [];
+  items.forEach(it => {
+    const q = typeof it === "string" ? it : it && ["query", "cypher", "q"].map(k => it[k]).find(v => typeof v === "string");
+    if (typeof q === "string" && (!Array.isArray(data) || looksLikeCypher(q))) {
+      const at = text.indexOf(JSON.stringify(q).slice(0, 40));
+      out.push({ query: q.trim(), line: at < 0 ? 1 : text.slice(0, at).split("\n").length });
+    }
+  });
+  return out;
+}
+
+// Statements of one file: split a Cypher script, read a JSON query list, or take code literals.
+export function statementsOf(file) {
+  const kind = kindOf(file.name);
+  if (kind === "cypher") return { statements: splitStatements(file.text), dynamic: [] };
+  if (kind === "json") return { statements: fromJson(file.text), dynamic: [] };
+  if (!kind) return { statements: [], dynamic: [] };
+  const dynamic = [];
+  const statements = [];
+  const passed = name => new RegExp(CALL + "(?:(?:textwrap\\.)?dedent\\(\\s*)?" + name.replace(/\$/g, "\\$") + "\\b").test(file.text);
+  for (const lit of codeLiterals(file.text, kind)) {
+    if (!looksLikeCypher(lit.text)) continue;
+    const named = ASSIGNED.exec(lit.before);
+    if (!(DIRECT.test(lit.before) || OBJECT_KEY.test(lit.before) || (named && passed(named[1])))) continue;
+    if (lit.dynamic) { dynamic.push(lit.line); continue; }
+    statements.push({ query: lit.text.trim(), line: lit.line });
+  }
+  return { statements, dynamic };
+}
 
 // Check the visitor's own Cypher: plan every statement, then ask the Relate graph which uniqueness
 // declarations were rejected while accepted queries still use the same key.
-export function checkOwn(RelateDb, files, cypher) {
-  const items = [], notes = [];
-  let bytes = 0;
+export function checkOwn(RelateDb, files, cypher, onProgress) {
+  const items = [], notes = [], read = { cypher: 0, code: 0, withQueries: 0 };
+  let bytes = 0, stop = false;
+  const dynamic = [];
+  const found = [];
   for (const f of files) {
     bytes += f.text.length;
-    if (bytes > OWN_LIMITS.bytes) { notes.push(`Stopped at ${f.name}: more than 1 MB of text. Use the command-line tool for large projects.`); break; }
-    for (const st of splitStatements(f.text)) {
-      if (items.length >= OWN_LIMITS.statements) { notes.push(`Only the first ${OWN_LIMITS.statements} statements were checked. Use the command-line tool for the rest.`); break; }
-      const v = planQuery(RelateDb, st.query);
-      items.push({ id: "q" + (items.length + 1), query: st.query, status: v.status, message: v.message, warnings: v.warnings, locations: [{ file: f.name, line: st.line }] });
+    if (bytes > OWN_LIMITS.bytes) { notes.push(`Stopped at ${f.name}: more than 6 MB of text. Use the command-line tool for large projects.`); break; }
+    const kind = kindOf(f.name);
+    if (!kind) continue;
+    kind === "cypher" || kind === "json" ? read.cypher++ : read.code++;
+    const r = statementsOf(f);
+    r.dynamic.forEach(line => dynamic.push({ locations: [{ file: f.name, line }], reason: "query text is built at run time; this page does not follow it (the command-line tool follows constants)" }));
+    if (r.statements.length) read.withQueries++;
+    for (const st of r.statements) {
+      if (found.length >= OWN_LIMITS.statements) { stop = true; break; }
+      found.push({ ...st, file: f.name });
     }
-    if (items.length >= OWN_LIMITS.statements) break;
+    if (stop) { notes.push(`Only the first ${OWN_LIMITS.statements} statements were checked. Use the command-line tool for the rest.`); break; }
+  }
+  // the same text in several places is planned once, as in the CLI
+  const byText = new Map();
+  for (const st of found) {
+    if (!byText.has(st.query)) byText.set(st.query, []);
+    byText.get(st.query).push({ file: st.file, line: st.line });
+  }
+  let k = 0;
+  for (const [query, locations] of byText) {
+    if (onProgress) onProgress(++k, byText.size);
+    const v = planQuery(RelateDb, query);
+    items.push({ id: "q" + (items.length + 1), query, status: v.status, message: v.message, warnings: v.warnings, locations });
   }
   const decls = [], review = [], usages = [];
   for (const it of items) {
@@ -238,7 +375,7 @@ export function checkOwn(RelateDb, files, cypher) {
   const used = new Set([...decls.map(d => d.qid), ...usages.map(u => u.qid)]);
   const g = {
     queries: items.filter(it => used.has(it.id)).map(it => ({ qid: it.id, text: it.query, status: it.status })),
-    contains: items.filter(it => used.has(it.id)).map(it => ({ p: it.locations[0].file, qid: it.id, line: it.locations[0].line })),
+    contains: items.filter(it => used.has(it.id)).flatMap(it => it.locations.map(l => ({ p: l.file, qid: it.id, line: l.line }))),
     decls, usages,
   };
   const rows = g.queries.length ? riskRows(RelateDb, g, cypher) : [];
@@ -250,5 +387,101 @@ export function checkOwn(RelateDb, files, cypher) {
   });
   const counts = { PLAN_BUILT: 0, REJECTED: 0, REVIEW_REQUIRED: 0 };
   items.forEach(it => counts[it.status]++);
-  return { items, counts, risks, review, notes, cypher };
+  counts.REVIEW_REQUIRED += dynamic.length;   // as in the CLI: a query that cannot be planned needs review
+  return { items, counts, risks, review: [...review, ...dynamic], notes, cypher, read, dynamic: dynamic.length,
+           undeclared: unprotectedKeys(RelateDb, items) };
+}
+
+// ---------- undeclared rules: a port of relate_doctor/unprotected.py; parity is tested ----------
+// MERGE of one node by a literal key, while no constraint for that key is declared anywhere.
+// Advice only: it never changes a verdict.
+const MERGE_NODE = new RegExp(String.raw`\bMERGE\s*(?:[A-Za-z_]\w*\s*=\s*)?\(\s*(?:[A-Za-z_]\w*)?\s*:\s*` + LABELS + String.raw`\s*\{`, "gi");
+const OPAQUE_SCHEMA = /\bCREATE\s+CONSTRAINT\b|\bapoc\.schema\./i;
+const KEYED = /\bCREATE\s+CONSTRAINT(?:\s+(?!ON\b|FOR\b|IF\b)(?:\$?[A-Za-z_]\w*|`[^`]*`))?(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:ON|FOR)\s*\(\s*(?<nv>[A-Za-z_]\w*)\s*:\s*(?<label>[A-Za-z_`][\w`]*)\s*\)\s*(?:ASSERT|REQUIRE)\s+(?<list>\([^()]*\)|[A-Za-z_]\w*\s*\.\s*[A-Za-z_`][\w`]*)\s+IS\s+(?<what>NODE\s+KEY|UNIQUE)\b/i;
+const OTHER_GUARANTEE = /\bIS\s+NOT\s+NULL\b|\bASSERT\s+exists\s*\(/i;
+const MEMBER = /^\s*(?<v>[A-Za-z_]\w*)\s*\.\s*(?<prop>[A-Za-z_`][\w`]*)\s*$/;
+
+export const UNPROTECTED_QUERY = `MATCH (f:File)-[c:CONTAINS]->(q:Query {status:'PLAN_BUILT'})-[:GETS_OR_CREATES]->(k:MergeKey)
+WHERE NOT EXISTS { (k)<-[:DECLARES_KEY]-(:Query) }
+RETURN DISTINCT k.key AS key, k.label AS label, k.props AS props, q.qid AS qid, f.path AS file, c.line AS line
+ORDER BY key, file, line, qid`;
+
+function closesAlone(masked, braceEnd) {
+  let depth = 0;
+  for (let i = braceEnd; i < masked.length; i++) {
+    const c = masked[i];
+    if (c === "{") depth++;
+    else if (c === "}") {
+      if (depth === 0) { const rest = masked.slice(i + 1).trimStart(); return rest.startsWith(")") && !/^[-<]/.test(rest.slice(1).trimStart()); }
+      depth--;
+    }
+  }
+  return false;
+}
+
+export function mergeKeys(query) {
+  const masked = sanitize(String(query)), out = [];
+  for (const m of all(MERGE_NODE, masked)) {
+    const end = m.index + m[0].length;
+    if (!closesAlone(masked, end)) continue;
+    const props = [...new Set(all(PROP_KEY, topLevelMap(masked, end)).map(p => unquote(p.groups.prop)))].sort();
+    if (props.length) out.push({ labels: splitLabels(m.groups.labels), props });
+  }
+  return out;
+}
+
+export function declaredKey(query) {
+  const single = parseDeclaration(query);
+  if (single) return { label: single.label, props: [single.property] };
+  const m = KEYED.exec(sanitize(String(query)));
+  if (!m) return null;
+  const members = m.groups.list.replace(/^[(\s]+|[)\s]+$/g, "").split(",").map(x => MEMBER.exec(x));
+  if (!members.every(x => x && x.groups.v === m.groups.nv)) return null;
+  const props = members.map(x => unquote(x.groups.prop));
+  if (/^UNIQUE$/i.test(m.groups.what) && props.length === 1) return null;
+  return { label: unquote(m.groups.label), props: [...new Set(props)].sort() };
+}
+
+export function suggestKeyConstraint(label, props) {
+  if (![label, ...props].every(x => IDENT.test(x))) return null;
+  const members = props.map(p => `n.${p}`).join(", ");
+  return `CREATE CONSTRAINT FOR (n:${label}) REQUIRE ${props.length === 1 ? members : `(${members})`} IS UNIQUE`;
+}
+
+export function unprotectedKeys(RelateDb, items) {
+  const keys = new Map(), uses = [], declarations = [], opaque = [];
+  for (const it of items) {
+    const d = declaredKey(it.query);
+    if (d) declarations.push({ qid: it.id, ...d });
+    else if (OPAQUE_SCHEMA.test(sanitize(it.query)) && !OTHER_GUARANTEE.test(sanitize(it.query))) opaque.push(it.query);
+    if (it.status !== PLAN_BUILT) continue;
+    for (const k of mergeKeys(it.query)) {
+      const key = k.labels.join(":") + "|" + k.props.join(",");
+      keys.set(key, { key, label: k.labels.join(":"), labels: k.labels, props: k.props });
+      uses.push({ qid: it.id, key });
+    }
+  }
+  for (const [key, k] of [...keys]) {
+    if (opaque.some(t => k.labels.some(l => new RegExp(`\\b${l}\\b`).test(t)))) keys.delete(key);
+  }
+  if (!keys.size) return [];
+  const covered = declarations.flatMap(d => [...keys.values()].filter(k => k.labels.includes(d.label) && d.props.every(p => k.props.includes(p))).map(k => ({ qid: d.qid, key: k.key })));
+  const used = uses.filter(u => keys.has(u.key));
+  const qids = new Set([...used.map(u => u.qid), ...covered.map(c => c.qid)]);
+  const its = items.filter(it => qids.has(it.id));
+  const db = new RelateDb();
+  run(db, "UNWIND $f AS p CREATE (:File {path:p})", { f: [...new Set(its.flatMap(it => it.locations.map(l => l.file)))] });
+  run(db, "UNWIND $q AS x CREATE (:Query {qid:x.qid, status:x.status})", { q: its.map(it => ({ qid: it.id, status: it.status })) });
+  run(db, "UNWIND $c AS x MATCH (f:File {path:x.p}), (q:Query {qid:x.qid}) CREATE (f)-[:CONTAINS {line:x.line}]->(q)",
+      { c: its.flatMap(it => it.locations.map(l => ({ p: l.file, qid: it.id, line: l.line || 0 }))) });
+  run(db, "UNWIND $k AS x CREATE (:MergeKey {key:x.key, label:x.label, props:x.props})", { k: [...keys.values()] });
+  run(db, "UNWIND $u AS x MATCH (q:Query {qid:x.qid}), (k:MergeKey {key:x.key}) CREATE (q)-[:GETS_OR_CREATES]->(k)", { u: used });
+  if (covered.length) run(db, "UNWIND $c AS x MATCH (q:Query {qid:x.qid}), (k:MergeKey {key:x.key}) MERGE (q)-[:DECLARES_KEY]->(k)", { c: covered });
+  const out = new Map();
+  for (const row of run(db, UNPROTECTED_QUERY, null)) {
+    if (!out.has(row.key)) out.set(row.key, { label: row.label, properties: [...row.props], queries: [] });
+    out.get(row.key).queries.push({ qid: row.qid, file: row.file, line: row.line });
+  }
+  return [...out.values()].sort((a, b) => b.queries.length - a.queries.length || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0))
+    .map(r => { const fix = suggestKeyConstraint(r.label, r.properties); return { ...r, fix, fixVerdict: fix ? planQuery(RelateDb, fix) : null }; });
 }

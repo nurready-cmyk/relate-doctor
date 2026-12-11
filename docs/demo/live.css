@@ -3,8 +3,8 @@
 .live-card h2 { margin-top: 0; font-family: var(--display); text-transform: uppercase; }
 .live-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .live-ex { padding: 6px 12px; font-size: 14px; }
-#decl, #q, #own { width: 100%; font: 15px/1.5 var(--mono); background: var(--bg); color: var(--text); border: 2px solid var(--line); padding: 10px; resize: vertical; }
-#decl:focus-visible, #q:focus-visible, #own:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+#decl, #q, #own, #repo { width: 100%; font: 15px/1.5 var(--mono); background: var(--bg); color: var(--text); border: 2px solid var(--line); padding: 10px; resize: vertical; }
+#decl:focus-visible, #q:focus-visible, #own:focus-visible, #repo:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .live-warn { border: 2px solid var(--hot); padding: 10px 14px; background: var(--card); }
 .verdict { margin-top: 14px; border-left: 8px solid var(--line); padding: 8px 14px; background: var(--bg); }
 .verdict.v-rejected { border-color: var(--hot); }
@@ -44,3 +44,6 @@ h1 { font-size: clamp(32px, 4vw, 48px); max-width: 24ch; }
 .own-list { padding-left: 18px; }
 .own-list li { margin: 6px 0; }
 .own-list code { overflow-wrap: anywhere; }
+#repo { flex: 1 1 280px; min-width: 0; }
+.own-source { font-size: 15px; margin-top: 12px; }
+.own-list span, .own-list b, .own-list p { overflow-wrap: anywhere; }

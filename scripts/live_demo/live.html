@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23e8432c%27/%3E%3Cpath d=%27M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <title>Relate Doctor — live planner check</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="live.css">
 </head>
@@ -17,7 +17,7 @@
 <main id="live">
   <p class="kicker">No server. No install.</p>
   <h1 class="live-title">Ask the real Relate planner. Right here, in your browser.</h1>
-  <p class="lede">This page runs Relate compiled to WebAssembly inside this tab (<code>@relate/relate-wasm</code> 1.5.0). Nothing you type leaves your computer. Your queries are only planned with <code>EXPLAIN</code>, never executed.</p>
+  <p class="lede">This page runs Relate compiled to WebAssembly inside this tab (<code>@relate/relate-wasm</code> 1.5.0). Nothing you type leaves your computer; only a repository check downloads that public repository's files from GitHub into this tab. Queries are only planned with <code>EXPLAIN</code>, never executed.</p>
   <p id="engine-status" class="fineprint" role="status">Loading the Relate engine into this tab (7 MB, only on the first visit)…</p>
   <p id="file-warning" class="live-warn" hidden>This page needs to be served over http(s) (browsers block WebAssembly from <code>file://</code>). Open the GitHub Pages link, or run <code>python -m http.server -d docs/demo</code> and visit <code>http://localhost:8000/live.html</code>.</p>
 
@@ -33,17 +33,23 @@
   </section>
 
   <section class="live-card" aria-labelledby="h-own">
-    <h2 id="h-own">2. Check your own schema and queries</h2>
-    <p class="fineprint">Paste the schema script and the queries your application runs, or choose <code>.cypher</code> / <code>.cql</code> files. Statements are separated by <code>;</code>. Each one is only planned with <code>EXPLAIN</code> by Relate in this tab, then a Relate graph is asked the same Cypher question as the command-line tool: which uniqueness declaration was rejected while accepted queries still use its key. Nothing is uploaded.</p>
+    <h2 id="h-own">2. Check your own project</h2>
+    <p class="fineprint">Give a public GitHub repository, paste Cypher, or choose files. Every query found is only planned with <code>EXPLAIN</code> by Relate in this tab, then a Relate graph is asked the same Cypher question as the command-line tool: which uniqueness declaration was rejected while accepted queries still use its key.</p>
+    <label for="repo" class="fineprint">Public GitHub repository</label>
+    <div class="own-row">
+      <input id="repo" type="text" spellcheck="false" autocomplete="off" placeholder="https://github.com/owner/repository">
+      <button id="btn-repo" class="primary" disabled>Check repository</button>
+    </div>
+    <div class="live-examples" id="repo-examples" role="group" aria-label="Repositories to try"></div>
     <div class="live-examples" id="own-examples" role="group" aria-label="Examples to check"></div>
     <label for="own" class="fineprint">Cypher statements</label>
     <textarea id="own" rows="9" spellcheck="false" autocomplete="off" placeholder="CREATE CONSTRAINT ON (u:User) ASSERT u.username IS UNIQUE;&#10;MATCH (u:User {username: $name}) RETURN u;"></textarea>
     <div class="cta-row own-row">
       <button id="btn-own" class="primary" disabled>Check</button>
-      <label class="fineprint own-files">or choose files <input id="own-files" type="file" multiple accept=".cypher,.cql,.txt"></label>
+      <label class="fineprint own-files">or choose files <input id="own-files" type="file" multiple accept=".cypher,.cql,.txt,.json,.py,.js,.mjs,.cjs,.jsx,.ts,.tsx"></label>
     </div>
     <div id="own-out" aria-live="polite"></div>
-    <p class="fineprint">Here: single-property uniqueness, the most common lost guarantee. The full tool also reads Python, JavaScript and TypeScript code, and checks node keys, composite keys and mandatory properties: <a href="https://codespaces.new/nurready-cmyk/relate-doctor">open it in a GitHub Codespace</a> (nothing to install) or run it locally.</p>
+    <p class="fineprint">This page reads <code>.cypher</code>, <code>.cql</code>, JSON query lists, and the strings Python, JavaScript and TypeScript code passes to <code>.run</code>, <code>.query</code> or <code>.execute</code>, and checks lost single-property uniqueness and undeclared <code>MERGE</code> keys. It is a quick reader: on the demo shop it finds exactly what the command-line tool finds; on larger projects the two can differ by a few queries. The full tool follows constants with real parsers and also checks lost node keys, composite keys and mandatory properties: <a href="https://codespaces.new/nurready-cmyk/relate-doctor">open it in a GitHub Codespace</a> (nothing to install) or run it locally.</p>
   </section>
 
   <section class="live-card" aria-labelledby="h-try">

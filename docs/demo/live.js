@@ -1,5 +1,5 @@
 import init, { RelateDb } from "./wasm/relate.js";
-import { planQuery, replanRecorded, buildRiskGraph, checkOwn } from "./live-core.js";
+import { planQuery, replanRecorded, buildRiskGraph, checkOwn, kindOf } from "./live-core.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -118,7 +118,16 @@ const at = l => `${l.file}:${l.line}`;
 function renderOwn(res) {
   const out = $("own-out"), parts = [];
   const total = res.items.length;
-  if (!total) { out.replaceChildren(el("p", "Nothing to check: no Cypher statement was found. This is not a clean result.", "risk-sum state-not_analysed")); return; }
+  if (!total) {
+    const why = res.source ? ` in ${res.source}` : "";
+    out.replaceChildren(el("p", `Nothing to check: no Cypher query was found${why}${res.dynamic ? ` (${res.dynamic} built at run time)` : ""}. This is not a clean result.`, "risk-sum state-not_analysed"),
+                        ...res.notes.map(n => el("p", n, "fineprint")));
+    return;
+  }
+  if (res.source || res.read.code) {
+    const src = res.source ? `Read from ${res.source}: ` : "Read: ";
+    parts.push(el("p", `${src}${res.read.cypher} Cypher/JSON file(s), ${res.read.code} code file(s), ${res.read.withQueries} with queries. ${total} unique ${total === 1 ? "query" : "queries"} planned${res.dynamic ? `; ${res.dynamic} built at run time, listed for review` : ""}.`, "own-source"));
+  }
   const counts = el("div", undefined, "own-counts");
   [["PLAN_BUILT", "plan built"], ["REJECTED", "rejected"], ["REVIEW_REQUIRED", "need review"]].forEach(([k, label]) => {
     const s = el("span"); s.append(badge(String(res.counts[k])), el("span", " " + label)); counts.append(s);
@@ -144,6 +153,19 @@ function renderOwn(res) {
       : `No lost uniqueness found, and all ${total} statements build a plan. A plan does not prove the same results as on Neo4j.`;
     parts.push(el("p", msg, "risk-sum"));
   }
+  if (res.undeclared && res.undeclared.length) {
+    parts.push(el("h3", `Undeclared rules (${res.undeclared.length}) — advice, not a migration blocker`));
+    parts.push(el("p", "The code gets-or-creates a node by these keys with MERGE, so it assumes one node per key, but no constraint for the key is declared in what was read. Two simultaneous writers can then create two nodes. The constraint may also live outside the repository.", "fineprint"));
+    const ul = el("ul", undefined, "own-list");
+    res.undeclared.forEach(u => {
+      const li = el("li");
+      const where = u.queries.slice(0, 4).map(q => `${q.file}:${q.line}`).join(", ") + (u.queries.length > 4 ? ` +${u.queries.length - 4}` : "");
+      li.append(el("b", `${u.label}.${u.properties.join(", ")}`), el("span", ` — ${u.queries.length} MERGE ${u.queries.length === 1 ? "query" : "queries"}: `), el("code", where));
+      if (u.fix) li.append(el("p", `Declare it (planned by Relate just now: ${u.fixVerdict.status}):`, "fineprint"), el("pre", u.fix, "own-fix"));
+      ul.append(li);
+    });
+    parts.push(ul);
+  }
   const rejected = res.items.filter(i => i.status === "REJECTED");
   if (rejected.length) {
     parts.push(el("h3", `Rejected by the planner (${rejected.length})`));
@@ -164,12 +186,93 @@ function renderOwn(res) {
 
 function declLine(res, qid) { const it = res.items.find(i => i.id === qid); return it ? it.locations[0].line : "?"; }
 
+// ---------- a public GitHub repository, read in this tab ----------
+const GH_API = "https://api.github.com", GH_RAW = "https://raw.githubusercontent.com";
+const SKIP_DIRS = new Set(["node_modules", ".git", ".venv", "venv", "bower_components"]);
+const JS_OUTPUT = new Set(["dist", "build", ".next", "coverage"]);
+const UNREAD = /\.(java|kt|kts|scala|groovy|clj|go|cs|rb|php|rs|ex|exs|swift|dart|ipynb|vue|svelte)$/i;
+const REPO_LIMITS = { files: 400, fileBytes: 400 * 1024 };
+const REPO_EXAMPLES = [
+  ["Official Neo4j example: neo4j-movies-template", "https://github.com/neo4j-examples/neo4j-movies-template/tree/a283f60d357c4bce5e6c5057f128fc43a023ad2c"],
+  ["Neo4j Labs: llm-graph-builder", "https://github.com/neo4j-labs/llm-graph-builder/tree/a728de68d8c75720081816d47b5900a84d93fdcf"],
+];
+
+export function parseRepo(text) {
+  const t = String(text).trim().replace(/\.git$/, "").replace(/\/+$/, "");
+  const m = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+)(?:\/(?:tree|commit)\/([\w./-]+))?$/i.exec(t) || /^([\w.-]+)\/([\w.-]+)$/.exec(t);
+  return m ? { owner: m[1], repo: m[2], ref: m[3] || null } : null;
+}
+
+async function ghJson(url) {
+  const r = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+  if (r.status === 403 || r.status === 429) throw new Error("GitHub's hourly limit for anonymous visitors is reached. Try again later, or use the command-line tool.");
+  if (r.status === 404 || r.status === 422) throw new Error("Repository or branch not found, or not public.");
+  if (!r.ok) throw new Error("GitHub answered " + r.status + ".");
+  return r.json();
+}
+
+async function repoFiles(spec, say) {
+  const base = `${GH_API}/repos/${encodeURIComponent(spec.owner)}/${encodeURIComponent(spec.repo)}`;
+  const ref = spec.ref || (await ghJson(base)).default_branch;
+  say(`Listing the files of ${spec.owner}/${spec.repo} @ ${ref}…`);
+  const tree = await ghJson(`${base}/git/trees/${encodeURIComponent(ref)}?recursive=1`);
+  const notes = [];
+  if (tree.truncated) notes.push("GitHub returned only part of this very large repository's file list; the rest was not read.");
+  const blobs = (tree.tree || []).filter(e => e.type === "blob");
+  const unread = blobs.filter(e => UNREAD.test(e.path)).length;
+  if (unread) notes.push(`${unread} file(s) in languages this page and the CLI do not read yet (Java, Go, C#, notebooks…) were not checked.`);
+  let wanted = blobs.filter(e => {
+    const parts = e.path.split("/"), dirs = parts.slice(0, -1), kind = kindOf(e.path);
+    if (!kind || dirs.some(d => SKIP_DIRS.has(d))) return false;
+    if (/\.txt$/i.test(e.path)) return false;   // as in the CLI: a .txt file in a repository is not a Cypher script
+    if (kind === "js" && dirs.some(d => JS_OUTPUT.has(d))) return false;
+    return true;
+  });
+  const big = wanted.filter(e => e.size > REPO_LIMITS.fileBytes);
+  if (big.length) notes.push(`${big.length} file(s) larger than 400 KB were not read.`);
+  wanted = wanted.filter(e => e.size <= REPO_LIMITS.fileBytes);
+  if (wanted.length > REPO_LIMITS.files) { notes.push(`Only the first ${REPO_LIMITS.files} of ${wanted.length} candidate files were read.`); wanted = wanted.slice(0, REPO_LIMITS.files); }
+  const files = [];
+  let done = 0, next = 0;
+  const path = p => p.split("/").map(encodeURIComponent).join("/");
+  async function worker() {
+    while (next < wanted.length) {
+      const e = wanted[next++];
+      const r = await fetch(`${GH_RAW}/${encodeURIComponent(spec.owner)}/${encodeURIComponent(spec.repo)}/${path(ref)}/${path(e.path)}`);
+      if (r.ok) files.push({ name: e.path, text: await r.text() });
+      say(`Downloading files from GitHub: ${++done} of ${wanted.length}…`);
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, worker));
+  files.sort((a, b) => a.name < b.name ? -1 : 1);
+  return { files, notes, ref };
+}
+
+async function runRepo(rec) {
+  const btn = $("btn-repo"), out = $("own-out");
+  const spec = parseRepo($("repo").value);
+  if (!spec) { out.replaceChildren(el("p", "Give a public repository as https://github.com/owner/name (a /tree/branch-or-commit part is fine).", "risk-sum state-not_analysed")); return; }
+  btn.disabled = true;
+  const say = t => out.replaceChildren(el("p", t, "fineprint"));
+  try {
+    const { files, notes, ref } = await repoFiles(spec, say);
+    say(`Planning the queries of ${files.length} files with Relate…`);
+    await new Promise(r => setTimeout(r, 30));
+    const res = checkOwn(RelateDb, files, rec.report.migration_map.risk_graph_query);
+    res.notes.push(...notes);
+    res.source = `github.com/${spec.owner}/${spec.repo} @ ${ref.length === 40 ? ref.slice(0, 7) : ref}`;
+    renderOwn(res);
+  } catch (e) {
+    out.replaceChildren(el("p", "The repository could not be checked: " + (e && e.message ? e.message : e) + " This is not a clean result.", "risk-sum state-not_analysed"));
+  } finally { btn.disabled = false; }
+}
+
 async function ownFiles() {
   const files = [...($("own-files").files || [])];
   const typed = $("own").value;
   const list = typed.trim() ? [{ name: "pasted", text: typed }] : [], skipped = [];
   for (const f of files) {
-    if (!/\.(cypher|cql|txt)$/i.test(f.name)) { skipped.push(`${f.name} was not read: only .cypher, .cql and .txt files are read here.`); continue; }
+    if (!kindOf(f.name)) { skipped.push(`${f.name} was not read: this page reads .cypher, .cql, .txt, .json, Python, JavaScript and TypeScript files.`); continue; }
     if (f.size > 1024 * 1024) { skipped.push(`${f.name} was not read: larger than 1 MB.`); continue; }
     list.push({ name: f.name, text: await f.text() });
   }
@@ -238,13 +341,20 @@ async function main() {
   $("btn-risk").addEventListener("click", () => askGraph(rec));
   $("btn-all").addEventListener("click", () => renderAll(replanRecorded(RelateDb, rec)));
   $("btn-own").addEventListener("click", () => runOwn(rec));
+  $("btn-repo").addEventListener("click", () => runRepo(rec));
+  $("repo").addEventListener("keydown", e => { if (e.key === "Enter") runRepo(rec); });
+  REPO_EXAMPLES.forEach(([name, url]) => {
+    const b = el("button", name, "secondary live-ex"); b.type = "button";
+    b.addEventListener("click", () => { $("repo").value = url; runRepo(rec); });
+    $("repo-examples").append(b);
+  });
   $("own-files").addEventListener("change", () => { if ($("own-files").files.length) runOwn(rec); });
   OWN_EXAMPLES.forEach(([name, text]) => {
     const b = el("button", name, "secondary live-ex"); b.type = "button";
     b.addEventListener("click", () => { $("own").value = text; $("own-files").value = ""; runOwn(rec); });
     $("own-examples").append(b);
   });
-  ["btn-plan", "btn-risk", "btn-all", "btn-own"].forEach(id => { $(id).disabled = id !== "btn-plan" && !rec; });
+  ["btn-plan", "btn-risk", "btn-all", "btn-own", "btn-repo"].forEach(id => { $(id).disabled = id !== "btn-plan" && !rec; });
   $("btn-plan").disabled = false;
   if (!rec) return;
   const qid = rec.report.migration_map.hidden_risks[0].rejected_declaration.qid;
