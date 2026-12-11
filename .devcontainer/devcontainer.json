@@ -1,13 +1,13 @@
 {
   "name": "Relate Doctor",
   "image": "mcr.microsoft.com/devcontainers/universal:2",
-  "updateContentCommand": "python3 -m pip install -q --user -r requirements.txt",
+  "updateContentCommand": "python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt",
   "postAttachCommand": {
-    "ui": "python3 -m relate_doctor ui"
+    "Relate Doctor": "bash .devcontainer/start.sh"
   },
   "forwardPorts": [8620],
   "portsAttributes": {
-    "8620": { "label": "Relate Doctor", "onAutoForward": "openBrowser" }
+    "8620": { "label": "Relate Doctor app", "onAutoForward": "openBrowser" }
   },
   "customizations": {
     "codespaces": { "openFiles": ["README.md"] }

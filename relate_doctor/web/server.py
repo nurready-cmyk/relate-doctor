@@ -431,7 +431,7 @@ def main(port: int = 8620) -> None:
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print(f"Relate Doctor UI: {url}")
     if forwarded:
-        print(f"In this Codespace open: https://{forwarded}  (private to you)")
+        print(f"Open the app: https://{forwarded}  (private to you; then click Try the demo shop)", flush=True)
     print("Your code stays on this computer. Queries are planned, never executed.")
     try:
         server.serve_forever()
