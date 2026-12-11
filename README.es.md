@@ -10,7 +10,7 @@ Basta con **una línea del esquema que no sobrevive al paso de Neo4j a Relate**.
 
 **Relate Doctor la encuentra antes que tus usuarios, te enseña por qué como un camino en un grafo y escribe la solución.**
 
-### ▶️ [**Mira el vídeo de demostración**](https://youtu.be/n7CBdwqDrr0)
+<a href="https://youtu.be/JuQEoV9zSPI"><img src="docs/img/video-button.jpg" width="640" alt="Mira el vídeo de demostración (1:48)"></a>
 
 ### 👉 [**Pruébalo ahora en tu navegador**](https://nurready-cmyk.github.io/relate-doctor/demo/live.html): Relate real, sin instalar. **Pega el enlace de cualquier repositorio público de GitHub** (o tu propio Cypher) y obtén sus riesgos en segundos, o [recorre la aplicación](https://nurready-cmyk.github.io/relate-doctor/demo/index.html) (ejecución grabada).
 
@@ -238,7 +238,7 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 290 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Enlace a una demo que funciona | ✅ hecho | [página en vivo](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate ejecutándose en tu navegador |
-| Vídeo de demostración de 1–2 minutos | ✅ [https://youtu.be/n7CBdwqDrr0](https://youtu.be/n7CBdwqDrr0) | guion: `docs/video-script.md` |
+| Vídeo de demostración de 1–2 minutos | ✅ [https://youtu.be/JuQEoV9zSPI](https://youtu.be/JuQEoV9zSPI) | guion: `docs/video-script.md` |
 | Declaración de uso de IA | ✅ hecho | §11 |
 
 El encaje con los criterios está resumido en **En un vistazo**, al principio (autoevaluación, sin puntuaciones).
