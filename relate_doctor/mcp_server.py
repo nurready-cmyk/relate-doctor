@@ -55,7 +55,7 @@ TOOLS = [
                         "decides. Plans the original and the rewrite with EXPLAIN (never executed). For a schema "
                         "declaration it also checks that the rewrite keeps the same guarantee (same kind, label and "
                         "properties), so a rewrite that quietly protects another property is caught. Lists label, "
-                        "type and property names that the rewrite dropped or added. Verdict: REWRITE_ACCEPTED, "
+                        "type and property names, clauses, operators, parameters and literals that the rewrite dropped or added, and flags a rewrite that writes where the original only read. Verdict: REWRITE_ACCEPTED, "
                         "REWRITE_REJECTED, GUARANTEE_CHANGED or NEEDS_REVIEW. Accepted does not prove the same results."),
         "inputSchema": {
             "type": "object",
@@ -101,6 +101,29 @@ def _guarantee(query: str) -> dict | None:
     return parse_guarantee(query)
 
 
+_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+_EXISTS_FN = re.compile(r"\bexists\s*\(\s*([A-Za-z_]\w*\s*\.\s*`?[A-Za-z_]\w*`?)\s*\)", re.I)
+_LOGIC = re.compile(
+    r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|\$\w+|\b\d+(?:\.\d+)?\b|<>|<=|>=|=~|[<>=+*/%-]"
+    r"|\b(?:OPTIONAL\s+MATCH|MATCH|WHERE|RETURN|WITH|UNWIND|ORDER\s+BY|SKIP|LIMIT|DISTINCT|UNION|CALL|YIELD"
+    r"|CREATE|MERGE|ON\s+CREATE|ON\s+MATCH|SET|REMOVE|DETACH|DELETE|DROP|FOREACH|LOAD\s+CSV"
+    r"|AND|OR|XOR|NOT|IN|IS\s+NOT\s+NULL|IS\s+NULL|STARTS\s+WITH|ENDS\s+WITH|CONTAINS|ASC|DESC|DESCENDING|ASCENDING)\b",
+    re.I)
+_WRITES = {"CREATE", "MERGE", "SET", "REMOVE", "DELETE", "DETACH", "DROP", "FOREACH", "LOAD CSV"}
+
+
+def _logic(query: str):
+    """What a query does, read simply: clauses, operators, parameters and literals, as a multiset.
+    exists(x.p) is read as x.p IS NOT NULL, the rewrite Relate needs, so that change alone is not a difference."""
+    from collections import Counter
+    q = _EXISTS_FN.sub(r"\1 IS NOT NULL", _COMMENT.sub(" ", query))
+    tokens = []
+    for t in _LOGIC.findall(q):
+        t = t if t[:1] in "'\"$" else re.sub(r"\s+", " ", t.upper())
+        tokens.append({"ASCENDING": "ASC", "DESCENDING": "DESC"}.get(t, t))
+    return Counter(tokens)
+
+
 def _looks_like_declaration(query: str) -> bool:
     return re.search(r"\bCREATE\s+CONSTRAINT\b", query, re.I) is not None
 
@@ -138,19 +161,29 @@ def _tool_verify_rewrite(original: str, rewritten: str) -> dict:
     elif _looks_like_declaration(original) or _looks_like_declaration(rewritten):
         g0, g1 = _guarantee(original), _guarantee(rewritten)
         out["guarantee"] = {"original": g0, "rewritten": g1, "same": g0 is not None and g0 == g1}
-        if g0 is None or g1 is None:
-            verdict = "NEEDS_REVIEW"
-        elif g0 != g1:
-            verdict = "GUARANTEE_CHANGED"
+        if g0 is not None and g0 != g1:
+            verdict = "GUARANTEE_CHANGED"          # another guarantee, or none at all (an index, a query)
+        elif g0 is None:
+            verdict = "NEEDS_REVIEW"               # the original's guarantee could not be read
         else:
             verdict = "REWRITE_ACCEPTED" if after["status"] == "PLAN_BUILT" else "NEEDS_REVIEW"
-    elif after["status"] == "PLAN_BUILT" and not dropped:
-        verdict = "REWRITE_ACCEPTED"
     else:
-        verdict = "NEEDS_REVIEW"
+        l0, l1 = _logic(original), _logic(rewritten)
+        removed, new = sorted((l0 - l1).elements()), sorted((l1 - l0).elements())
+        writes = sorted({t for t in new if t in _WRITES} - set(l0))
+        out["logic"] = {"removed": removed, "added": new, "new_writes": writes,
+                        "note": "Clauses, operators, parameters and literals, read by a simple scan. "
+                                "exists(x.p) -> x.p IS NOT NULL counts as no change."}
+        if writes:
+            verdict = "NEEDS_REVIEW"               # the rewrite writes where the original did not
+        elif after["status"] == "PLAN_BUILT" and not dropped and not added and not removed and not new:
+            verdict = "REWRITE_ACCEPTED"
+        else:
+            verdict = "NEEDS_REVIEW"
     out["verdict"] = verdict
-    out["note"] = ("EXPLAIN only: neither statement was executed. REWRITE_ACCEPTED means the planner builds a plan and, "
-                   "for a declaration, the same guarantee is declared; it does not prove the same results as on Neo4j.")
+    out["note"] = ("EXPLAIN only: neither statement was executed. REWRITE_ACCEPTED means the planner builds a plan and "
+                   "either the same guarantee is declared or a simple reading finds the same names, clauses, operators, "
+                   "parameters and literals. It does not prove the same results as on Neo4j; anything else is NEEDS_REVIEW.")
     return out
 
 

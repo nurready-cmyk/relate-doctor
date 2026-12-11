@@ -95,7 +95,7 @@ Relate Doctor lista esas claves y una restricción comprobada por el planificado
 | Qué puntúa el hackathon | Qué hace este proyecto | Compruébalo |
 |---|---|---|
 | **Relate y contexto conectado** | Las respuestas son caminos en un grafo Relate: *regla rechazada → propiedad → consultas que aún pasan*. Una comprobación consulta a consulta no lo ve | Cypher del §8, grafo de riesgo en la app |
-| **Funcionalidad** | CLI, app web local, parche de migración, GitHub Action, servidor MCP, página WebAssembly en vivo; 285 pruebas, CI en Linux, macOS y Windows | `.github/workflows/ci.yml` |
+| **Funcionalidad** | CLI, app web local, parche de migración, GitHub Action, servidor MCP, página WebAssembly en vivo; 290 pruebas, CI en Linux, macOS y Windows | `.github/workflows/ci.yml` |
 | **Utilidad** | Un equipo que sale de Neo4j sabe qué se rompe, qué *deja de estar protegido sin avisar*, y recibe un parche | el ejemplo oficial de Neo4j, abajo |
 | **Documentación y reproducibilidad** | Tres idiomas, capturas reales, cada número se reproduce con un comando | §6, `docs/real-world.json` |
 | **Creatividad** | Comprueba no solo lo que el código dice, sino **lo que el código da por supuesto** | las dos secciones siguientes |
@@ -233,7 +233,7 @@ Lo que deliberadamente **no** afirmamos: `PLAN_BUILT` significa que el planifica
 | Uso significativo de Relate | ✅ hecho | EXPLAIN, almacén de grafo persistente, Cypher sobre el grafo — §6–§8 |
 | Repositorio público con el tema `relate` | ✅ hecho | público, temas `relate` y `relate-neo4j-hackathon` |
 | Almacén persistente que el juez pueda abrir | ✅ hecho | `store/relate_doctor.rl` — abrir con `relate.Database("store/relate_doctor.rl", read_only=True)` |
-| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 285 pruebas pasan |
+| Código funcional con Relate ejecutándose de verdad | ✅ hecho | `pip install -r requirements.txt`, luego §6; 290 pruebas pasan |
 | README con instalación | ✅ hecho | este archivo, §6 |
 | Enlace a una demo que funciona | ✅ hecho | [página en vivo](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate ejecutándose en tu navegador |
 | Vídeo de demostración de 1–2 minutos | ⏳ aún no | guion: `docs/video-script.md` |
@@ -250,7 +250,7 @@ El encaje con los criterios está resumido en **En un vistazo**, al principio (a
 | La corrección está verificada por el planificador y probada en el motor | botón **Prove it** en la UI, o `pytest tests/test_hidden_risk.py` |
 | La nueva comprobación sobre una copia elimina el riesgo (1 → 0, rechazos 10 → 9) | botón **Re-check with fix** en la UI, o `pytest tests/test_web_server.py` |
 | La demo grabada no está manipulada | `pytest tests/test_static_demo.py` — la compara con una ejecución nueva |
-| 285 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
+| 290 pruebas pasan | `pip install -r requirements-dev.txt && pytest` |
 
 ## Preguntas que el juez podría hacer
 
@@ -344,7 +344,7 @@ Reconstruir el almacén del grafo (también actualiza el mapa de migración de l
 python -m relate_doctor build-store
 ```
 
-Pruebas (285 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
+Pruebas (290 pasan con Node.js y `jsdom`, que las pruebas de navegador necesitan; sin ellos aparecen como omitidas):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -411,7 +411,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | informe HTML de la demo — se abre sin instalación |
 | `docs/demo/` | demo web sin instalación (abra `index.html`) |
 | `relate_doctor/` | código fuente |
-| `tests/` | 285 pruebas |
+| `tests/` | 290 pruebas |
 
 Los análisis reproducibles, solo con el planificador, de cuatro repositorios públicos fijados están registrados en [el manifiesto de proyectos reales](docs/real-world.json), con sus URL, SHA exactos, comandos, versión de Relate y JSON compacto guardado. El script clona fuera de este proyecto, nunca importa ni ejecuta el código objetivo y solo envía las consultas extraídas mediante `EXPLAIN`. Los resultados se registran tal cual y no demuestran incompatibilidad de la aplicación.
 

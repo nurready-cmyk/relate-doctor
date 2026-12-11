@@ -95,7 +95,7 @@ Relate Doctor lists such keys and a planner-checked constraint for each. Example
 | What the hackathon scores | What this project does | Check it |
 |---|---|---|
 | **Relate and connected context** | The answers are paths in a Relate graph: *rejected rule → property → queries that still pass*. A per-query check cannot see this | §8 Cypher, risk graph in the app |
-| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 285 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
+| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 290 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
 | **Usefulness** | A team moving from Neo4j learns what breaks, what *silently stops being protected*, and gets a patch | official Neo4j example below |
 | **Documentation and reproducibility** | Three languages, real screenshots, every number reproducible by one command | §6, `docs/real-world.json` |
 | **Creativity** | It checks not only what the code says, but **what the code assumes** | next two sections |
@@ -233,7 +233,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ✅ done | public, topics `relate` and `relate-neo4j-hackathon` |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.Database("store/relate_doctor.rl", read_only=True)` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 285 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 290 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Working demo link | ✅ done | [live page](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate running in your browser |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
@@ -250,7 +250,7 @@ Fit to the judging criteria is summarised in **At a glance** at the top (self-as
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 285 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 290 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -344,7 +344,7 @@ Rebuild the graph store (also refreshes the demo project's migration map inside 
 python -m relate_doctor build-store
 ```
 
-Tests (285 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
+Tests (290 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -411,7 +411,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 285 tests |
+| `tests/` | 290 tests |
 
 Reproducible planner-only scans of four pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 

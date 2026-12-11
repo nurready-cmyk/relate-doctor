@@ -100,6 +100,7 @@ OLD_DECL = "CREATE CONSTRAINT ON (n:User) ASSERT n.username IS UNIQUE"
     ("CREATE CONSTRAINT FOR (n:User) REQUIRE n.email IS UNIQUE", "GUARANTEE_CHANGED"),   # a plausible wrong rewrite
     ("CREATE CONSTRAINT FOR (n:Users) REQUIRE n.username IS UNIQUE", "GUARANTEE_CHANGED"),
     ("CREATE CONSTRAINT ON (n:User) ASSERT n.username IS UNIQUE", "REWRITE_REJECTED"),
+    ("CREATE INDEX FOR (n:User) ON (n.username)", "GUARANTEE_CHANGED"),                   # an index guarantees nothing
 ])
 def test_verify_rewrite_of_a_declaration(client, rewritten, verdict):
     payload, _ = client.tool("verify_rewrite", original=OLD_DECL, rewritten=rewritten)
@@ -113,9 +114,25 @@ def test_verify_rewrite_flags_a_renamed_label(client):
                              rewritten="MATCH (u:Person {username: $n}) RETURN u.name")
     assert payload["rewritten"]["status"] == "PLAN_BUILT" and payload["verdict"] == "NEEDS_REVIEW"
     assert payload["names"]["dropped"] == ["User"] and payload["names"]["added"] == ["Person"]
-    same, _ = client.tool("verify_rewrite", original="MATCH (u:User {username: $n}) RETURN u",
-                          rewritten="MATCH (u:User) WHERE u.username = $n RETURN u")
-    assert same["verdict"] == "REWRITE_ACCEPTED" and same["names"]["dropped"] == []
+    same, _ = client.tool("verify_rewrite", original="MATCH (n:Movie) WHERE exists(n.tagline) AND n.year > 2000 RETURN n",
+                          rewritten="MATCH (n:Movie) WHERE n.tagline IS NOT NULL AND n.year > 2000 RETURN n")
+    assert same["verdict"] == "REWRITE_ACCEPTED" and same["logic"]["removed"] == same["logic"]["added"] == []
+
+
+@pytest.mark.parametrize("original,rewritten,removed,added", [
+    ("MATCH (u:User) WHERE u.age > 18 RETURN u", "MATCH (u:User) WHERE u.age < 18 RETURN u", [">"], ["<"]),
+    ("MATCH (u:User {role: 'admin'}) RETURN u", "MATCH (u:User {role: 'user'}) RETURN u", ["'admin'"], ["'user'"]),
+    ("MATCH (a)-[:KNOWS]->(b) RETURN b", "MATCH (a)<-[:KNOWS]-(b) RETURN b", [">"], ["<"]),
+])
+def test_verify_rewrite_flags_changed_logic(client, original, rewritten, removed, added):
+    payload, _ = client.tool("verify_rewrite", original=original, rewritten=rewritten)
+    assert payload["rewritten"]["status"] == "PLAN_BUILT" and payload["verdict"] == "NEEDS_REVIEW"
+    assert (payload["logic"]["removed"], payload["logic"]["added"]) == (removed, added)
+
+
+def test_verify_rewrite_flags_a_read_turned_into_a_write(client):
+    payload, _ = client.tool("verify_rewrite", original="MATCH (n:User) RETURN n", rewritten="MATCH (n:User) DETACH DELETE n")
+    assert payload["verdict"] == "NEEDS_REVIEW" and payload["logic"]["new_writes"] == ["DELETE", "DETACH"]
 
 
 def test_verify_rewrite_never_executes(client):
