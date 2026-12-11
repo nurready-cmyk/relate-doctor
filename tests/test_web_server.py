@@ -52,6 +52,16 @@ def test_bad_host_rejected(server):
     assert status == 403
 
 
+def test_config_never_serves_the_token_to_a_bare_request(server):
+    """The session token is handed only to a session that already holds the rd_session cookie."""
+    status, body, _ = req(server + "/api/config")
+    assert status == 403 and "token" not in body
+    status, body, _ = req(server + "/api/config", headers={"Cookie": "rd_session=wrong"})
+    assert status == 403 and "token" not in body
+    status, body, _ = req(server + "/api/config", headers={"Cookie": f"rd_session={TOKEN}"})
+    assert status == 200 and body["token"] == TOKEN and body["presets"]
+
+
 def test_post_without_token_forbidden(server):
     status, _, _ = req(server + "/api/check/demo", method="POST", data=b"{}",
                        headers={"Content-Type": "application/json"})
@@ -244,11 +254,15 @@ def test_codespace_address_is_the_only_extra_host():
     srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(TOKEN, "judge-abc123-8620.app.github.dev"))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
-        def status(host):
+        def status(host, cookie=True):
             c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=10)
-            c.request("GET", "/api/config", headers={"Host": host})
+            headers = {"Host": host}
+            if cookie:
+                headers["Cookie"] = f"rd_session={TOKEN}"
+            c.request("GET", "/api/config", headers=headers)
             return c.getresponse().status
         assert status("judge-abc123-8620.app.github.dev") == 200
+        assert status("judge-abc123-8620.app.github.dev", cookie=False) == 403
         assert status("evil-8620.app.github.dev") == 403
         assert status("attacker.example") == 403
     finally:

@@ -23,10 +23,10 @@ def build(adr_dir: Path, store: str = DEFAULT_STORE, docs_dir: Path | None = Non
     )
     for rel, key in (("REFERENCES", "references"), ("SUPERSEDES", "supersedes")):
         pairs = [{"a": a["name"], "b": t} for a in adrs for t in a[key]]
-        db.execute(
-            f"UNWIND $p AS x MATCH (a:Adr {{name:x.a}}), (b:Adr {{name:x.b}}) CREATE (a)-[:{rel}]->(b)",
-            {"p": pairs},
-        )
+        # relationship types cannot be query parameters: two static statements, never an interpolated name
+        stmt = {"REFERENCES": "UNWIND $p AS x MATCH (a:Adr {name:x.a}), (b:Adr {name:x.b}) CREATE (a)-[:REFERENCES]->(b)",
+                "SUPERSEDES": "UNWIND $p AS x MATCH (a:Adr {name:x.a}), (b:Adr {name:x.b}) CREATE (a)-[:SUPERSEDES]->(b)"}[rel]
+        db.execute(stmt, {"p": pairs})
     docs = parse_all(docs_dir if docs_dir is not None else adr_dir.parent) if (docs_dir or (adr_dir.parent / "limitations.md").exists()) else []
     by_prefix = {a["name"].split("-")[0]: a["name"] for a in adrs}
     kinds = sorted({k for a in adrs for k in a["kinds"]} | {k for d in docs for k in d["kinds"]})
