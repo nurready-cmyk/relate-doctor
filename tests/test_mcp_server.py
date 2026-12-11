@@ -49,7 +49,8 @@ def client():
 def test_tools_list(client):
     r = client.call("tools/list")
     tools = {t["name"]: t for t in r["result"]["tools"]}
-    assert set(tools) == {"check_cypher", "check_project_risks"}
+    assert set(tools) == {"check_cypher", "check_project_risks", "verify_rewrite", "migration_patch"}
+    assert tools["verify_rewrite"]["inputSchema"]["required"] == ["original", "rewritten"]
     assert tools["check_cypher"]["inputSchema"]["required"] == ["query"]
     assert "never executed" in tools["check_cypher"]["description"] or "never executed" in json.dumps(tools)
 
@@ -89,3 +90,52 @@ def test_protocol_errors(client):
     assert r["error"]["code"] == -32601
     r = client.call("ping")
     assert r["result"] == {}
+
+
+OLD_DECL = "CREATE CONSTRAINT ON (n:User) ASSERT n.username IS UNIQUE"
+
+
+@pytest.mark.parametrize("rewritten,verdict", [
+    ("CREATE CONSTRAINT user_username IF NOT EXISTS FOR (n:User) REQUIRE n.username IS UNIQUE", "REWRITE_ACCEPTED"),
+    ("CREATE CONSTRAINT FOR (n:User) REQUIRE n.email IS UNIQUE", "GUARANTEE_CHANGED"),   # a plausible wrong rewrite
+    ("CREATE CONSTRAINT FOR (n:Users) REQUIRE n.username IS UNIQUE", "GUARANTEE_CHANGED"),
+    ("CREATE CONSTRAINT ON (n:User) ASSERT n.username IS UNIQUE", "REWRITE_REJECTED"),
+])
+def test_verify_rewrite_of_a_declaration(client, rewritten, verdict):
+    payload, _ = client.tool("verify_rewrite", original=OLD_DECL, rewritten=rewritten)
+    assert payload["original"]["status"] == "REJECTED"
+    assert payload["verdict"] == verdict, payload
+    assert "neither statement was executed" in payload["note"]
+
+
+def test_verify_rewrite_flags_a_renamed_label(client):
+    payload, _ = client.tool("verify_rewrite", original="MATCH (u:User {username: $n}) RETURN u.name",
+                             rewritten="MATCH (u:Person {username: $n}) RETURN u.name")
+    assert payload["rewritten"]["status"] == "PLAN_BUILT" and payload["verdict"] == "NEEDS_REVIEW"
+    assert payload["names"]["dropped"] == ["User"] and payload["names"]["added"] == ["Person"]
+    same, _ = client.tool("verify_rewrite", original="MATCH (u:User {username: $n}) RETURN u",
+                          rewritten="MATCH (u:User) WHERE u.username = $n RETURN u")
+    assert same["verdict"] == "REWRITE_ACCEPTED" and same["names"]["dropped"] == []
+
+
+def test_verify_rewrite_never_executes(client):
+    payload, _ = client.tool("verify_rewrite", original="MATCH (n) DETACH DELETE n",
+                             rewritten="MATCH (n) DETACH DELETE n")
+    assert payload["rewritten"]["status"] in ("PLAN_BUILT", "REVIEW_REQUIRED")
+    again, _ = client.tool("check_cypher", query="MATCH (n) RETURN count(n) AS c")
+    assert again["status"] == "PLAN_BUILT"
+
+
+def test_migration_patch_leaves_the_project_untouched(client, tmp_path):
+    root = tmp_path / "project"
+    root.mkdir()
+    files = {"schema.cypher": OLD_DECL + ";\n",
+             "app.py": 'def f(s):\n    s.run("MATCH (u:User {username: $n}) RETURN u")\n'}
+    for name, text in files.items():
+        (root / name).write_text(text, encoding="utf-8")
+    payload, _ = client.tool("migration_patch", path=str(root))
+    assert payload["files"] == ["schema.cypher"] and "REQUIRE n.username IS UNIQUE" in payload["patch"]
+    assert (payload["before"]["planning"]["REJECTED"], payload["after"]["planning"]["REJECTED"]) == (1, 0)
+    assert (payload["before"]["lost_guarantees"], payload["after"]["lost_guarantees"]) == (1, 0)
+    assert "git apply" in payload["how_to_apply"]
+    assert {n: (root / n).read_text(encoding="utf-8") for n in files} == files

@@ -14,6 +14,8 @@ All it takes is **one schema line that does not survive the move from Neo4j to R
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nurready-cmyk/relate-doctor) — the full app in the cloud, nothing on your computer: upload your project as a zip. The live page opens in seconds; a Codespace takes a minute or two to start.
 
+🤖 **Works with your AI coding agent.** Claude, Cursor or any MCP client can call Relate Doctor: the AI proposes a rewrite, the real Relate planner decides, and a rewrite that quietly protects a different property is caught. [How](#mcp-ai-agents)
+
 [![CI](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/nurready-cmyk/relate-doctor/actions/workflows/ci.yml)
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
 ![License](https://img.shields.io/badge/license-MIT-1c1a17)
@@ -93,7 +95,7 @@ Relate Doctor lists such keys and a planner-checked constraint for each. Example
 | What the hackathon scores | What this project does | Check it |
 |---|---|---|
 | **Relate and connected context** | The answers are paths in a Relate graph: *rejected rule → property → queries that still pass*. A per-query check cannot see this | §8 Cypher, risk graph in the app |
-| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 278 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
+| **Functionality** | CLI, local web app, migration patch, GitHub Action, MCP server, live WebAssembly page; 285 tests, CI on Linux, macOS and Windows | `.github/workflows/ci.yml` |
 | **Usefulness** | A team moving from Neo4j learns what breaks, what *silently stops being protected*, and gets a patch | official Neo4j example below |
 | **Documentation and reproducibility** | Three languages, real screenshots, every number reproducible by one command | §6, `docs/real-world.json` |
 | **Creativity** | It checks not only what the code says, but **what the code assumes** | next two sections |
@@ -219,7 +221,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 - **Undeclared rules** — single-node `MERGE` keys that no constraint protects, answered by Cypher over the graph (`(:Query)-[:GETS_OR_CREATES]->(:MergeKey)` with no `DECLARES_KEY`), with a planner-checked `CREATE CONSTRAINT` to consider.
 - **A persistent Relate knowledge graph** (`store/relate_doctor.rl`, one file): 674 ADR nodes, 172 documentation sections, 44 error kinds, plus the analysed project itself (files, queries, blockers, constraints, key usages).
 - **A self-contained HTML report** (`docs/demo-report.html`, no network, no libraries): headline, the hidden-risk path (clickable), top-3 actions, migration map, all queries.
-- **An MCP server for AI agents** (`python -m relate_doctor serve-mcp`): `check_cypher` and `check_project_risks` over stdio. Hand-rolled JSON-RPC 2.0 with zero dependencies — the same engineering choice Relate itself made for its own MCP surface (“the tool surface is small enough that an external MCP SDK would only add dependency weight”, `docs/api/mcp/description.md`, ADR-0232 §4). Unlike the official `relate serve --mcp` (which *runs* Cypher against a store via `get_schema` / `read_cypher` / `write_cypher`), our server never executes queries — it plans them and reports risks. The two are complementary.
+- **An MCP server for AI agents** (`python -m relate_doctor serve-mcp`): four tools over stdio: `check_cypher`, `check_project_risks`, `verify_rewrite` (the AI proposes a rewrite, the Relate planner decides, and a declaration must keep the same guarantee) and `migration_patch` (planner-verified patch, re-checked on a copy, project untouched). Hand-rolled JSON-RPC 2.0 with zero dependencies — the same engineering choice Relate itself made for its own MCP surface (“the tool surface is small enough that an external MCP SDK would only add dependency weight”, `docs/api/mcp/description.md`, ADR-0232 §4). Unlike the official `relate serve --mcp` (which *runs* Cypher against a store via `get_schema` / `read_cypher` / `write_cypher`), our server never executes queries — it plans them and reports risks. The two are complementary.
 - **A local web app** (`python -m relate_doctor ui`, standard library only, 127.0.0.1 only): one click to the demo, real-stage progress, the headline result, an interactive risk graph drawn only from the store, before/after fix with a live engine proof and a re-check on a temporary copy, all queries with filters, and report downloads.
 - **A no-install static demo** (`docs/demo/index.html`): the same screens replaying data recorded from a real run, clearly marked as recorded. `tests/test_static_demo.py` re-verifies the recording against the live engine.
 - **A live page** (`docs/demo/live.html`, needs http, e.g. `python3 -m http.server -d docs/demo`): Relate itself (WebAssembly) in your browser tab builds the demo's key graph and answers the hidden-risk Cypher; you can edit the uniqueness declaration and watch the answer change, or paste your own query. Your text is only planned with EXPLAIN; nothing leaves the tab. Which query uses which key comes from the Python tool's recorded run.
@@ -231,7 +233,7 @@ What we deliberately do **not** claim: `PLAN_BUILT` means the planner accepted t
 | Meaningful use of Relate | ✅ done | EXPLAIN gate, persistent graph store, Cypher over the graph — see §6–§8 |
 | Public repository with the `relate` topic | ✅ done | public, topics `relate` and `relate-neo4j-hackathon` |
 | Persistent store the judge can open | ✅ done | `store/relate_doctor.rl` — open with `relate.Database("store/relate_doctor.rl", read_only=True)` |
-| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 278 tests pass |
+| Working code with Relate really running | ✅ done | `pip install -r requirements.txt`, then §6; 285 tests pass |
 | README with setup | ✅ done | this file, §6 |
 | Working demo link | ✅ done | [live page](https://nurready-cmyk.github.io/relate-doctor/demo/live.html), Relate running in your browser |
 | Demo video 1–2 minutes | ⏳ not yet | script: `docs/video-script.md` |
@@ -248,7 +250,7 @@ Fit to the judging criteria is summarised in **At a glance** at the top (self-as
 | The fix is planner-verified and engine-proven | UI button **Prove it**, or `pytest tests/test_hidden_risk.py` |
 | Re-check on a copy removes the risk (1 → 0, rejections 10 → 9) | UI button **Re-check with fix**, or `pytest tests/test_web_server.py` |
 | The recorded demo is not staged | `pytest tests/test_static_demo.py` — compares it to a fresh run |
-| 278 tests pass | `pip install -r requirements-dev.txt && pytest` |
+| 285 tests pass | `pip install -r requirements-dev.txt && pytest` |
 
 ## Questions a judge might ask
 
@@ -324,13 +326,25 @@ MCP server (configuration block for an MCP client):
 }
 ```
 
+<a id="mcp-ai-agents"></a>**AI proposes, Relate verifies.** The server tells the agent to call `verify_rewrite` before it suggests any rewrite. On the official Neo4j example (real output):
+
+```text
+verify_rewrite  original:  CREATE CONSTRAINT ON (n:User) ASSERT n.username IS UNIQUE
+                rewritten: CREATE CONSTRAINT FOR (u:User) REQUIRE u.name IS UNIQUE
+  -> GUARANTEE_CHANGED   (User.username -> User.name)
+verify_rewrite  rewritten: CREATE CONSTRAINT user_username IF NOT EXISTS FOR (n:User) REQUIRE n.username IS UNIQUE
+  -> REWRITE_ACCEPTED    (same guarantee, plan built)
+```
+
+The plausible-looking first rewrite builds a plan, yet it would protect `name` instead of `username`; only the second keeps the guarantee. `migration_patch` on the same project returns the 7 rewrites for `setup.cql`, re-checked on a copy: rejected 7 → 0, lost guarantees 4 → 0, files untouched.
+
 Rebuild the graph store (also refreshes the demo project's migration map inside it):
 
 ```bash
 python -m relate_doctor build-store
 ```
 
-Tests (278 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
+Tests (285 pass with Node.js and `jsdom`, which the browser tests need; without them those tests are reported as skipped):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -397,7 +411,7 @@ RETURN d.file, d.heading, a.name
 | `docs/demo-report.html` | the demo project's HTML report — opens without any installation |
 | `docs/demo/` | the no-install recorded web demo (open `index.html`) |
 | `relate_doctor/` | source code |
-| `tests/` | 278 tests |
+| `tests/` | 285 tests |
 
 Reproducible planner-only scans of four pinned public repositories are recorded in [the real-world manifest](docs/real-world.json), including URLs, exact commit SHAs, commands, the Relate version and compact saved JSON. The script clones outside this project, never imports or runs target code, and sends extracted target queries only through `EXPLAIN`. Findings are recorded as-is and do not prove application incompatibility.
 
