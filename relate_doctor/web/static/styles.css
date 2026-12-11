@@ -284,3 +284,6 @@ pre, select, input[type="search"], .empty-card { border-radius: 2px; }
 /* long unbroken code must wrap on a phone; the brand link looks like the brand, not a link */
 code { overflow-wrap: anywhere; min-width: 0; }
 a.brand { color: inherit; text-decoration: none; }
+
+/* Phones: 16px form fields stop iOS from zooming on focus. */
+@media (max-width: 560px) { select, input[type="search"], textarea { font-size: 16px; } }

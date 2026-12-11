@@ -47,3 +47,21 @@ h1 { font-size: clamp(32px, 4vw, 48px); max-width: 24ch; }
 #repo { flex: 1 1 280px; min-width: 0; }
 .own-source { font-size: 15px; margin-top: 12px; }
 .own-list span, .own-list b, .own-list p { overflow-wrap: anywhere; }
+
+/* Engine loading: reserved height so the page does not jump, a quiet shimmer while busy. */
+#engine-status { min-height: 3em; padding: 8px 12px; border: 2px dashed var(--line); }
+#engine-status[aria-busy="true"] { background: linear-gradient(90deg, transparent 0, var(--card) 50%, transparent 100%) 0 0 / 200% 100% no-repeat; }
+#engine-status.ready { border-style: solid; border-color: var(--ok); color: var(--text); }
+#engine-status.failed { border-style: solid; border-color: var(--hot); }
+@media (prefers-reduced-motion: no-preference) { #engine-status[aria-busy="true"] { animation: rd-shimmer 1.4s linear infinite; } }
+@keyframes rd-shimmer { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+/* Copy buttons on Cypher blocks. */
+.copyable { position: relative; }
+.copyable > pre { padding-right: 76px; }
+.copy-btn { position: absolute; top: 6px; right: 6px; font: 700 12px/1 var(--mono); padding: 6px 8px; min-height: 0; box-shadow: none; }
+/* Phones: 16px inputs stop iOS from zooming on focus; nothing wider than the screen. */
+@media (max-width: 560px) {
+  #decl, #q, #own, #repo { font-size: 16px; }
+  pre { max-width: 100%; overflow-x: auto; }
+  .own-row, .diff-row { min-width: 0; overflow-wrap: anywhere; }
+}

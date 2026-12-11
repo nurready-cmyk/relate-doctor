@@ -3,6 +3,20 @@ import { planQuery, replanRecorded, buildRiskGraph, checkOwn, kindOf } from "./l
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+// A Cypher block with a Copy button (only where the browser allows the clipboard).
+function codeBlock(text, cls) {
+  const pre = el("pre", text, cls);
+  if (!(navigator.clipboard && window.isSecureContext)) return pre;
+  const box = el("div", undefined, "copyable"), btn = el("button", "Copy", "secondary copy-btn");
+  btn.type = "button"; btn.setAttribute("aria-label", "Copy this Cypher");
+  btn.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; }
+    catch { btn.textContent = "Select and copy"; }
+    setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+  });
+  box.append(pre, btn);
+  return box;
+}
 const EXAMPLES = [
   ["Old 4.x constraint", "CREATE CONSTRAINT ON (o:Order) ASSERT o.id IS UNIQUE"],
   ["Modern constraint", "CREATE CONSTRAINT order_id IF NOT EXISTS FOR (o:Order) REQUIRE o.id IS UNIQUE"],
@@ -87,7 +101,7 @@ function renderRisk(g) {
   parts.push(el("p", headline(g), "risk-sum state-" + g.state.toLowerCase()));
   if (g.rows.length) parts.push(picture(g));
   const det = el("details");
-  det.append(el("summary", `Show the Cypher and its ${g.rows.length} rows`), el("pre", g.cypher), table(g.rows));
+  det.append(el("summary", `Show the Cypher and its ${g.rows.length} rows`), codeBlock(g.cypher), table(g.rows));
   parts.push(det);
   out.replaceChildren(...parts);
 }
@@ -140,10 +154,10 @@ function renderOwn(res) {
       d.append(el("p", `AT RISK: ${r.label}.${r.property}. The uniqueness declaration at ${r.rows[0].decl_file}:${declLine(res, r.rows[0].decl_qid)} is rejected, yet ${qids.length} ${qids.length === 1 ? "query that uses" : "queries that use"} this key still ${qids.length === 1 ? "builds" : "build"} a plan. After the move, nothing stops duplicate values.`, "risk-sum"));
       d.append(picture(r));
       if (r.fix) {
-        d.append(el("p", "Replace it with (planned by Relate just now: " + r.fixVerdict.status + "):", "fineprint"), el("pre", r.fix, "own-fix"));
+        d.append(el("p", "Replace it with (planned by Relate just now: " + r.fixVerdict.status + "):", "fineprint"), codeBlock(r.fix, "own-fix"));
       }
       const det = el("details");
-      det.append(el("summary", `Show the Cypher and its ${r.rows.length} rows`), el("pre", res.cypher), table(r.rows));
+      det.append(el("summary", `Show the Cypher and its ${r.rows.length} rows`), codeBlock(res.cypher), table(r.rows));
       d.append(det);
       parts.push(d);
     });
@@ -161,7 +175,7 @@ function renderOwn(res) {
       const li = el("li");
       const where = u.queries.slice(0, 4).map(q => `${q.file}:${q.line}`).join(", ") + (u.queries.length > 4 ? ` +${u.queries.length - 4}` : "");
       li.append(el("b", `${u.label}.${u.properties.join(", ")}`), el("span", ` — ${u.queries.length} MERGE ${u.queries.length === 1 ? "query" : "queries"}: `), el("code", where));
-      if (u.fix) li.append(el("p", `Declare it (planned by Relate just now: ${u.fixVerdict.status}):`, "fineprint"), el("pre", u.fix, "own-fix"));
+      if (u.fix) li.append(el("p", `Declare it (planned by Relate just now: ${u.fixVerdict.status}):`, "fineprint"), codeBlock(u.fix, "own-fix"));
       ul.append(li);
     });
     parts.push(ul);
@@ -204,9 +218,11 @@ export function parseRepo(text) {
 }
 
 async function ghJson(url) {
-  const r = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
-  if (r.status === 403 || r.status === 429) throw new Error("GitHub's hourly limit for anonymous visitors is reached. Try again later, or use the command-line tool.");
-  if (r.status === 404 || r.status === 422) throw new Error("Repository or branch not found, or not public.");
+  let r;
+  try { r = await fetch(url, { headers: { Accept: "application/vnd.github+json" } }); }
+  catch { throw new Error("GitHub could not be reached. Check the internet connection and try again."); }
+  if (r.status === 403 || r.status === 429) throw new Error("GitHub's hourly limit for anonymous visitors (60 requests) is reached. Try again in an hour, or run the full tool in a GitHub Codespace or locally: it reads the files on disk and needs no GitHub limit.");
+  if (r.status === 404 || r.status === 422) throw new Error("Repository or branch not found, or not public. This page reads public repositories only; for a private one, run the full tool locally or in a Codespace, where your code never leaves your machine.");
   if (!r.ok) throw new Error("GitHub answered " + r.status + ".");
   return r.json();
 }
@@ -252,7 +268,7 @@ async function runRepo(rec) {
   const btn = $("btn-repo"), out = $("own-out");
   const spec = parseRepo($("repo").value);
   if (!spec) { out.replaceChildren(el("p", "Give a public repository as https://github.com/owner/name (a /tree/branch-or-commit part is fine).", "risk-sum state-not_analysed")); return; }
-  btn.disabled = true;
+  btn.disabled = true; btn.textContent = "Checking…";
   const say = t => out.replaceChildren(el("p", t, "fineprint"));
   try {
     const { files, notes, ref } = await repoFiles(spec, say);
@@ -264,7 +280,7 @@ async function runRepo(rec) {
     renderOwn(res);
   } catch (e) {
     out.replaceChildren(el("p", "The repository could not be checked: " + (e && e.message ? e.message : e) + " This is not a clean result.", "risk-sum state-not_analysed"));
-  } finally { btn.disabled = false; }
+  } finally { btn.disabled = false; btn.textContent = "Check repository"; }
 }
 
 async function ownFiles() {
@@ -321,12 +337,17 @@ async function fetchEngine(status) {
 async function main() {
   const status = $("engine-status");
   if (location.protocol === "file:") { $("file-warning").hidden = false; status.textContent = "Engine not loaded (file:// page)."; return; }
+  status.setAttribute("aria-busy", "true");
   try {
-    await init({ module_or_path: await fetchEngine(status) });
+    const engine = await fetchEngine(status);
+    status.textContent = "Starting the Relate engine…";
+    await init({ module_or_path: engine });
   } catch (e) {
+    status.setAttribute("aria-busy", "false"); status.classList.add("failed");
     status.textContent = "The WebAssembly engine could not be loaded in this browser: " + (e && e.message ? e.message : e);
     return;
   }
+  status.setAttribute("aria-busy", "false"); status.classList.add("ready");
   status.textContent = "Engine ready: Relate (WebAssembly) 1.5.0 running in this tab.";
   const ex = $("examples");
   EXAMPLES.forEach(([name, q]) => {
@@ -343,6 +364,9 @@ async function main() {
   $("btn-own").addEventListener("click", () => runOwn(rec));
   $("btn-repo").addEventListener("click", () => runRepo(rec));
   $("repo").addEventListener("keydown", e => { if (e.key === "Enter") runRepo(rec); });
+  // Cmd/Ctrl+Enter in a text box runs its section.
+  [["q", "btn-plan"], ["own", "btn-own"], ["decl", "btn-risk"]].forEach(([box, btn]) =>
+    $(box).addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $(btn).click(); } }));
   REPO_EXAMPLES.forEach(([name, url]) => {
     const b = el("button", name, "secondary live-ex"); b.type = "button";
     b.addEventListener("click", () => { $("repo").value = url; runRepo(rec); });
