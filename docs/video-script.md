@@ -2,7 +2,7 @@
 
 Title for YouTube: **Relate Doctor: will your Neo4j queries survive the move to Relate?**
 
-The story, in the order a buyer needs it: the cost first (600 duplicate users, no error), then why it happens, then the moment of relief (one link, six seconds, a fix), then the depth that makes it credible, the proof, and a clear call to action. Short sentences, one idea per sentence, a pause after every number. Screen recording at 1440×900 or 1920×1080, browser zoom and terminal font large enough to read on a phone. Voice-over, or no voice and the subtitles from [`video-subtitles.srt`](video-subtitles.srt). No third-party music. The video must stay under 2 minutes and be viewable without a login.
+The story, in the order a buyer needs it: the cost first (hundreds of duplicate users, no error), then why it happens, then the moment of relief (one link, six seconds, a fix), then the depth that makes it credible, the proof, and a clear call to action. Short sentences, one idea per sentence, a pause after every number. Screen recording at 1440×900 or 1920×1080, browser zoom and terminal font large enough to read on a phone. Voice-over, or no voice and the subtitles from [`video-subtitles.srt`](video-subtitles.srt). No third-party music. The video must stay under 2 minutes and be viewable without a login.
 
 ## Prepare before recording
 
@@ -63,7 +63,7 @@ Terminal 3 is where you type on camera. **Record the race scene first:** its las
 **On screen:** Black for half a second, then Terminal 3 zoomed in on the last two lines of the race (recorded first, see above): “Without the constraint: … names duplicated, 0 writes refused”. Highlight the number.
 
 **Say** (slow, a pause after “users”):
-> Six hundred duplicate users. Not one error. That's what one old line can cost you when you move from Neo4j to Relate.
+> Hundreds of duplicate users. Not one error. That's what one old line can cost you when you move from Neo4j to Relate.
 
 ---
 
@@ -103,7 +103,7 @@ python scripts/race_proof.py
 ```
 
 **Say:**
-> Is the risk real? A thousand names, eight writers racing for each, on a real Relate server. Without the rule: over six hundred duplicates, and not one write fails. With it: zero.
+> Is the risk real? A thousand names, eight writers racing for each, on a real Relate server. Without the rule: hundreds of duplicates, and not one write fails. With it: zero.
 
 ---
 
@@ -130,6 +130,6 @@ python scripts/race_proof.py
 - The old syntax was removed in Neo4j 5 as well; do not present it as a Relate-only incompatibility.
 - Duplicates without a constraint are normal database behaviour; do not present them as a Relate defect.
 - The browser shows three lost uniqueness keys; the full app counts four lost guarantees, because it also checks the rejected mandatory-property rule on `RATED.rating`, which the browser does not check. Both are right; say each number only over its own screen.
-- The race numbers differ on every run. If the first line shows 600 or fewer, restart the server and record again, or say the number you see.
+- The race numbers differ on every run (390 to more than 600 in our 14 runs). The words say “hundreds”, so any run works; if you also want to say the number, say exactly the one on screen. Restart the server before every take.
 - The waits in the browser (about 6 and 8 seconds) may be cut in editing; do not speed up the result itself.
 - If any other number on screen differs from the script, stop and re-check; do not talk over it.

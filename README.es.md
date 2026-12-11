@@ -18,7 +18,7 @@ Basta con **una línea del esquema que no sobrevive al paso de Neo4j a Relate**.
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
 ![License](https://img.shields.io/badge/license-MIT-1c1a17)
 
-| **4** | **600+ de 1000** | **7 → 0** |
+| **4** | **cientos de 1000** | **7 → 0** |
 |:---:|:---:|:---:|
 | garantías perdidas en silencio en un ejemplo oficial de Neo4j | nombres duplicados en nuestra prueba de carrera sin restricción, con cero errores | sentencias rechazadas en ese ejemplo tras un solo parche generado |
 
@@ -59,7 +59,7 @@ El mismo análisis halla la unicidad perdida de `User.id` y `Genre.id`, y una pr
 
 | | Sin restricción | Con la restricción |
 |---|---|---|
-| Nombres que acabaron duplicados (cinco ejecuciones, nuestro portátil) | **más de 600 de 1000** | **0** |
+| Nombres que acabaron duplicados (14 ejecuciones, nuestro portátil) | **de 390 a más de 600 de 1000** | **0** |
 | Errores devueltos al escritor | ninguno: los duplicados son silenciosos | `write-write conflict`, se puede reintentar |
 | Dos transacciones solapadas, un nombre | 2 nodos | 1 nodo |
 

@@ -18,7 +18,7 @@ All it takes is **one schema line that does not survive the move from Neo4j to R
 ![Relate](https://img.shields.io/badge/Relate-embedded%20%2B%20WebAssembly-e8432c)
 ![License](https://img.shields.io/badge/license-MIT-1c1a17)
 
-| **4** | **600+ of 1000** | **7 → 0** |
+| **4** | **hundreds of 1000** | **7 → 0** |
 |:---:|:---:|:---:|
 | guarantees silently lost in an official Neo4j example | names duplicated in our race test without a constraint, with zero errors | rejected statements in that example after one generated patch |
 
@@ -59,7 +59,7 @@ The same scan finds lost uniqueness of `User.id` and `Genre.id`, and a lost mand
 
 | | No constraint | With the constraint |
 |---|---|---|
-| Names that ended up duplicated (five runs, our laptop) | **more than 600 of 1000** | **0** |
+| Names that ended up duplicated (14 runs, our laptop) | **390 to more than 600 of 1000** | **0** |
 | Errors returned to the writer | none — the duplicates are silent | `write-write conflict`, safe to retry |
 | Two overlapping transactions, one name | 2 nodes | 1 node |
 
