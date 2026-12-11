@@ -41,7 +41,7 @@ def gate_many(texts: list[str], timeout: int) -> list[dict]:
 
 # the whole file was not read, as opposed to one query inside a readable file being dynamic
 UNREAD = ("UNSUPPORTED_SOURCE", "UNREADABLE_FILE", "OUTSIDE_PROJECT_LINK", "PYTHON_SYNTAX_ERROR", "JS_SYNTAX_ERROR",
-          "JS_PARSER_UNAVAILABLE", "INVALID_JSON")
+          "JS_PARSER_UNAVAILABLE", "INVALID_JSON", "SCAN_LIMIT")
 
 
 USER_DOCS = ("limitations.md", "reference/")

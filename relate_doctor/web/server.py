@@ -190,6 +190,10 @@ def make_handler(token: str, extra_host: str | None = None):
         def log_message(self, *a):
             pass
 
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(30)   # a silent or trickling client must not pin a thread forever
+
         def _send(self, code: int, body: bytes, ctype: str, headers: dict | None = None):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
@@ -239,6 +243,15 @@ def make_handler(token: str, extra_host: str | None = None):
 
         # ---------- GET ----------
         def do_GET(self):
+            try:
+                return self._get()
+            except Exception as e:               # always answer; never drop the connection
+                try:
+                    return self._json(500, {"error": f"internal error: {type(e).__name__}"})
+                except Exception:
+                    self.close_connection = True
+
+        def _get(self):
             if not self._host_ok():
                 return self._json(HTTPStatus.FORBIDDEN, {"error": "bad host"})
             path = self.path.split("?")[0]
@@ -250,6 +263,13 @@ def make_handler(token: str, extra_host: str | None = None):
                 ctype = "text/javascript" if path.endswith(".js") else "text/css"
                 return self._send(200, (STATIC / path.split("/")[-1]).read_bytes(), f"{ctype}; charset=utf-8")
             if path == "/api/config":
+                # the token is handed only to a session already holding the rd_session cookie from
+                # GET / — never to a bare request (another local process, or a visitor of a
+                # forwarded port accidentally left public in a codespace)
+                cookie = self.headers.get("Cookie", "")
+                m = re.search(r"(?:^|;\s*)rd_session=([A-Za-z0-9_-]+)", cookie)
+                if not (m and secrets.compare_digest(m.group(1), token)):
+                    return self._json(HTTPStatus.FORBIDDEN, {"error": "forbidden"})
                 return self._json(200, {"token": token, "demo": "shop_app", "presets": PRESET_QUERIES})
             m = re.match(r"^/api/jobs/([0-9a-f]{12})$", path)
             if m:
@@ -270,11 +290,15 @@ def make_handler(token: str, extra_host: str | None = None):
         # ---------- POST ----------
         def do_POST(self):
             if not self._guarded():
+                headers = None
                 try:
-                    self._body(MAX_ZIP_BYTES + 1)  # drain the body so keep-alive stays aligned
+                    self._body(64 * 1024)  # drain a small body so keep-alive stays aligned
                 except ValueError:
-                    pass
-                return self._json(HTTPStatus.FORBIDDEN, {"error": "forbidden"})
+                    # a bigger unauthenticated body: answer, announce and close — it cannot stay aligned
+                    self.close_connection = True
+                    headers = {"Connection": "close"}
+                return self._send(HTTPStatus.FORBIDDEN, b'{"error": "forbidden"}',
+                                  "application/json; charset=utf-8", headers)
             path = self.path.split("?")[0]
             try:
                 if path == "/api/check/demo":
@@ -431,7 +455,8 @@ def main(port: int = 8620) -> None:
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print(f"Relate Doctor UI: {url}")
     if forwarded:
-        print(f"Open the app: https://{forwarded}  (private to you; then click Try the demo shop)", flush=True)
+        print(f"Open the app: https://{forwarded}  (then click Try the demo shop)", flush=True)
+        print("Keep this port's visibility PRIVATE: on a public port anyone with the link could use the app.", flush=True)
     print("Your code stays on this computer. Queries are planned, never executed.")
     try:
         server.serve_forever()

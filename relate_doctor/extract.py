@@ -236,6 +236,12 @@ _QUOTED_CYPHER = re.compile(r"""["'`](?:\s|\\n)*(?:OPTIONAL\s+MATCH|MATCH|MERGE|
 SUPPORTED_SUFFIXES = {".cypher", ".cql", ".json", ".py"} | set(js_extract.SUFFIXES)
 READ_SUFFIXES = SUPPORTED_SUFFIXES | _UNREAD_LANGUAGES
 
+# bounds for the directory scan (the zip upload path has its own stricter limits in web/server.py);
+# whatever crosses a limit is REPORTED with a SCAN_LIMIT reason, so coverage turns PARTIAL — never silently skipped
+MAX_SCAN_FILES = 20_000
+MAX_SCAN_FILE_BYTES = 5 * 1024 * 1024
+MAX_SCAN_TOTAL_BYTES = 200 * 1024 * 1024
+
 
 def _skip(path: Path, root: Path) -> bool:
     folders = set(path.relative_to(root).parts[:-1]) if root.is_dir() else set()
@@ -285,6 +291,10 @@ def extract(paths: list[str]) -> dict:
             raise FileNotFoundError(f"path does not exist: {p}")
         cand = [root] if root.is_file() else sorted(
             x for x in root.rglob("*") if (x.is_file() or x.is_symlink()) and not _skip(x, root) and not _is_junk(x))
+        if len(cand) > MAX_SCAN_FILES:
+            found.append(Found(None, str(root), 1, "unread", f"SCAN_LIMIT:FILES:{MAX_SCAN_FILES}"))
+            cand = cand[:MAX_SCAN_FILES]
+        scanned_bytes = 0
         for f in cand:
             # a link that leaves the project must not pull outside files into the report
             if root.is_dir() and f.is_symlink() and not f.resolve().is_relative_to(root.resolve()):
@@ -294,7 +304,16 @@ def extract(paths: list[str]) -> dict:
             if not f.is_file():
                 continue
             try:
-                r, s, n = _read(f)
+                size = f.stat().st_size
+                if size > MAX_SCAN_FILE_BYTES:
+                    r, s, n = [Found(None, str(f), 1, "unread", "SCAN_LIMIT:FILE_BYTES")], 0, 1
+                elif scanned_bytes + size > MAX_SCAN_TOTAL_BYTES:
+                    # the read budget is spent; stop here — the marker turns coverage PARTIAL
+                    found.append(Found(None, str(f), 1, "unread", "SCAN_LIMIT:TOTAL_BYTES")); files += 1
+                    break
+                else:
+                    scanned_bytes += size
+                    r, s, n = _read(f)
             except (RecursionError, MemoryError, ValueError, OSError) as e:   # one odd file never stops the check
                 r, s, n = [Found(None, str(f), 1, "unread", f"UNREADABLE_FILE:{type(e).__name__}")], 0, 1
             found += r; skipped += s; files += n
