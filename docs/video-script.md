@@ -1,8 +1,8 @@
-# Demo video script — Relate Doctor (1 minute 53 seconds)
+# Demo video script — Relate Doctor (1 minute 54 seconds)
 
 Title for YouTube: **Relate Doctor: will your Neo4j queries survive the move to Relate?**
 
-The story: a real sign-up flow in an official Neo4j example, then the same project checked live in a browser tab from its GitHub link, then the full app, the fix and the proof of what is at stake. Screen recording at 1440×900 or 1920×1080, browser zoom and terminal font large enough to read on a phone. Voice-over, or no voice and the subtitles from [`video-subtitles.srt`](video-subtitles.srt). No third-party music. The video must stay under 2 minutes and be viewable without a login.
+The story, in the order a buyer needs it: the cost first (600 duplicate users, no error), then why it happens, then the moment of relief (one link, six seconds, a fix), then the depth that makes it credible, the proof, and a clear call to action. Short sentences, one idea per sentence, a pause after every number. Screen recording at 1440×900 or 1920×1080, browser zoom and terminal font large enough to read on a phone. Voice-over, or no voice and the subtitles from [`video-subtitles.srt`](video-subtitles.srt). No third-party music. The video must stay under 2 minutes and be viewable without a login.
 
 ## Prepare before recording
 
@@ -52,84 +52,81 @@ Terminal 2, the server for the race (restart it before every take):
 ~/Desktop/relate-darwin-arm64 serve -d :memory: --http 17474 --auth none
 ```
 
-Terminal 3 is where you type on camera.
+Terminal 3 is where you type on camera. **Record the race scene first:** its last two lines are also the opening shot.
 
 **5. Browser tabs, in this order:** the two GitHub links of the first two scenes, the live page, the app. Do one silent run through every step first.
 
 ---
 
-## 0:00–0:12 — The hook
+## 0:00–0:08 — Cold open: the cost
 
-**On screen:** `api/models/users.js`, lines 10–17 ([open on GitHub](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L10-L17)). Move the cursor from `MATCH` to `CREATE`.
+**On screen:** Black for half a second, then Terminal 3 zoomed in on the last two lines of the race (recorded first, see above): “Without the constraint: … names duplicated, 0 writes refused”. Highlight the number.
 
-**Say:**
-> This is sign-up code from an official Neo4j example. It checks that the username is free, then creates the user. One schema line keeps two people from sharing a name.
-
----
-
-## 0:12–0:20 — The silent loss
-
-**On screen:** `setup.cql`, line 11 ([open on GitHub](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11)). Highlight the line.
-
-**Say:**
-> That line uses old Neo4j 4 syntax. Relate rejects it, the sign-up code still passes, and nothing warns you.
+**Say** (slow, a pause after “users”):
+> Six hundred duplicate users. Not one error. That's what one old line can cost you when you move from Neo4j to Relate.
 
 ---
 
-## 0:20–0:40 — Any repository, checked in the browser
+## 0:08–0:22 — How it happens
 
-**On screen:** The live page, section **2. Check your own project**. Click **Official Neo4j example: neo4j-movies-template** (it fills in the pinned link and starts). About six seconds later the result appears: “23 plan built · 7 rejected · 0 need review”. Scroll to the red card **AT RISK: User.username**: the rejected line `setup.cql`, the property, the two queries in `users.js`, and “Replace it with (planned by Relate just now: PLAN_BUILT)”.
-
-Use the button, not a typed link: the button is pinned to the commit used everywhere in this script, a typed link reads the repository as it is today.
+**On screen:** `api/models/users.js`, lines 10–17 ([open on GitHub](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/api/models/users.js#L10-L17)); move the cursor from `MATCH` to `CREATE`. Cut to `setup.cql`, line 11 ([open on GitHub](https://github.com/neo4j-examples/neo4j-movies-template/blob/a283f60d357c4bce5e6c5057f128fc43a023ad2c/setup.cql#L11)) and highlight it.
 
 **Say:**
-> Now the same repository, from its GitHub link, in Relate Doctor's live page. The real Relate planner, compiled to WebAssembly, runs right in this browser tab. No install, no server. Seconds later: seven rejected statements, and three keys the code still uses that lost their uniqueness rule. Each with a fix Relate has just accepted.
+> Here's how. An official Neo4j example: sign-up checks the name is free, then creates the user. One schema line makes that safe. But it's old syntax. Relate rejects it. The sign-up still runs. And nobody tells you.
 
 ---
 
-## 0:40–1:00 — The graph and the fix
+## 0:22–0:42 — The relief: one link, six seconds
 
-**On screen:** The app (`http://127.0.0.1:8620`) → **Check my project (.zip)** → `movies.zip`. Result: 36 / 7 / 20 and “4 guarantees quietly went missing”. Click **User.username** on the red card → **See the graph**. Then the **Summary** tab → **Build the migration patch**. Hold on “Rejected: 7 → 0 · guarantees lost: 4 → 0”.
+**On screen:** The live page, section **2. Check your own project**. Click **Official Neo4j example: neo4j-movies-template** (pinned to the same commit). Result: “23 plan built · 7 rejected · 0 need review”. Scroll to the red card **AT RISK: User.username** and stop on “Replace it with (planned by Relate just now: PLAN_BUILT)”.
 
 **Say:**
-> The full app goes deeper. It stores the project as a Relate graph: the rejected rule, the property it protected, and every query still using it, in JavaScript and Python. Then one patch, checked again on a copy: seven rejections to zero, four lost guarantees to zero.
+> Relate Doctor finds it before your users do. Any public repository. One link. Six seconds. Nothing to install: the real Relate planner runs right inside this browser tab. Seven rejected statements. Three keys left unprotected. And a fix Relate has already accepted.
 
 ---
 
-## 1:00–1:20 — What is at stake
+## 0:42–1:02 — The depth: a Relate graph and one patch
 
-**On screen:** Terminal 3. Run the script, wait about five seconds, hold on the last two lines.
+**On screen:** The app (`http://127.0.0.1:8620`) → **Check my project (.zip)** → `movies.zip`. Result: 36 / 7 / 20 and “4 guarantees quietly went missing”. Click **User.username** → **See the graph**. Then **Summary** → **Build the migration patch**; hold on “Rejected: 7 → 0 · guarantees lost: 4 → 0”.
+
+**Say:**
+> Want the whole picture? The app turns your project into a Relate graph: the rejected rule, the property it guarded, every query still leaning on it. Then one patch, re-checked on a copy. Seven rejections: zero. Four lost guarantees: zero. Your files: untouched.
+
+---
+
+## 1:02–1:20 — The proof
+
+**On screen:** Terminal 3. Type and run the script live, wait about five seconds, hold on the last two lines.
 
 ```bash
 python scripts/race_proof.py
 ```
 
 **Say:**
-> What does a missing rule cost? A thousand names, eight simultaneous get-or-create writes each, on a Relate server. Without the constraint, more than six hundred names are duplicated, and not one write fails. With it, zero.
+> Is the risk real? A thousand names, eight writers racing for each, on a real Relate server. Without the rule: over six hundred duplicates, and not one write fails. With it: zero.
 
 ---
 
-## 1:20–1:35 — Rules nobody declared
+## 1:20–1:33 — It even catches what nobody wrote
 
-**On screen:** Back to the live page. Click **Neo4j Labs: llm-graph-builder**. About eight seconds later, scroll to **UNDECLARED RULES (3)** and hold on **Document.fileName — 4 MERGE queries** and “Declare it (planned by Relate just now: PLAN_BUILT)”.
+**On screen:** The live page. Click **Neo4j Labs: llm-graph-builder**. About eight seconds later, scroll to **UNDECLARED RULES (3)** and hold on **Document.fileName — 4 MERGE queries**.
 
 **Say:**
-> It also finds rules nobody declared. In this Neo4j Labs project the code gets or creates documents by file name, but I found no constraint for that in the repository.
+> It even catches rules nobody wrote. This Neo4j Labs project creates documents by file name, and I found no constraint for that in the repository.
 
 ---
 
-## 1:35–1:53 — Honest limits
+## 1:33–1:54 — Trust, then the call to action
 
-**On screen:** The fineprint under the live page's repository box (“on larger projects the two can differ by a few queries”), then the page address in large text: `nurready-cmyk.github.io/relate-doctor`.
+**On screen:** The fineprint under the repository box (“on larger projects the two can differ by a few queries”). Then a clean end card: the page address in large text, `nurready-cmyk.github.io/relate-doctor`, and the words “Paste your repository.”
 
 **Say:**
-> A built plan does not prove the same results as Neo4j, and the page says so. Try it on your own repository: the link is below. Relate Doctor: will your queries survive the move, and will they still be safe?
-
----
+> Your queries are only planned, never run. A plan is not proof of identical results, and we tell you so. Moving to Relate? Paste your repository. Find out before your users do. Relate Doctor.
 
 ## Rules while recording
 
 - Say “potential risks”, never “bugs we found in Neo4j's examples”.
+- Sell with pace, not with claims: every number on screen must be the number you say. Pause one beat after each number.
 - The old syntax was removed in Neo4j 5 as well; do not present it as a Relate-only incompatibility.
 - Duplicates without a constraint are normal database behaviour; do not present them as a Relate defect.
 - The browser shows three lost uniqueness keys; the full app counts four lost guarantees, because it also checks the rejected mandatory-property rule on `RATED.rating`, which the browser does not check. Both are right; say each number only over its own screen.

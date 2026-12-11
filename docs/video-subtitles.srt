@@ -1,95 +1,107 @@
 1
-00:00:00,000 --> 00:00:04,000
-This is sign-up code from an official Neo4j example.
+00:00:00,500 --> 00:00:03,500
+Six hundred duplicate users. Not one error.
 
 2
-00:00:04,000 --> 00:00:08,200
-It checks that the username is free, then creates the user.
+00:00:03,500 --> 00:00:08,000
+That's what one old line can cost you when you move from Neo4j to Relate.
 
 3
-00:00:08,200 --> 00:00:12,000
-One schema line keeps two people from sharing a name.
+00:00:08,000 --> 00:00:13,500
+Here's how. An official Neo4j example: sign-up checks the name is free, then creates the user.
 
 4
-00:00:12,000 --> 00:00:14,600
-That line uses old Neo4j 4 syntax.
+00:00:13,500 --> 00:00:16,000
+One schema line makes that safe.
 
 5
-00:00:14,600 --> 00:00:20,000
-Relate rejects it, the sign-up code still passes, and nothing warns you.
+00:00:16,000 --> 00:00:18,500
+But it's old syntax. Relate rejects it.
 
 6
-00:00:20,000 --> 00:00:24,500
-Now the same repository, from its GitHub link, in Relate Doctor's live page.
+00:00:18,500 --> 00:00:22,000
+The sign-up still runs. And nobody tells you.
 
 7
-00:00:24,500 --> 00:00:29,500
-The real Relate planner, compiled to WebAssembly, runs right in this browser tab.
+00:00:22,000 --> 00:00:25,000
+Relate Doctor finds it before your users do.
 
 8
-00:00:29,500 --> 00:00:31,500
-No install, no server.
+00:00:25,000 --> 00:00:28,000
+Any public repository. One link. Six seconds.
 
 9
-00:00:31,500 --> 00:00:37,000
-Seconds later: seven rejected statements, and three keys the code still uses that lost their uniqueness rule.
+00:00:28,000 --> 00:00:33,000
+Nothing to install: the real Relate planner runs right inside this browser tab.
 
 10
-00:00:37,000 --> 00:00:40,000
-Each with a fix Relate has just accepted.
+00:00:33,000 --> 00:00:38,000
+Seven rejected statements. Three keys left unprotected.
 
 11
-00:00:40,000 --> 00:00:44,500
-The full app goes deeper. It stores the project as a Relate graph:
+00:00:38,000 --> 00:00:42,000
+And a fix Relate has already accepted.
 
 12
-00:00:44,500 --> 00:00:51,000
-the rejected rule, the property it protected, and every query still using it, in JavaScript and Python.
+00:00:42,000 --> 00:00:45,000
+Want the whole picture?
 
 13
-00:00:51,000 --> 00:00:54,000
-Then one patch, checked again on a copy:
+00:00:45,000 --> 00:00:51,500
+The app turns your project into a Relate graph: the rejected rule, the property it guarded, every query still leaning on it.
 
 14
-00:00:54,000 --> 00:01:00,000
-seven rejections to zero, four lost guarantees to zero.
+00:00:51,500 --> 00:00:54,500
+Then one patch, re-checked on a copy.
 
 15
-00:01:00,000 --> 00:01:03,000
-What does a missing rule cost?
+00:00:54,500 --> 00:00:59,000
+Seven rejections: zero. Four lost guarantees: zero.
 
 16
-00:01:03,000 --> 00:01:10,500
-A thousand names, eight simultaneous get-or-create writes each, on a Relate server.
+00:00:59,000 --> 00:01:02,000
+Your files: untouched.
 
 17
-00:01:10,500 --> 00:01:18,500
-Without the constraint, more than six hundred names are duplicated, and not one write fails.
+00:01:02,000 --> 00:01:04,500
+Is the risk real?
 
 18
-00:01:18,500 --> 00:01:20,000
-With it, zero.
+00:01:04,500 --> 00:01:10,500
+A thousand names, eight writers racing for each, on a real Relate server.
 
 19
-00:01:20,000 --> 00:01:23,000
-It also finds rules nobody declared.
+00:01:10,500 --> 00:01:17,000
+Without the rule: over six hundred duplicates, and not one write fails.
 
 20
-00:01:23,000 --> 00:01:35,000
-In this Neo4j Labs project the code gets or creates documents by file name, but I found no constraint for that in the repository.
+00:01:17,000 --> 00:01:20,000
+With it: zero.
 
 21
-00:01:35,000 --> 00:01:41,000
-A built plan does not prove the same results as Neo4j, and the page says so.
+00:01:20,000 --> 00:01:23,000
+It even catches rules nobody wrote.
 
 22
-00:01:41,000 --> 00:01:45,500
-Try it on your own repository: the link is below.
+00:01:23,000 --> 00:01:33,000
+This Neo4j Labs project creates documents by file name, and I found no constraint for that in the repository.
 
 23
-00:01:45,500 --> 00:01:47,000
-Relate Doctor:
+00:01:33,000 --> 00:01:36,500
+Your queries are only planned, never run.
 
 24
-00:01:47,000 --> 00:01:53,000
-will your queries survive the move, and will they still be safe?
+00:01:36,500 --> 00:01:41,500
+A plan is not proof of identical results, and we tell you so.
+
+25
+00:01:41,500 --> 00:01:44,500
+Moving to Relate? Paste your repository.
+
+26
+00:01:44,500 --> 00:01:49,000
+Find out before your users do.
+
+27
+00:01:49,000 --> 00:01:54,000
+Relate Doctor.
